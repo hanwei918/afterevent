@@ -1,0 +1,34 @@
+胡不归，代码和文档的使用说明
+
+版权所有 © 2026 hanwei918，保留所有权利。
+
+本项目是「2026 高德空间智能开发者大赛（探图者计划）」的参赛作品。作者保留权利，源码只供查看和评审。
+
+你可以：
+1. 打开网页使用，阅读代码和文档。
+2. 为了评审或学习，在自己的电脑上下载、运行和测试本项目。
+3. 在报道、评论和研究里引用必要的片段，并写明出处。
+
+没有作者的书面许可，你不可以：
+1. 把代码或文档的全部或大部分，用到别的产品、服务、参赛作品或课程作业里。
+2. 修改后再发布，转授给别人，或者出售。
+3. 把网页或打包好的文件放到别的网址上对外提供。
+
+大赛主办方按参赛规则使用本作品的权利，不受这份说明影响。
+别人的代码、数据和字体不在这份说明之内，各按 NOTICE.md 里写明的许可。
+
+本项目按现状提供，不作任何保证。推演结果是仿真估算，不能代替主管部门和运营单位的决定。因使用本项目造成的损失，作者不承担责任。
+
+----
+
+Copyright (c) 2026 hanwei918. All rights reserved.
+
+This repository is an entry in the 2026 Amap Spatial Intelligence Developer Contest. The source is
+provided for viewing and judging only. You may read it, and you may download, run and test it on
+your own computer to judge it or to learn from it. You may not reuse, redistribute, sublicense, host
+or sell it, in whole or in substantial part, without written permission from the author. The rights
+that the contest rules give to the organisers are not affected. Third-party code, data and fonts are
+not covered by this notice and keep their own licences, listed in NOTICE.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL
+THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
