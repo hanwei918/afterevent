@@ -1,4 +1,5 @@
 /** 高德地图 JS API 2.0 作底图：地图归高德画，灯、列车和人流画在上面一层 */
+import { model } from '../state/store.ts'
 import { signal } from '@preact/signals'
 import type { Stage } from './stage.ts'
 import { wideOf, zoomOf } from './camera.ts'
@@ -108,7 +109,7 @@ export function attachAmap(el: HTMLElement, st: Stage, cfg: AmapConfig, repaint:
         skyColor: '#0e0e0e',
         zooms: [8, 20],
         pitchs: [0, 70],
-        features: ['bg', 'road', 'building'],
+        features: ['bg', 'road'],
         showLabel: false,
         // 拖动、缩放、转动都由我们接，见 MapView.tsx：地图和上面的人用的是同一个镜头。
         // zoomEnable 不能关，关了连 setZoom 都不管用
@@ -124,6 +125,25 @@ export function attachAmap(el: HTMLElement, st: Stage, cfg: AmapConfig, repaint:
         // 画完还能读出来，下面要看一眼画成了没有
         WebGLParams: { preserveDrawingBuffer: true },
       })
+      // 场馆周边的三维楼换亮一档：深色样式自带的楼太暗，落到站口几乎看不见
+      const lit = model.packs.venues.map((v) => ({
+        visible: true,
+        rejectTexture: true,
+        color1: 'ff4d5b62',
+        color2: 'ff27333a',
+        path: [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ].map(([a, b]) => [v.lng + a * 0.026, v.lat + b * 0.02]),
+      }))
+      const towers = new AMap.Buildings({ zooms: [14, 20], zIndex: 5, heightFactor: 1 })
+      towers.setStyle({
+        hideWithoutStyle: false,
+        areas: lit,
+      })
+      towers.setMap(map)
       // 脚本来得比第一场推演还快时，城还没有取过景：先建着，取完景马上跟过去
       st.follow = () => {
         const v = view()
@@ -173,5 +193,69 @@ export function attachAmap(el: HTMLElement, st: Stage, cfg: AmapConfig, repaint:
     map?.destroy?.()
     amapState.value = { on: 'off' }
     repaint()
+  }
+}
+
+/** 全城页底下也垫高德：正上方往下看，跟着上面那张画布走。
+ *  没连上、画不出来时什么都不发生，画布自己画地面和河湖 */
+export function underCity(
+  el: HTMLElement,
+  cfg: AmapConfig,
+  view: () => { k: number; x: number; y: number },
+  ready: () => void,
+): { follow(): void; stop(): void } {
+  let map: any = null,
+    gone = false,
+    look: ReturnType<typeof setTimeout> | undefined
+  const at = () => {
+    const { k, x, y } = view()
+    return { zoom: zoomOf(k), center: unworld(x, y) }
+  }
+  const stop = () => {
+    gone = true
+    clearTimeout(look)
+    map?.destroy?.()
+    map = null
+    el.classList.remove('is-on')
+  }
+  if (cfg.jsKey)
+    loadAmap(cfg)
+      .then((AMap) => {
+        if (gone || AMap.Browser?.isWebGL === false) return
+        map = new AMap.Map(el, {
+          ...at(),
+          viewMode: '2D',
+          mapStyle: 'amap://styles/dark',
+          zooms: [6, 20],
+          features: ['bg', 'road'],
+          showLabel: false,
+          dragEnable: false,
+          scrollWheel: false,
+          touchZoom: false,
+          doubleClickZoom: false,
+          keyboardEnable: false,
+          jogEnable: false,
+          animateEnable: false,
+          WebGLParams: { preserveDrawingBuffer: true },
+        })
+        let left = 60
+        const check = () => {
+          if (gone) return
+          if (painted(el.querySelector('canvas'))) {
+            el.classList.add('is-on')
+            ready()
+          } else if (left--) look = setTimeout(check, 250)
+          else stop()
+        }
+        map.on('complete', check)
+      })
+      .catch(() => {})
+  return {
+    follow: () => {
+      if (!map) return
+      const v = at()
+      map.setZoomAndCenter(v.zoom, v.center, true)
+    },
+    stop,
   }
 }

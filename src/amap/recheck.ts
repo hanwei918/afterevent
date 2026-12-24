@@ -104,13 +104,13 @@ export const recheckSay = (r: Recheck): string =>
   `按高德 ${hm(r.at)} 的路况，同一套方案${
     r.late
       ? `剩约 ${about(r.left)} 人，有 ${r.late} 班到站时接不上末班`
-      : `仍剩约 ${about(r.left)} 人，${r.runs} 班都接得上`
+      : `仍剩约 ${about(r.left)} 人，${r.runs} 班都能把人送到家`
   }`
 /** 首屏标题下面的短句，分成三截：中间一截标红。和上面那句是同一个结论 */
 export const roadSay = (r: Pick<Recheck, 'late' | 'runs' | 'left'>): [string, string, string] =>
   r.late
     ? ['高德此刻路况：', `${r.late} 班接不上`, `，约剩 ${about(r.left)} 人`]
-    : [`高德此刻路况：${r.runs} 班都接得上，约剩 ${about(r.left)} 人`, '', '']
+    : [`高德此刻路况：${r.runs} 班都能把人送到家，约剩 ${about(r.left)} 人`, '', '']
 /** 结论后面的几句，每句单独成立 */
 export function recheckMore(r: Recheck, name: (stop: number) => string): string[] {
   const at = (x: number) => placeText(name(x)),
@@ -127,7 +127,7 @@ export function recheckMore(r: Recheck, name: (stop: number) => string): string[
   out.push(
     r.slow.late
       ? `路上再慢一半，剩约 ${about(r.slow.left)} 人，有 ${r.slow.late} 班接不上。`
-      : `路上再慢一半，${r.runs} 班也都接得上。`,
+      : `路上再慢一半，${r.runs} 班也都能把人送到家。`,
   )
   if (r.none.length) out.push(`高德没给去${r.none.map(at).join('、')}的路线，仍按我们估的。`)
   if (r.more) out.push(`只查了班次最多的 ${MAX_ASK} 个去处，另外 ${r.more} 个没查。`)

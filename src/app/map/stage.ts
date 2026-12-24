@@ -1,4 +1,5 @@
 import { SHUTTLE_DEFAULT } from '../../engine/levers.ts'
+import { seenOf } from '../state/seen.ts'
 import type { Network } from '../../engine/network.ts'
 import type { Leg } from '../../engine/scan.ts'
 import { movingAt, passes, segments, type Flow } from '../analysis/flow.ts'
@@ -156,6 +157,10 @@ export class Stage {
   clock = 0
   /** 画整夜的结果，不画某一刻 */
   whole = false
+  /** 停在排队最长的那一刻、还没动过：牌子只写站名和排着多少人 */
+  hush = false
+  /** 画千舆数设备的那几个圈，牌子换成两边的占比 */
+  seen = false
   /** 标题、读数、图例占着的地方，字不往那里写 */
   keepOut: Box[] = []
   /** 高德的标志和版权行，什么都不往上画 */
@@ -538,6 +543,7 @@ export class Stage {
       g.globalAlpha = 1 - city
       // 高德底图上也用点云里那座灯火通明的场馆，形状还没读进来时先画旧的
       if (city < 1 && !drawShell(g, this.cam, this.venue.id)) drawVenue(g, this.cam, this.venue.id)
+      if (city < 1 && !this.moving) drawNames(g, this.cam, this.venue.id, [...this.keepOut, ...this.near.over])
       this.spare(g)
       return
     }
@@ -603,9 +609,10 @@ export class Stage {
       // 单看一条路时，线网和灯先收起来
       if (!this.solo) this.drawRails(g, z, t)
       if (v && this.crowd) {
+        // 接驳车的路压在灯上面：灯最密的地方正是它要穿过去的地方
+        if (!this.solo) this.drawLamps(g, t)
         this.drawShuttleLines(g, z)
         if (this.solo) drawSolo(g, this.solo, this.see, z)
-        else this.drawLamps(g, t)
         if (this.whole) this.drawRoute(g, z)
       }
       if (!this.whole) {
@@ -862,7 +869,9 @@ export class Stage {
     // 坐满的看台最宽就这么大：哪一场打开都一样大，红的占几成才好比
     const n = this.bySeat.length,
       edge = n ? seatAt(n - 1) : null,
-      pitch = Math.min(2.08, edge ? BOWL / Math.hypot(edge[0], edge[1] / FLAT) : 9) * scale
+      // 派了接驳车，圆盘让小一些：车大多开往城里近处，不缩就全盖在下面
+      small = this.view?.shuttle ? 0.6 : 1,
+      pitch = Math.min(2.08, edge ? BOWL / Math.hypot(edge[0], edge[1] / FLAT) : 9) * scale * small
     return { pitch, s: pitch * 0.72 }
   }
   /** 第 i 个座位此刻：空着、坐着人，还是坐着走不掉的人 */
@@ -946,7 +955,15 @@ export class Stage {
         one = this.solo?.stop === s.stop
       g.strokeStyle = miss ? night.lost : night.bus
       g.globalAlpha = (this.solo && !one ? 0.2 : 0.95) * this.fade
-      const wide = (1.2 + Math.min(3.5, s.riders / 900) + (one || miss || this.redone ? 1.4 : 0)) * z
+      const wide = (2.4 + Math.min(3, s.riders / 700) + (one || miss || this.redone ? 1 : 0)) * Math.max(0.9, z)
+      // 先垫一圈地面色，和底下的路、灯分得开
+      g.save()
+      g.strokeStyle = night.land
+      g.lineWidth = wide + 3.5
+      g.beginPath()
+      this.mark(g, this.pathTo(s.stop).pts)
+      g.stroke()
+      g.restore()
       g.lineWidth = wide
       g.beginPath()
       this.mark(g, this.pathTo(s.stop).pts)
@@ -1139,11 +1156,15 @@ export class Stage {
     }
     if (v.shuttle)
       for (const s of v.shuttle.stops) {
-        const n = this.late.get(s.stop)
-        place(placeText(S[s.stop].n), n ? `${n} 班接不上` : about(s.riders), of(s.stop), {
+        const n = this.late.get(s.stop),
+          [x, y] = of(s.stop),
+          off = Math.hypot(x - vx, y - vy)
+        place(placeText(S[s.stop].n), n ? `${n} 班接不上` : about(s.riders), [x, y], {
           size: 13,
           tone: n ? night.lost : night.bus,
-          gap: 11,
+          // 挨着看台的，字写到看台外面去，不压场馆的名字和按钮
+          gap: off < bowl + 18 ? bowl + 14 : 11,
+          must: true,
         })
       }
     const zoomed = this.cam.k > 900000,
@@ -1262,7 +1283,17 @@ export class Stage {
       { pitch, s } = this.seatSize,
       [cx, cy] = this.project(this.venueAt)
     this.signs = this.scene && f ? signsAt(this.scene, f, v, this.ran, this.lasts, t, this.whole) : []
-    this.stay = f ? valueOf(f.noTrain, this.whole ? Infinity : t - f.t0) : 0
+    // 刚打开时只标在排队的，最多两处；播放起来、动过以后别的站再出来
+    if (this.hush) {
+      const wait = this.signs.filter((x) => /^排队/.test(x.count)).sort((a, b) => b.size - a.size)
+      this.signs = (wait.length && !this.seen ? wait.slice(0, 2) : this.signs).map((x) => ({ ...x, notes: [] }))
+    }
+    if (this.seen)
+      this.signs = this.signs.map((x) => {
+        const r = seenOf(x.name.split(' ')[0])
+        return r ? { ...x, count: `千舆 ${r.seen}%，推演 ${r.ours}%`, tone: 'ink', notes: [], size: r.seen } : x
+      })
+    this.stay = f && !this.hush ? valueOf(f.noTrain, this.whole ? Infinity : t - f.t0) : 0
     // 流水还没到：先画坐满的看台，按走出场馆的人数空掉座位
     let seated: { seats: Float32Array; n: number } | null = null
     if (!this.scene) {
@@ -1335,6 +1366,7 @@ export class Stage {
       shape: outline(this.cam, this.venue.id),
       fixed,
       busy: this.keepOut,
+      seen: this.seen,
     })
   }
 }

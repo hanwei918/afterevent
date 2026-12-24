@@ -8,6 +8,7 @@ import { gateAt } from '../analysis/flow.ts'
 import { night } from '../text/theme.ts'
 import { about, darkOn, lineTag, placeText } from '../text/text.ts'
 import { clock as hm } from '../../engine/network.ts'
+import { RADIUS } from '../state/seen.ts'
 import { cramped, lens, type Camera } from './camera.ts'
 import { hit, type Box } from './angle.ts'
 import { along, type Poly, type Pt } from './geo.ts'
@@ -91,8 +92,10 @@ export function signsAt(s: Scene, f: Flow, v: View, net: Network, lasts: Last[][
     const g = f.gates[k],
       x = whole
         ? { coming: 0, queue: 0, platform: 0, gone: g.gone[g.gone.length - 1], lost: g.lost[g.lost.length - 1] }
-        : gateAt(f, g, t),
-      lost = x.lost >= 10,
+        : gateAt(f, g, t)
+    // 停在队最长的那一刻，牌子和时间轴写同一个数
+    if (!whole && Math.abs(t - v.gates[k].peakAt) < 1) x.queue = Math.max(x.queue, v.gates[k].peak)
+    const lost = x.lost >= 10,
       queue = x.queue >= 10 && x.queue >= x.lost,
       // 坐的人多的几个方向里：先写下一个要开走的末班；有人没走成了，写人最多的那个方向已经开走的末班
       own = lasts[k].filter((l) => l.riders >= 0.06 * Math.max(1, lasts[k][0]?.riders ?? 0)),
@@ -168,6 +171,8 @@ export interface NearView {
   fixed: Fixed
   /** 标题、图例占着的地方 */
   busy: Box[]
+  /** 画千舆数设备的那几个圈 */
+  seen: boolean
 }
 
 /** 「回到全城」那个按钮占多宽 */
@@ -287,6 +292,7 @@ export class Near {
         o.shape.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)))
         g.clip('evenodd')
       }
+      if (scene && o.seen) for (const d of scene.doors) if (d.station >= 0) this.ring(g, on, d)
       if (scene) for (const d of scene.doors) this.path(g, on, d, mpp)
       this.trains(o, see, mpp)
       g.restore()
@@ -364,6 +370,29 @@ export class Near {
     g.globalAlpha *= 0.62
     g.fillStyle = night.dead
     g.fill()
+    g.restore()
+  }
+  /** 站口周围一圈：千舆在这里面数到过多少设备 */
+  private ring(g: CanvasRenderingContext2D, on: (x: number, y: number) => number[], d: Door) {
+    const w = d.way,
+      n = w.x.length - 1,
+      ps = Array.from({ length: 72 }, (_, i) => {
+        const a = (i / 72) * 2 * Math.PI
+        return on(w.x[n] + RADIUS * Math.cos(a), w.y[n] + RADIUS * Math.sin(a))
+      })
+    if (ps.some((p) => !p[2])) return
+    g.beginPath()
+    ps.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])))
+    g.closePath()
+    g.save()
+    g.fillStyle = night.bus
+    const a = g.globalAlpha
+    g.globalAlpha = a * 0.14
+    g.fill()
+    g.globalAlpha = a * 0.95
+    g.strokeStyle = night.bus
+    g.lineWidth = 1.5
+    g.stroke()
     g.restore()
   }
   /** 站口：地上一个开口 */
@@ -504,7 +533,13 @@ export class Near {
       small = cramped(cam.w, cam.h),
       [l, t, r, b] = fixed.hall,
       [nx, ny] = fixed.north,
-      taken: Box[] = [...o.busy, fixed.tag, [nx - 24, ny - 24, nx + 24, ny + 24]]
+      // 标题和说明的四周多留一圈，牌子别贴着字
+      room = small ? 0 : 16,
+      taken: Box[] = [
+        ...o.busy.map(([a, b, c, d]): Box => [a - room, b - room, c + room, d + room]),
+        fixed.tag,
+        [nx - 24, ny - 24, nx + 24, ny + 24],
+      ]
 
     const at = o.signs.map((x) => {
       const { way } = doors[x.door],
@@ -683,7 +718,11 @@ export class Near {
       turn = Math.round(Math.atan2(p[0], -p[1]) / (Math.PI / 4)),
       to = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][(turn + 8) % 8],
       far = km < 0.95 ? `${Math.round(km * 10) * 100} 米` : `${km.toFixed(1)} 公里`,
-      face = this.face(g, { ...x, notes: [{ text: `往${to} ${far}` }] }, weigh === 2 ? 1 : 0),
+      face = this.face(
+        g,
+        { ...x, notes: cam.h < 520 && cramped(cam.w, cam.h) ? [] : [{ text: `往${to} ${far}` }] },
+        weigh === 2 ? 1 : 0,
+      ),
       m = 10
     let at: number[] | undefined
     for (let d = way.len; d >= 0 && !at; d -= 20) {

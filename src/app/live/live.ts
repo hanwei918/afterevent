@@ -12,7 +12,8 @@ import type { View } from '../state/view.ts'
 import { base, hasLevers, model, packs, plain, scenario, set, shown } from '../state/store.ts'
 import type { Pickup, Scenario } from '../state/scenario.ts'
 import { amapRest, clockNow, config, dropped, hopeless, link, poke, stuck, watchLink, why } from './amap.ts'
-import { driveNote, lotsOf, nightKey, planKey, recheck, replanned, watchDrives } from './recheck.ts'
+import { ahead, driveNote, foresee, lotsOf, nightKey, planKey, recheck, replanned, watchDrives } from './recheck.ts'
+import { easy } from '../state/finale.ts'
 import { rideHome, rideSay } from './after.ts'
 import { at as clockText, placeText } from '../text/text.ts'
 import { watchDoors } from './exits.ts'
@@ -36,6 +37,7 @@ export {
   type Tally,
 } from './amap.ts'
 export {
+  ahead,
   backToPlan,
   CAR_NOTE,
   driveNote,
@@ -70,6 +72,18 @@ export function startLive() {
   watchDoors()
   startAuto()
   watchNight()
+  watchAhead()
+}
+/** 末班核对完，先把首屏说的那一套拿去照此刻的路况走一遍。这是唯一会改动人数的现查，所以排在夜班公交前面 */
+function watchAhead() {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  effect(() => {
+    const plan = easy.value,
+      a = auto.value
+    clearTimeout(timer)
+    if (!plan?.buses || !canQuery(config.value) || stuck() || !a || a.busy || a.of !== checkKey(scenario.value)) return
+    timer = setTimeout(() => void foresee(plan), 300)
+  })
 }
 /** 换了场馆或设定，前一场还在排队的请求就不用发了 */
 let scene = new AbortController()
@@ -475,6 +489,9 @@ function watchNight() {
     // 还没定安排的，等末班核对完再查，一样一样来
     const lines = auto.value
     if (!hasLevers(s) && (!lines || lines.busy || lines.of !== checkKey(s))) return
+    // 首屏那一套正在照路况试排，让它先查
+    const first = ahead.value
+    if (!hasLevers(s) && first && !first.r && !first.off && first.of === (easy.value && planKey(easy.value))) return
     if (!v || !idle || nightKey(v) !== planKey(s) || v.totals.strandedAll < NIGHT_FEW) return
     if (v.shuttle && !replanned.value && look?.of !== nightKey(v)) return
     const had = night.peek()

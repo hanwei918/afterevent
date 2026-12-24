@@ -199,7 +199,7 @@ const again = () => {
   scenario.value = { ...scenario.peek(), rev: (scenario.peek().rev ?? 0) + 1 }
 }
 /** 在一边按高德的路况试排：去处换到没查过的站就接着查，查齐了才算数。不动眼前的方案；作废了是 null */
-async function settle(s: Scenario, first: number[], gone: () => boolean, signal?: AbortSignal) {
+async function settle(s: Scenario, first: number[], gone: () => boolean, signal?: AbortSignal, channel = 'try') {
   await start(s)
   const S = stations(),
     spot = spotOf(s),
@@ -216,7 +216,7 @@ async function settle(s: Scenario, first: number[], gone: () => boolean, signal?
     if (!got().size) throw new Error('高德没给出这几条路线')
     const next = await ask<{ stops: number[]; left: number } | null>(
       { kind: 'try', scenario: s, minutes: blend(model, s, got()) },
-      'try',
+      channel,
     )
     if (!next || gone()) return null
     stops = next.stops
@@ -247,13 +247,16 @@ async function probe(v: View, c: AbortController) {
 }
 /** 重排至少少这么多人，才在标题下说 */
 const WORTH = 50
-/** 按高德的路况重排能少多少人；没试完、少不了几个，是 null */
-export const better = computed((): { was: number; left: number; drop: string[]; add: string[] } | null => {
-  const v = shown.value,
-    r = looked.value?.r,
-    x = v && trials.value.get(nightKey(v))
-  if (!r || !x || !v.shuttle || replanned.value || r.left - x.left < WORTH) return null
-  const old = v.shuttle.stops.map((y) => y.stop),
+export interface Gain {
+  was: number
+  left: number
+  drop: string[]
+  add: string[]
+}
+/** 试排的那一套比原来的好多少；少不了几个，是 null */
+const gainOf = (v: View, r: Recheck, x: { left: number; stops: number[] }): Gain | null => {
+  if (r.left - x.left < WORTH) return null
+  const old = v.shuttle!.stops.map((y) => y.stop),
     names = (xs: number[]) => xs.map((y) => placeText(stationName(y)))
   return {
     was: r.left,
@@ -261,7 +264,52 @@ export const better = computed((): { was: number; left: number; drop: string[]; 
     drop: names(old.filter((y) => !x.stops.includes(y))),
     add: names(x.stops.filter((y) => !old.includes(y))),
   }
+}
+/** 按高德的路况重排能少多少人；没试完、少不了几个，是 null */
+export const better = computed((): Gain | null => {
+  const v = shown.value,
+    r = looked.value?.r,
+    x = v && trials.value.get(nightKey(v))
+  return !r || !x || !v.shuttle || replanned.value ? null : gainOf(v, r, x)
 })
+
+/** 还没采用的那一套（首屏说的「早几分钟、派几辆车」）：接了高德就先在后台复核、试排一遍，首屏直接说结论。
+ *  查到的路线和试排都留着，采用以后不用重查 */
+export const ahead = signal<{
+  of: string
+  plan: Scenario
+  r?: Recheck
+  up?: Gain | null
+  /** 查过了但没查成，别的不用再等它 */ off?: true
+} | null>(null)
+export async function foresee(plan: Scenario): Promise<void> {
+  const id = planKey(plan)
+  if (ahead.peek()?.of === id || !amapRest() || asked >= AUTO_MAX / 2) return
+  ahead.value = { of: id, plan }
+  const gone = () => ahead.peek()?.of !== id
+  try {
+    const v = await ask<View | null>({ kind: 'solve', scenario: plan }, 'ahead')
+    if (!v?.shuttle || gone()) return
+    const had = kept.get(id),
+      out = had && Date.now() - had.at < KEEP ? had : await look(v, 'ahead')
+    if (!out || gone()) return
+    kept.set(id, { ...out, at: Date.now() })
+    const x = await settle(
+      plan,
+      v.shuttle.stops.map((y) => y.stop),
+      gone,
+      undefined,
+      'ahead',
+    )
+    if (x) trials.value = new Map(trials.peek()).set(id, { left: x.left, stops: x.stops })
+    if (!gone()) ahead.value = { of: id, plan, r: out.r, up: x && gainOf(v, out.r, x) }
+  } catch {
+    // 没查成就不说这一句，采用以后照常复核
+  } finally {
+    const now = ahead.peek()
+    if (now?.of === id && !now.r) ahead.value = { of: id, plan, off: true }
+  }
+}
 
 /** 「按这个路况重排」：试排查齐了，一次交给推演引擎 */
 export async function replan(): Promise<void> {
@@ -470,7 +518,13 @@ export async function refineFor(s: Scenario): Promise<string | null> {
       kept.set(id, (x = { ...out, at: Date.now() }))
     }
     const from = startNote(s)
-    return `${recheckSay(x.r)}。${whenSay(x.r)}${from ? `${from}。` : ''}`
+    // 首屏已经在一边试排过这同一套，就把试排的结果也说出来，和首屏是同一个数
+    const up = planKey(scenario.peek()) === id ? better.peek() : null
+    return `${recheckSay(x.r)}。${
+      up
+        ? `按这个路况重排，同样 ${s.buses} 辆车能从约 ${about(up.was)} 人降到约 ${about(up.left)} 人${up.add.length ? `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : ''}；要用，点首屏的「按路况重排」。`
+        : ''
+    }${whenSay(x.r)}${from ? `${from}。` : ''}`
   } catch (e) {
     return `${why(e)}，这次没有复核。单程时间按距离估算。`
   }
