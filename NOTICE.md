@@ -63,10 +63,6 @@ Overture 的建筑图层整份按 ODbL 1.0 提供。场馆周边的楼逐栋查�
 | subset-font | BSD 3-Clause |
 | @fontsource/ibm-plex-sans-sc | SIL OFL 1.1 |
 
-## 只在演示视频里用的
-
-旁白是合成语音，不是真人录音：Qwen3-TTS（Apache 2.0）。声音模型不在本仓库里。
-
 ## MIT 许可全文
 
 适用于上面标 MIT 的各项，版权人见表。
