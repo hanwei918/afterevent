@@ -1,7 +1,7 @@
 /** 命令行：afterevent "工体 6 万人 23:00 散场，回龙观的人最晚几点走" */
-import { answer } from '../agent/agent.ts'
-import { ArgError, callTool, nearTool, TOOLS } from '../agent/tools.ts'
-import { makeContext } from './context.ts'
+import { answer } from '../src/agent/agent.ts'
+import { ArgError, callTool, nearTool, TOOLS } from '../src/agent/tools.ts'
+import { makeContext } from '../src/node/context.ts'
 
 const [, , first, ...rest] = process.argv
 const c = makeContext()

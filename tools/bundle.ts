@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { LEGAL } from './legal.ts'
 const root = fileURLToPath(new URL('..', import.meta.url))
 // codeSplitting 关掉：全城的数据是用到才读的，不关就会另外拆出一个文件，单独拷走一个 .mjs 就跑不起来
-for (const [entry, name] of [['src/node/mcp.ts', 'afterevent-mcp'], ['src/node/cli.ts', 'afterevent']] as const) {
+for (const [entry, name] of [['mcp/server.ts', 'afterevent-mcp'], ['cli/afterevent.ts', 'afterevent']] as const) {
   await build({
     root, configFile: false, logLevel: 'warn', publicDir: false,
     ssr: { noExternal: true },

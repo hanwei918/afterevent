@@ -1,6 +1,6 @@
 /** 「胡不归」MCP Server（stdio）。和高德官方 MCP Server 一起装进同一个 AI 助手，补上它没有的「末班」和「人流」 */
 import { createInterface } from 'node:readline'
-import { makeContext } from './context.ts'
+import { makeContext } from '../src/node/context.ts'
 import { server } from './rpc.ts'
 
 const reply = server(makeContext())

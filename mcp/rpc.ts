@@ -1,5 +1,5 @@
 /** MCP 的 JSON-RPC 部分，和收发方式无关：给一行文字，得到要回的话；不用回时是 null */
-import { callTool, TOOLS, type Ctx } from '../agent/tools.ts'
+import { callTool, TOOLS, type Ctx } from '../src/agent/tools.ts'
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const ABOUT =
