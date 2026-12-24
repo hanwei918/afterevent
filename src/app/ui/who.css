@@ -1,0 +1,125 @@
+/* 「谁赶不上」这一页：重放的场次按几点散场看，片区表展开以后怎么收 */
+
+/* 散场时刻有几种说法的，并排几块牌子：时刻，下面是怎么来的 */
+.case-ends {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-top: 16px;
+}
+.case-ends button {
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--flap);
+  line-height: 1.45;
+  text-align: left;
+}
+.case-ends button:hover {
+  background: var(--flap-over);
+}
+.case-ends b,
+.case-ends span {
+  display: block;
+}
+.case-ends span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.case-ends [aria-pressed='true'],
+.case-ends [aria-pressed='true']:hover {
+  background: var(--flap-on);
+  color: #fff;
+}
+.case-ends [aria-pressed='true'] span {
+  color: #c3ccca;
+}
+
+/* 去高德看路线：第二行小字，不抢人数 */
+.to-amap {
+  display: block;
+  width: fit-content;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.to-amap:hover {
+  color: var(--ink);
+}
+.area-big {
+  text-wrap: balance;
+}
+.area .to-amap {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* 片区表展开以后很长：收起的按钮和表头一直停在眼前。电脑上在单子里滚，要贴住单子上沿，减掉 .page 的 28 像素内边距 */
+.who-areas {
+  --top: -28px;
+  --bar: 50px;
+  --clear: 20px;
+  scroll-margin-top: var(--clear);
+}
+/* 用 Tab 往回走时，焦点别藏到停住的表头底下 */
+.is-long .areas tbody button {
+  scroll-margin-top: calc(var(--clear) + var(--bar) + 36px);
+}
+.who-bar {
+  position: sticky;
+  top: var(--top);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--bar);
+  margin: 0 -28px;
+  padding: 0 28px;
+  background: var(--paper);
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.who-bar .more {
+  margin: 0;
+  color: var(--ink);
+}
+.is-long .areas thead th {
+  position: sticky;
+  top: calc(var(--top) + var(--bar));
+  z-index: 1;
+  background: var(--paper);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px var(--ink);
+}
+
+@media screen and (max-width: 860px), screen and (max-height: 500px) {
+  /* 手机上顶着一行结论和一排页签 */
+  .who-areas {
+    --top: calc(var(--mini) + 48px);
+    --bar: 56px;
+    --clear: calc(var(--top) + 20px);
+  }
+  .who-bar {
+    margin: 0 calc(var(--r) * -1) 0 calc(var(--l) * -1);
+    padding: 0 var(--r) 0 var(--l);
+  }
+  .case-ends button {
+    min-height: 62px;
+  }
+  .to-amap {
+    padding-block: 6px 8px;
+  }
+}
+@media print {
+  .who-bar {
+    display: none;
+  }
+  .is-long .areas thead th {
+    position: static;
+  }
+}

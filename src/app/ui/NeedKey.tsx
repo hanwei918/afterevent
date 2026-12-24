@@ -1,0 +1,21 @@
+import { tab } from '../store.ts'
+import { canQuery } from '../../amap/config.ts'
+import { config } from '../live.ts'
+import { open } from '../layout.ts'
+
+/** 翻到「依据」页的高德那一节 */
+export function toAmap() {
+  tab.value = 'basis'
+  open.value = true
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => document.getElementById('amap')?.scrollIntoView({ block: 'start' })),
+  )
+}
+/** 要接入高德才有的功能，没接时说一声，点了去接。一页最多放一处 */
+export function NeedKey({ what }: { what: string }) {
+  return canQuery(config.value) ? null : (
+    <p class="need no-print">
+      <button onClick={toAmap}>{what}，接入高德后可查</button>
+    </p>
+  )
+}

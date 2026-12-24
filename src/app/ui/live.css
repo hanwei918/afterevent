@@ -1,0 +1,29 @@
+/* 高德一节和首屏那一行 */
+.caps small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+.caps i { font-style: normal; }
+.recheck { margin-top: 14px; font-size: 14px; line-height: 1.6; } .recheck b { font-weight: 500; }
+.recheck-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .recheck-do .quiet, .recheck > .quiet { margin-top: 0; }
+.live-line b { text-wrap: pretty; }
+/* 电脑上接了高德：刚查了什么、查到什么，摆在按钮底下 */
+.asked { width: fit-content; max-width: 520px; padding: 12px 16px 13px; background: var(--deck); color: var(--night-ink); }
+.asked-h { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; } .head .live-line .asked-h b { font-size: 14px; font-weight: 600; } .asked-h button { font-size: 13px; color: var(--night-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.asked dl { margin: 6px 0 0; display: grid; gap: 5px; line-height: 1.6; } .asked dl div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 12px; } .asked dt { color: var(--night-2); } .asked dd { margin: 0; text-wrap: pretty; }
+/* 矮屏放不下两排，去处先收起来 */
+@media (min-width: 861px) and (max-height: 799px) { .head:has(.asked) .lead-go { display: none; } }
+/* 矮屏：收紧一点，左下角高德的标志不能遮 */
+@media (min-width: 861px) and (min-height: 561px) and (max-height: 799px) { .app:not(.is-open) .has-leads .lead-do { margin-top: 10px; } .app:not(.is-open) .has-leads > .asked { margin-top: 10px; padding-block: 8px; } .asked dl { margin-top: 3px; gap: 2px; } .asked dl div:nth-child(n + 3) { display: none; } }
+@media (min-width: 861px) and (max-height: 719px) { .app:not(.is-open) .has-leads > .asked { margin-top: 6px; } .asked dl div:nth-child(n + 2) { display: none; } }
+@media (min-width: 861px) and (max-height: 659px) { .asked dl { display: none; } }
+
+/* 依据页：用上高德和拿掉高德，同一把尺两条 */
+.wo { margin: 22px 0 28px; } .wo h3 { margin: 0 0 10px; } .wo dl { margin: 0; display: grid; gap: 10px; } .wo dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; gap: 12px; }
+.wo dt { font-size: 14px; } .wo dd { margin: 0; padding: 0 0 7px; font-size: 14px; color: var(--ink-2); background: linear-gradient(var(--lost, #c8322f), var(--lost, #c8322f)) 0 100% / calc(100% * var(--at)) 5px no-repeat; } .wo dd b { font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wo .is-off dd { background-image: repeating-linear-gradient(90deg, var(--ink-2) 0 4px, transparent 4px 7px); } .wo p { margin: 12px 0 0; font-size: 14px; line-height: 1.7; text-wrap: pretty; }
+.log { margin: 0 0 28px; } .log h3 { margin: 0 0 6px; } .log table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; table-layout: fixed; } .log td { padding: 5px 0; border-bottom: 1px solid var(--rule); } .log td:nth-child(n + 3) { width: 5.6em; text-align: right; color: var(--ink-2); } .log td:first-child { width: 5.6em; color: var(--ink-2); } .log .is-bad td { color: var(--lost, #b3261e); } .log summary { min-height: 36px; display: flex; align-items: center; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.raw { margin: 8px 0 14px; }
+.raw summary { min-height: 36px; display: flex; align-items: center; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.raw table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+.raw th, .raw td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: top; }
+.raw thead th { color: var(--ink-2); }
+.raw tbody th { padding-top: 10px; font-weight: 600; }
+.raw :is(th, td):nth-child(3) { white-space: nowrap; }

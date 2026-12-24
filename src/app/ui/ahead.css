@@ -1,0 +1,15 @@
+/* 依据页的两节：先写下来等那一晚过去再对，和已有做法差在哪。一行一条，点开才看细节 */
+.ah-list {
+  margin-top: 16px;
+  border-top: 1px solid var(--ink);
+}
+.ah-list .src {
+  margin-top: 2px;
+  border-top: 1px solid var(--rule);
+}
+.ah-list .src div:last-child {
+  border-bottom: 0;
+}
+.ah-list .bs-item > .quiet {
+  margin-top: 4px;
+}

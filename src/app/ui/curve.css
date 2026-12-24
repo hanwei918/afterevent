@@ -1,0 +1,96 @@
+/* 「几点散场」那张图：带是换 48 组假设多数情形落在哪，粗线是首屏用的那组，两根细竖线是放心散和底线 */
+
+/* 尾灯红在纸上的浅色，平涂 */
+.curve-band {
+  fill: #f0cfcb;
+}
+.curve-mid {
+  fill: none;
+  stroke: #cf6f6c;
+  stroke-width: 1;
+}
+.curve-tenth {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.curve .curve-tenth-name {
+  fill: var(--ink-2);
+  font-size: 13px;
+}
+.curve-mark line {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.curve-mark text {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.curve-steep,
+.curve-steep-swatch {
+  fill: #d3c99f;
+  background: #d3c99f;
+}
+.curve-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.curve-key li {
+  display: flex;
+}
+/* 自己占一行：拖到哪儿，下面的图例都不挪地方 */
+.curve-key .curve-key-first {
+  flex: 1 0 100%;
+}
+.curve-key .curve-key-first span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.curve-key i {
+  flex: none;
+  width: 16px;
+  height: 0;
+  margin: 9px 8px 0 0;
+  border-top: 2.25px solid var(--lost);
+}
+.curve-key .curve-key-band {
+  height: 12px;
+  margin-top: 4px;
+  border: 0;
+  background: #f0cfcb;
+}
+.curve-key .curve-key-old {
+  border-top: 1.75px solid var(--keep);
+}
+.curve-key .curve-key-mid {
+  border-top: 1px solid #cf6f6c;
+}
+.curve-key b {
+  white-space: nowrap;
+  color: var(--ink);
+}
+.curve-say {
+  margin-top: 12px;
+}
+.curve-say > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.curve .curve-note {
+  text-wrap: pretty;
+}
+.curve-say dt {
+  font-weight: 500;
+}

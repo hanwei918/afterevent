@@ -1,0 +1,115 @@
+/* 高德找到的几处，和车站的口：各占两行，头一行是名字和多远，第二行是地址 */
+.find-list .find-poi {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.find-list .find-poi b {
+  flex: 1 1 0;
+  min-width: 7em;
+  max-width: none;
+}
+.find-list .find-poi .find-where {
+  flex: 1 0 100%;
+  text-align: left;
+}
+.find-list [aria-disabled='true'] {
+  cursor: default;
+}
+.find-list [aria-disabled='true'] b {
+  color: var(--ink-2);
+}
+.is-dark .find-list [aria-disabled='true'] b {
+  color: var(--night-2);
+}
+
+/* 近景图例里的站口：电脑上排在三种点的右边，手机上接在下面 */
+.lg-exits {
+  color: var(--night-ink);
+}
+.lg-exits p:last-child:not(:first-child) {
+  color: var(--night-2);
+}
+.app .legend ul + .lg-exits {
+  margin-top: 4px;
+}
+.lg-exits dl {
+  margin: 0;
+}
+.lg-exits dl div {
+  display: flex;
+  gap: 10px;
+}
+.lg-exits dt {
+  flex: none;
+  min-width: 6.2em;
+  color: var(--night-2);
+}
+.lg-exits dd {
+  margin: 0;
+}
+.lg-exits small {
+  font-size: inherit;
+  color: var(--night-2);
+}
+@media screen and (min-width: 861px) and (min-height: 761px) {
+  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 32px;
+  }
+  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) > :not(ul, .lg-exits) {
+    grid-column: 1 / -1;
+  }
+}
+/* 屏幕矮的电脑：连成一段写，图例还是原来那么高 */
+@media screen and (min-width: 861px) and (min-height: 501px) and (max-height: 760px) {
+  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) {
+    width: 500px;
+  }
+  .map.is-near ~ .legend:has(.lg-exits) ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+  }
+  .lg-exits,
+  .lg-exits p:last-child:not(:first-child) {
+    color: var(--night-2);
+  }
+  .lg-exits :is(p, dl, dl div, dt, dd) {
+    display: inline;
+  }
+  .lg-exits dt {
+    color: inherit;
+  }
+  .lg-exits dd {
+    margin-left: 4px;
+    color: var(--night-ink);
+  }
+  .lg-exits small {
+    display: none;
+  }
+  .lg-exits dl::before {
+    content: '：';
+  }
+  .lg-exits dl div {
+    white-space: nowrap;
+  }
+  .lg-exits dl div:not(:last-child)::after {
+    content: '，';
+  }
+  .lg-exits dl::after {
+    content: '。';
+  }
+}
+
+/* 走到车站的四种量法 */
+.bs-far thead th:first-child {
+  width: 44%;
+}
+.bs-far thead th:not(:first-child),
+.bs-far .n {
+  width: 28%;
+}
+.bs-far + p {
+  margin-top: 14px;
+}

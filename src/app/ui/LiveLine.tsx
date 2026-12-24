@@ -1,0 +1,216 @@
+/** 首屏讲高德的那一行。先后：专用链接没复制全；没接高德；没接通；接驳方案的复核；末班核对。
+ *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
+import type { ComponentChildren } from 'preact'
+import { about, denseNow, hm, model, packs, scenario, same, shown } from '../store.ts'
+import { tunedOf } from '../dense.ts'
+import { canQuery } from '../../amap/config.ts'
+import {
+  auto,
+  checked,
+  checkKey,
+  config,
+  cutLink,
+  exits,
+  extended,
+  goOn,
+  link,
+  nightNow,
+  redo,
+  retryMap,
+} from '../live.ts'
+import { amapState } from '../map/amap.ts'
+import { AMAP_COUNT, LINES_SAY } from '../amap-used.ts'
+import { open, small } from '../layout.ts'
+import { earlierSay, moreAll } from '../earlier.ts'
+import { at as clockText, placeText } from '../text.ts'
+import { rideHead } from '../after.ts'
+import { toAmap } from './NeedKey.tsx'
+import { checkNow } from '../recheck.ts'
+import { CheckLine } from './Check.tsx'
+
+const Line = ({ children }: { children: ComponentChildren }) => (
+  <p class="live-line" role="status">
+    {children}
+  </p>
+)
+const again = () => {
+  if (amapState.peek().on === 'error') retryMap()
+  redo()
+}
+
+/** 查的过程不滚动，只有这一句，查完换成结论 */
+const ASKING = '正在请高德查末班，和末班以后怎么回'
+type Core = { d: number; at: number; ours: number; amap: number | null; told: number | null }
+/** 电脑上接了高德：标题底下摆出刚查了哪两样、查到什么、照它改了什么。查的时候先占好地方，出结果不跳 */
+function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string }) {
+  const v = shown.value,
+    ok = rows.filter((x) => x.ours >= 0),
+    home = nightNow.value,
+    done = home && !home.busy ? home.rows.filter((x) => !x.error) : [],
+    none = done.filter((x) => !x.plan),
+    fare = none.map((x) => x.taxi).sort((x, y) => x - y),
+    /** 末班以后：几处没有公交可坐，打车多少钱。有一处没给价就不说钱 */
+    say = !done.length
+      ? null
+      : !none.length
+        ? `${clockText(home!.at)} 后，人最多的 ${done.length} 处都还有公交`
+        : `${clockText(home!.at)} 后，人最多的 ${done.length} 处${none.length < done.length ? `有 ${none.length} 处` : '都'}没公交可坐${fare[0] > 0 ? `，打车 ${about(fare[0])} 到 ${about(fare[fare.length - 1])} 元` : ''}`,
+    told = ok.filter((x) => x.told != null),
+    word = extended.value,
+    early = ok.filter((x) => x.amap! < x.ours),
+    more = v && moreAll(v),
+    /** 末班核对：几处要早走，早几分钟，照它改了多几个人 */
+    core = told.length
+      ? `按平常的末班比，${ok.length} 处最多差 ${Math.max(...ok.map((x) => Math.abs(x.ours - x.amap!)))} 分钟`
+      : early.length
+        ? `${ok.length} 处${early.length < ok.length ? `有 ${early.length} 处` : '都'}要比我们算的早走，最多早 ${Math.max(...early.map((x) => x.ours - x.amap!))} 分钟${more != null && more >= 10 ? `，再多约 ${about(more)} 人赶不上` : ''}`
+        : `${ok.length} 处都不比我们算的早，时刻不用改`,
+    asked = Math.max(...ok.map((x) => x.at), home?.asked ?? 0)
+  return (
+    <div class="live-line asked" role="status">
+      <p class="asked-h">
+        <b>{asked > 0 ? `高德 ${hm(asked)} 现查` : '正在请高德现查'}</b>
+        <button onClick={toAmap}>高德用在 {AMAP_COUNT} 处</button>
+      </p>
+      <dl>
+        {word && (
+          <div>
+            <dt>延时公告</dt>
+            <dd>高德也收到了：{word.text}</dd>
+          </div>
+        )}
+        <div>
+          <dt>末班核对</dt>
+          <dd>
+            {ok.length && !busy ? core : busy ? '正在查赶不上的人最多的几处' : '这几处，高德没给全程坐地铁的走法'}
+          </dd>
+        </div>
+        <div>
+          <dt>末班以后</dt>
+          <dd>{say ?? (home && !home.busy ? '这次没查成' : '接着查夜班公交和打车费')}</dd>
+        </div>
+        {!word && gate && (
+          <div class="is-gate">
+            <dt>站口快慢</dt>
+            <dd>{gate}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  )
+}
+
+/** short：放在标题下面时用，末班核对只说结论，不列时刻 */
+export function LiveLine({ short }: { short?: boolean } = {}) {
+  const a = auto.value,
+    s = scenario.value,
+    p = packs.value,
+    l = link.value,
+    v = shown.value
+  if (cutLink.value) return <Line>这条评委专用链接没有复制全，看不到真实的高德。请回去把整条网址重新复制一次</Line>
+  if (!p) return null
+  const from = p.venues.find((x) => x.id === s.venue)?.origin,
+    // 观众去向正在用千舆的那一份
+    seen = !!from && same(s.tickets, from.districts),
+    // 站口照千舆定过的，说清不照它定会差多少人；还没算好就先说前半句
+    tuned = tunedOf(model, s).length > 0,
+    d = tuned ? denseNow.value : null,
+    less = d?.loose != null ? d.now - d.loose : 0
+  /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
+  const used = (found: ComponentChildren) => (
+    <Line>
+      <button onClick={toAmap}>
+        {typeof found === 'string' ? (
+          <b>{found}</b>
+        ) : tuned ? (
+          <b class="is-origin">站口放多快，照高德千舆定{less >= 50 && `，不照它少算约 ${about(less)} 人`}</b>
+        ) : (
+          seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
+        )}
+        <span class="live-more">高德用在 {AMAP_COUNT} 处</span>
+      </button>
+      {typeof found !== 'string' && found}
+    </Line>
+  )
+  if (!canQuery(config.value)) return used(tuned || seen ? null : LINES_SAY)
+  if (l.on === 'bad')
+    return (
+      <Line>
+        <button onClick={l.trouble === 'down' ? again : toAmap}>
+          <b>
+            {l.trouble === 'down' ? '高德暂时没连上，' : `高德没接通：${l.why}。`}先看离线推演，数字不变。
+            {l.trouble === 'down' && seen && '观众从哪来，是按高德千舆的客流画像推的。'}
+          </b>
+          <span class="live-more">{l.trouble === 'down' ? '再查一次' : '怎么改'}</span>
+        </button>
+      </Line>
+    )
+  if (checkNow.value) return <CheckLine />
+  if (!a || a.of !== checkKey(s)) return used(l.on === 'trying' ? '正在连高德' : null)
+  const S = p.networks[s.service].stations
+  const rows = a.list.flatMap((d) => {
+    const x = checked.value.get(d)
+    return x && !x.error && x.exit != null ? [{ d, at: x.at, ...exits(x) }] : []
+  })
+  if (short && !small.value && !open.value)
+    return (
+      <Asked
+        rows={rows}
+        busy={a.busy}
+        gate={tuned ? `照高德千舆那晚的客流定${less >= 50 ? `，不照它要少算约 ${about(less)} 人` : ''}` : ''}
+      />
+    )
+  if (short && a.busy) return used(ASKING)
+  // 末班核完了，接着查末班以后怎么回：这是只有高德答得上来的
+  const home = nightNow.value
+  if (short && home && home.rows.length) {
+    const say = rideHead(
+      home.rows.map((x) => ({
+        name: placeText(S[x.station].n),
+        lines: x.plan?.lines ?? null,
+        taxi: x.taxi,
+        error: x.error,
+      })),
+      clockText(home.at),
+    )
+    if (!home.busy && say) return used(`高德 ${hm(home.asked)} 查：${say}`)
+  }
+  if (short && home?.busy) return used(ASKING)
+  if (rows.length && short && rows.every((x) => x.ours >= 0))
+    return used(
+      `${hm(Math.max(...rows.map((x) => x.at)))} 请高德倒推 ${earlierSay(
+        rows.map((x) => ({ name: placeText(S[x.d].n), ours: x.ours, amap: x.amap! })),
+        v && moreAll(v),
+      )}`,
+    )
+  if (rows.length)
+    return (
+      <Line>
+        <button onClick={toAmap} title="看全部核对结果">
+          <b>一直坐到本站，最晚几点走出场馆</b>
+          {rows.map((x) => (
+            <span key={x.d}>
+              {placeText(S[x.d].n)}：我们算 {x.ours < 0 ? '已没车' : hm(x.ours)}，高德 {hm(x.amap!)}
+            </span>
+          ))}
+          <span>查询于 {hm(Math.max(...rows.map((x) => x.at)))}</span>
+        </button>
+      </Line>
+    )
+  if (a.busy) return used('正在请高德核对末班')
+  if (a.held)
+    return (
+      <Line>
+        <button onClick={() => void goOn()}>
+          <span>这一页自动核对的次数用完了，点一下接着核对这一场的末班</span>
+        </button>
+      </Line>
+    )
+  return (
+    <Line>
+      <button onClick={toAmap}>
+        <span>受影响最大的几个片区，高德没给全程坐地铁的走法，没法对照</span>
+      </button>
+    </Line>
+  )
+}

@@ -1,0 +1,223 @@
+/* 「住这里，还能听几首返场」和播放收尾。排在最后，不动前面的规则 */
+
+/* 首屏那一行：站名是翻牌，换一站；别处点了，地图换成这种看法 */
+.song-row {
+  position: relative;
+  pointer-events: auto;
+}
+.song-row.is-old .song-say {
+  opacity: 0.4;
+}
+.song-go {
+  position: absolute;
+  inset: -4px -6px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.song-say {
+  position: relative;
+  pointer-events: none;
+}
+.song-row:hover .song-say {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+button.song-home {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  border: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.song-row .song-home {
+  padding: 0 7px;
+  line-height: 23px;
+}
+.head-song {
+  margin-top: 5px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+/* 电脑上首屏不放这一行，从「还能听几首返场」进去 */
+@media (min-width: 861px) {
+  .app .head-song {
+    display: none;
+  }
+}
+
+/* 多了一行，就把误差和前提从四行收成两行 */
+@media (min-width: 1181px) and (max-width: 1399px) {
+  .app:not(.is-open) .head-band {
+    max-width: 560px;
+  }
+}
+
+/* 换成这种看法：标题那一块只说返场 */
+.is-songs > .head-answer,
+.is-songs > .head-ten,
+.is-songs > .head-song,
+.is-songs > .head-band,
+.is-songs > .head-auto,
+.is-songs > .live-line {
+  display: none;
+}
+.songs {
+  max-width: 560px;
+}
+.songs.is-old > h2,
+.songs.is-old > p {
+  opacity: 0.4;
+}
+.songs h2 {
+  margin-top: 14px;
+  font-size: 34px;
+  line-height: 1.36;
+}
+.songs h2 .song-home {
+  padding: 0 11px;
+  line-height: 46px;
+}
+.songs p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.songs-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 16px;
+}
+.songs-do button {
+  pointer-events: auto;
+  min-height: 40px;
+  border: 0;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.songs-save {
+  background: var(--night-ink);
+  color: var(--ink);
+  font-weight: 500;
+}
+.songs-save:hover {
+  background: #fff;
+}
+.songs-save:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.songs-back {
+  background: var(--flap-n);
+}
+.songs-back:hover {
+  background: var(--flap-n-over);
+}
+.songs .songs-note {
+  font-size: 13px;
+  color: var(--night-2);
+}
+
+.legend .lg-title {
+  color: var(--night-2);
+}
+.legend .lg-song b {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--night-2);
+  font-variant-numeric: tabular-nums;
+}
+.legend .lg-song {
+  max-width: 230px;
+}
+
+/* 手机上长按存图 */
+.songs-img {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--land);
+  pointer-events: auto;
+}
+.songs-img img {
+  min-height: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  object-fit: contain;
+  -webkit-touch-callout: default;
+}
+.songs .songs-img p {
+  margin: 0;
+}
+.songs-img button {
+  min-width: 120px;
+  min-height: 44px;
+  border: 0;
+  background: var(--flap-n);
+}
+
+@media screen and (max-width: 860px), screen and (max-height: 500px) {
+  .head-song {
+    margin-top: 3px;
+    line-height: 24px;
+  }
+  .head .head-band {
+    min-height: 1.6em;
+    margin-top: 3px;
+  }
+  .head-band .head-range,
+  .head-song .song-row {
+    width: fit-content;
+    background: var(--land);
+  }
+  .head-band .head-range {
+    font-size: 13px;
+  }
+  .head-band small {
+    font-size: inherit;
+    color: var(--night-2);
+  }
+  .song-go {
+    inset: -9px 0;
+  }
+  .song-row .song-home::before {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+  .songs h2 {
+    margin-top: 12px;
+    font-size: 26px;
+  }
+  .songs h2 .song-home {
+    line-height: 38px;
+    padding: 0 9px;
+  }
+  .songs p {
+    margin-top: 5px;
+    font-size: 14px;
+  }
+  .songs-note:not(.is-said) {
+    display: none;
+  }
+  .songs-do {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .songs-do button {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,302 @@
+/** 「怎么办」的前两步：先比三招，哪一样最管用；再看自己能定的都做了，还值不值得去求地铁 */
+import './how.css'
+import { useEffect } from 'preact/hooks'
+import {
+  askSay,
+  BUSES,
+  dropSay,
+  EARLY,
+  FEW,
+  LEAST,
+  rankSay,
+  SOONEST,
+  wanOf,
+  type Move,
+  type Moves as Compared,
+} from '../moves.ts'
+import { busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../scenario.ts'
+import { denseSay, matters, TEN } from '../dense.ts'
+import { easeName, taken } from '../easy.ts'
+import {
+  about,
+  denseNow,
+  hasLevers,
+  hm,
+  model,
+  movesNow,
+  movesOf,
+  moving,
+  num,
+  same,
+  scenario,
+  set,
+  shown,
+  tab,
+} from '../store.ts'
+import { easyBusy, easyOfNow } from './Easy.tsx'
+import { Row } from './Row.tsx'
+
+const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `派 ${BUSES} 辆接驳车` }
+
+/** 主办方自己能定的、管用的那几样一起采用；line 是连地铁那条一起，off 是都退回去 */
+export const adopt = (m: Pick<Compared, 'mine' | 'ask'>, what: 'both' | 'line' | 'off') =>
+  set({
+    ...endEarly(scenario.peek(), what === 'off' || !m.mine.includes('early') ? 0 : EARLY),
+    buses: what === 'off' || !m.mine.includes('bus') ? 0 : BUSES,
+    extend: {},
+    oneWay: {},
+    specials: 0,
+    ...(what === 'line' && m.ask!.set),
+  })
+/** 「早 10 分钟散，再派 20 辆接驳车」 */
+export const mineText = (m: Pick<Compared, 'mine'>): string => m.mine.map((id) => NAMES[id]).join('，再')
+
+/** 这一样现在采用了没有 */
+const isOn = (id: Move['id'], now: Scenario, line: Compared['line'], x?: Move): boolean =>
+  id === 'early'
+    ? sooner(now) === EARLY
+    : id === 'bus'
+      ? now.buses === BUSES
+      : !!line && now.extend[line.name] === line.minutes && now.oneWay?.[line.name] === x?.set.oneWay?.[line.name]
+
+export function Moves() {
+  const s = scenario.value,
+    x = movesOf.value
+  // 场次一变就重新比；还在拖的时候先等等
+  useEffect(() => {
+    if (x) return void movesNow()
+    const t = setTimeout(() => void movesNow(), moving.peek() ? 700 : 0)
+    return () => clearTimeout(t)
+  }, [x?.of, s])
+  const m = x?.m,
+    was = x?.s ?? s,
+    /** 没采用什么对策时，才说「不做安排」这个数靠什么 */
+    bareOn = !hasMoves(s) && matters(denseNow.value) ? denseNow.value : null,
+    end = hm(planned(was))
+  if (m && !m.wait && (m.base < FEW || !m.rows.length))
+    return (
+      <section class="moves">
+        <h2>这一场不用大动</h2>
+        {m.base < 20 ? (
+          <p>{end} 散，几乎人人都赶得上末班地铁。想看人数从什么时候开始变多，拖动时间轴上的散场时刻。</p>
+        ) : (
+          <>
+            <p>
+              {end} 散，约 {about(m.base)} 人赶不上末班地铁，散在很多方向
+              {m.base < FEW ? '，凑不满几辆车。' : `。早散、派车、给一条线延时都试算过，各做一样都少不到 ${LEAST} 人。`}
+              不用派接驳车，也不用求地铁延时。
+            </p>
+            <p>
+              散场前把这几个方向最晚几点走打上大屏，剩下的人帮他们约车就行。
+              <button class="link" onClick={() => (tab.value = 'who')}>
+                看是哪几个方向
+              </button>
+            </p>
+          </>
+        )}
+      </section>
+    )
+  const line = m?.line,
+    ask = m?.ask,
+    wayOf = (x: typeof line) => (x ? model.extendName({ ...was, ...x.set }, x.name) : ''),
+    way = wayOf(line),
+    name = (id: Move['id']) => (id === 'line' ? `${way}延时 ${line!.minutes} 分钟` : NAMES[id]),
+    who = (id: Move['id']) => (id === 'line' ? '要地铁公司答应' : '主办方自己能定'),
+    note = (id: Move['id']) =>
+      id === 'early'
+        ? '提前开演要改票面，删返场要艺人点头'
+        : id === 'bus'
+          ? `包车约 ${wanOf(BUSES * busFee(s))} 万元${eachBus()}`
+          : `多开 ${line!.trains} 列车`,
+    /** 48 组假设都换完了，才写八成情形。大数一律是采用以后标题会少的那个数 */
+    sure = !!m && m.n >= 48 && m.rows.every((r) => r.cut),
+    rows = m ? [...m.rows].sort((a, b) => a.left - b.left) : []
+  /** 多送走一个人合多少钱 */
+  const eachBus = () => {
+    const r = m?.rows.find((x) => x.id === 'bus'),
+      x = r && m && m.base - r.left >= 20 ? Math.round((BUSES * busFee(s)) / (m.base - r.left)) : 0
+    return x ? `，多送走一人约 ${x} 元${x > 100 ? '，先和打车补贴比价' : ''}` : ''
+  }
+  const toggle = (r: Move) => {
+    const on = isOn(r.id, scenario.peek(), line ?? null, r)
+    if (r.id === 'early') set(endEarly(scenario.peek(), on ? 0 : EARLY))
+    else if (r.id === 'bus') set({ buses: on ? 0 : BUSES })
+    else set(withLine(scenario.peek(), line!.name, on ? 0 : line!.minutes, r.set.oneWay?.[line!.name]))
+  }
+  /** 主办方自己能定的、管用的那几样 */
+  const mine = m?.mine ?? [],
+    done = mine.length > 0 && mine.every((id) => isOn(id, s, null)),
+    say = m && askSay(m, wayOf(ask)),
+    /** 两样都做了以后，地铁那条也加上了没有 */
+    all = done && !!ask && s.extend[ask.name] === ask.minutes && s.oneWay?.[ask.name] === ask.set.oneWay?.[ask.name],
+    longer = taken(s, { id: 'rush' }),
+    rush = easyOfNow.value?.rows.find((r) => r.id === 'rush'),
+    take = (what: 'both' | 'line' | 'off') => adopt(m!, what),
+    v = shown.value,
+    /** 三样都用了，延时又没多送几个人 */
+    drop = m && !m.wait && v && same(v.scenario, s) ? dropSay(m, s, v.totals.strandedAll) : null
+  return (
+    <>
+      {m && mine.length > 0 && (
+        <section class="moves">
+          <h2>自己能定的先做，再看用不用求地铁延末班</h2>
+          <ol class="plans">
+            <li class={!hasLevers(s) ? 'is-on' : ''}>
+              <b>不做安排</b>
+              <span class="plans-n">
+                剩约 <b>{about(m.base)}</b> 人
+              </span>
+              <small>{end} 散，不花钱</small>
+              {hasLevers(s) ? (
+                <button class="quiet" onClick={() => (take('off'), set({ rushMore: undefined }))}>
+                  退回
+                </button>
+              ) : (
+                <i>现在这样</i>
+              )}
+            </li>
+            <li class={done && !all && !longer ? 'is-on' : ''}>
+              <b>{mineText(m)}</b>
+              <span class="plans-n">
+                剩约 <b>{about(m.own)}</b> 人
+              </span>
+              <small>
+                主办方自己能定{mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
+              </small>
+              {done && !all && !longer ? (
+                <i>已采用</i>
+              ) : (
+                <button class="primary" onClick={() => (take('both'), set({ rushMore: undefined }))}>
+                  采用
+                </button>
+              )}
+            </li>
+            {easyBusy.value && (
+              <li class="is-wait">
+                <b>再请地铁把加密多撑 {TEN} 分钟</b>
+                <span class="plans-n">正在算</span>
+                <small>要地铁公司点头，站外还有人排队时才有用</small>
+                <i />
+              </li>
+            )}
+            {rush && m.own - rush.own >= 50 && (
+              <li class={done && longer ? 'is-on' : ''}>
+                <b>再{easeName(rush)}</b>
+                <span class="plans-n">
+                  剩约 <b>{about(rush.own)}</b> 人
+                </span>
+                <small>要地铁公司点头，站外还有人排队时才有用</small>
+                {done && longer ? (
+                  <i>已采用</i>
+                ) : (
+                  <button class="quiet" onClick={() => (take('both'), set({ rushMore: TEN }))}>
+                    采用
+                  </button>
+                )}
+              </li>
+            )}
+          </ol>
+          {m.rows.some((r) => r.id !== 'line' && !mine.includes(r.id as 'early' | 'bus')) && (
+            <p class="note">
+              做了这一样，再{mine.includes('early') ? NAMES.bus : NAMES.early}也少不到 {LEAST} 人，不用做。
+            </p>
+          )}
+          {m.bare != null && m.bare - m.own >= 50 && (
+            <p class="note">地铁散场时照惯例的加密要先说定撑到几点：一列不加，这么做还剩约 {about(m.bare)} 人。</p>
+          )}
+          <p class={`verdict${!m.wait && say!.go ? ` is-${say!.go}` : ''}`} aria-live="polite">
+            {m.wait ? '再求地铁延末班还有没有用，等几条线试完就知道。' : `${say!.text}${say!.why}`}
+          </p>
+          {drop && (
+            <p class="fall is-drop">
+              {drop}
+              <button class="primary" onClick={() => take('both')}>
+                去掉延时
+              </button>
+            </p>
+          )}
+          {done && (
+            <button class="primary" onClick={() => (tab.value = 'sheet')}>
+              看协调会单
+            </button>
+          )}
+          {ask && say!.go !== 'no' && !drop && (
+            <button class="quiet" aria-pressed={all} onClick={() => take(all ? 'both' : 'line')}>
+              {all ? '地铁延时也采用了，点这里去掉' : '连地铁延时一起采用'}
+            </button>
+          )}
+        </section>
+      )}
+      <section class="moves">
+        <h2>
+          {!m || m.wait || m.rows.length > 1
+            ? mine.length
+              ? '拆开看，单做哪一样更管用'
+              : '先比一比，单做哪一样更管用'
+            : '这一场，管用的只有一招'}
+        </h2>
+        <p>
+          原定 {end} 散，{m ? <>约 {about(m.base)} 人赶不上</> : '正在算有多少人赶不上'}。只做一样，能少：
+        </p>
+        {m && m.rows.length > 0 && (
+          <ol class="rows">
+            {rows.map((r) => (
+              <Row
+                key={r.id}
+                title={name(r.id)}
+                note={
+                  <>
+                    <span class="moves-who">{who(r.id)}</span>
+                    {note(r.id)}
+                    {r.cut && sure && (
+                      <span class="moves-oft">
+                        八成情形少 {about(Math.max(0, r.cut.low))} 到 {about(r.cut.high)} 人，正中间{' '}
+                        {about(Math.max(0, r.cut.mid))}
+                      </span>
+                    )}
+                  </>
+                }
+                less={{ ...(sure && r.cut), mid: m.base - r.left }}
+                left={r.left}
+                base={m.base}
+                on={isOn(r.id, s, line ?? null, r)}
+                toggle={() => toggle(r)}
+              />
+            ))}
+          </ol>
+        )}
+        {(!m || m.wait) && (
+          <p class="wait" aria-live="polite">
+            第三招是请地铁延时。正在把 28 条线逐条试一遍，找最管用的那条……
+          </p>
+        )}
+        {m && !m.wait && m.rows.length < 3 && (
+          <p class="note">
+            {[
+              !m.rows.some((r) => r.id === 'early') && (planned(was) - EARLY >= SOONEST ? NAMES.early : ''),
+              !m.rows.some((r) => r.id === 'bus') && NAMES.bus,
+              !m.rows.some((r) => r.id === 'line') && '给一条线延时',
+            ]
+              .filter(Boolean)
+              .join('、')}
+            也试算过，少不到 {LEAST} 人，不列。
+          </p>
+        )}
+        {m && !m.wait && <p class="note">{rankSay(m, name)}</p>}
+        {bareOn && <p class="note">{denseSay(bareOn)}</p>}
+      </section>
+      {mine.includes('early') && sooner(s) > 0 && (
+        <p class="note">
+          现在按提前到 {hm(s.end)} 散来算，「不做安排」仍是原定的 {end}。
+          <button class="link" onClick={() => set({ end: s.end })}>
+            就定在 {hm(s.end)}，重新比
+          </button>
+        </p>
+      )}
+      <p class="note">
+        每个数都是把安排放回去、整场重新仿真得到的，不是把各项效果相加。包车按每辆 {num(busFee(s))} 元
+        {s.busYuan != null ? '，是你填的价' : '估'}。
+      </p>
+    </>
+  )
+}

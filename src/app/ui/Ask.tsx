@@ -1,0 +1,414 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { batch, computed, signal } from '@preact/signals'
+import { answer, type Answer, type Step, type Turn } from '../../agent/agent.ts'
+import { EXAMPLES } from '../../agent/local.ts'
+import { stepText } from '../../agent/steps.ts'
+import { newMemo, setting, type Ctx } from '../../agent/tools.ts'
+import type { Scenario } from '../scenario.ts'
+import { ask } from '../client.ts'
+import { about, base, clock, hm, model, movesOf, same, scenario, selected } from '../store.ts'
+import { dateText } from '../text.ts'
+import { amapFor } from '../earlier.ts'
+import { down, open as sheet, small } from '../layout.ts'
+import { playing } from '../playback.ts'
+import { look } from './Gate.tsx'
+import { amapRest, amapTools, check, checked, checkKey, config, refineFor, used } from '../live.ts'
+
+interface Talk {
+  id: number
+  q: string
+  a: Answer | null
+  steps: Step[]
+  error?: string
+  /** 正在做什么 */
+  doing?: string
+  /** 推演途中用户自己改了设定：说明按什么算的，要不要套用由用户定 */
+  late?: { say: string; event: Scenario | null }
+  /** 答的是哪一场 */
+  on?: { key: string; say: string }
+}
+const talks = signal<Talk[]>([])
+const open = signal(false)
+/** 答案正摊开着 */
+export const talking = computed(() => open.value && talks.value.length > 0)
+/** 去看别的页了，答案收成一行 */
+export const foldTalk = () => {
+  open.value = false
+}
+const memo = newMemo()
+/** 上一问点亮的片区。下一问说的不是哪个地方，就收掉，不然整张图一直暗着 */
+let lit = -1
+/** 行车时间更新会让 rev 变，那不算用户改了设定 */
+const bare = (s: Scenario): Scenario => ({ ...s, rev: undefined })
+/** 是不是同一场：场馆、哪天、几点散、多少人。派没派车、假设改没改，不算换了一场 */
+const showOf = (s: Scenario) => ({
+  key: JSON.stringify([s.venue, s.service, s.date ?? '', s.end, s.attendance]),
+  // key 里有几样，这里就说几样，不然看着像同一场
+  say: `「${[model.venue(s.venue).name, s.date ? dateText(s.date) : s.service === 'weekend' ? '周末' : '工作日', `${s.attendance.toLocaleString('zh-CN')} 人`, `${hm(s.end)} 散场`].join('，')}」`,
+})
+
+export async function say(q: string) {
+  const text = q.trim()
+  if (!text || talks.peek().some((t) => !t.a && !t.error)) return
+  const history: Turn[] = talks.peek().flatMap((t) =>
+    t.a
+      ? [
+          { role: 'user' as const, text: t.q },
+          { role: 'assistant' as const, text: t.a.text },
+        ]
+      : [],
+  )
+  const id = talks.peek().length
+  const put = (patch: Partial<Talk>) => {
+    talks.value = talks.peek().map((t) => (t.id === id ? { ...t, ...patch } : t))
+  }
+  talks.value = [...talks.peek(), { id, q: text, a: null, steps: [] }]
+  open.value = true
+  const before = scenario.peek(),
+    rest = amapRest()
+  let tried = 0
+  const ctx: Ctx = {
+    model,
+    event: before,
+    seen: true,
+    memo,
+    mcp: amapTools(),
+    panel: () => movesOf.peek()?.m,
+    rest,
+    // 问到哪个片区，就请高德把哪个片区的末班倒推一遍；这一场核过的不重问
+    earlier: async (d, v) => {
+      if (rest && !checked.peek().has(d) && checkKey(v.scenario) === checkKey(scenario.peek())) {
+        ctx.log?.('高德 Web 服务', 'direction/transit/integrated', {
+          to: model.packs.networks[v.scenario.service].stations[d].n,
+        })
+        await check(d)
+      }
+      return amapFor(v, d)
+    },
+    refine: rest
+      ? async (s, c) => {
+          const n = () => used.peek().drive?.n ?? 0,
+            had = n(),
+            note = await refineFor(s)
+          if (n() > had) c.log?.('高德 Web 服务', 'direction/driving', { 查了几条线路: n() - had })
+          return note
+        }
+      : undefined,
+    run: async (job, channel) => {
+      const r = await ask<any>(
+        job,
+        channel,
+        job.kind === 'recommend' ? () => put({ doing: `正在配方案，已经试了 ${++tried} 种……` }) : undefined,
+      )
+      if (r == null) throw new Error('算到一半被新的推演打断了，再问一次。')
+      return r
+    },
+  }
+  /** 把对话里改好的设定同步到地图和各页。途中用户自己动过设定，就不去覆盖 */
+  const settle = (): Partial<Talk> => {
+    if (same(bare(ctx.event), bare(before))) return {}
+    const now = scenario.peek()
+    // 没套用到地图的改动，不算一步
+    if (!same(bare(now), bare(before))) {
+      memo.past.pop()
+      memo.left = now
+    }
+    if (!same(bare(now), bare(before)))
+      return {
+        late: {
+          say: `这是按「${setting({ ...ctx, event: before })}」往下算的。你刚才自己改了设定，所以没有套用到地图。`,
+          event: ctx.event,
+        },
+      }
+    // 「要是下雨早散 20 分钟够不够」只是试算：答案照给，这一场不动，要用再点
+    if (WHATIF.test(text)) {
+      memo.past.pop()
+      memo.left = now
+      return { late: { say: '这只是试算，这一场的设定没有动。', event: ctx.event } }
+    }
+    batch(() => {
+      scenario.value = { ...ctx.event, rev: now.rev }
+      clock.value = ctx.event.end
+    })
+    return {}
+  }
+  try {
+    const a = await answer(ctx, text, history, config.peek().llm, (steps) => put({ steps }))
+    const late = settle()
+    // 答的是某个地方：在全城图上点亮它、画出路线。正看着站口的话先回到全城。答案摊开时片区卡不出来，见样式
+    if (a.station != null) {
+      if (!late.late) {
+        look(false)
+        selected.value = lit = a.station
+      }
+    } else if (lit >= 0 && selected.peek() === lit) selected.value = lit = -1
+    put({
+      a: late.late ? { ...a, text: a.text.replace(/已把/g, '先把') } : a,
+      steps: a.steps,
+      on: showOf(ctx.event),
+      ...late,
+    })
+  } catch (e) {
+    put({ error: (e as Error).message, on: showOf(ctx.event), ...settle() })
+  }
+}
+/** 假设着问的：带「要是」「如果」，又是问句 */
+const WHATIF = /(要是|如果|假如|假设|万一|倘若|若是).*([吗呢？?]|多少|够不够|会不会|能不能|行不行|怎么|怎样|如何|几)/
+function adopt(t: Talk) {
+  const e = t.late?.event
+  if (!e) return
+  memo.past.push(scenario.peek())
+  memo.left = e
+  batch(() => {
+    scenario.value = { ...e, rev: scenario.peek().rev }
+    clock.value = e.end
+  })
+  talks.value = talks.peek().map((x) => (x.id === t.id ? { ...x, late: { say: '已经套用到地图。', event: null } } : x))
+}
+
+/** 答案露出来多少字；再长的收在「展开细节」里 */
+const ROOM = 260
+/** 自己算的答案，第一句就是结论，加重；后面是依据，太长就先收着 */
+function Said({ text, own }: { text: string; own: boolean }) {
+  const ls = text.split('\n').filter(Boolean),
+    cut = own ? ls[0].indexOf('。') + 1 : 0
+  let n = 0
+  const at = ls.findIndex((l, k) => (n += l.length) > ROOM && k > 0),
+    // 带链接的要点得着，不收
+    keep = !own || at < 0 || ls.slice(at).some((l) => l.includes('http')) ? ls.length : at,
+    line = (l: string, k: number) => (
+      <p key={k}>
+        {!k && cut > 0 && <b>{links(l.slice(0, cut))}</b>}
+        {links(k ? l : l.slice(cut))}
+      </p>
+    )
+  return (
+    <>
+      {ls.slice(0, keep).map(line)}
+      {keep < ls.length && (
+        <details>
+          <summary>展开细节</summary>
+          {ls.slice(keep).map((l, k) => line(l, keep + k))}
+        </details>
+      )}
+    </>
+  )
+}
+
+export function Ask() {
+  const [draft, setDraft] = useState('')
+  const list = useRef<HTMLDivElement>(null)
+  const T = talks.value,
+    busy = T.some((t) => !t.a && !t.error),
+    done = T.filter((t) => t.a || t.error).length,
+    now = showOf(scenario.value).key,
+    old = (t: Talk) => !!t.on && t.on.key !== now,
+    gone = T.length > 0 && !busy && old(T[T.length - 1])
+  const send = (q: string) => {
+    if (busy || !q.trim()) return
+    void say(q)
+    setDraft('')
+  }
+  // 场次一变，旧问答收成一行，把地方让出来。刚答完、答的不是现在这一场的，不收：那句话还没看
+  const was = useRef(now)
+  useEffect(() => {
+    if (was.current === now) return
+    was.current = now
+    if (gone) open.value = false
+  }, [now, gone])
+  // 开始播放、去看站口时收成一行，别盖住站口的牌子
+  useEffect(() => {
+    if (playing.value || down.value) open.value = false
+  }, [playing.value, down.value])
+  // 问出去时滚到这一句，答完后把答案的开头露出来：长答案从头读起
+  useEffect(() => {
+    const box = list.current,
+      last = box?.lastElementChild as HTMLElement | null
+    if (box && last) box.scrollTo({ top: last.offsetTop - box.offsetTop })
+  }, [T.length, done, open.value])
+  // 电脑上答案从右上角往下长，长到图例跟前为止，再多就在框里滚
+  useLayoutEffect(() => {
+    const el = list.current,
+      legend = document.querySelector('.legend')
+    if (!el || !legend || small.value || sheet.value) return
+    const fit = () => {
+      const room = legend.getBoundingClientRect().top - el.getBoundingClientRect().top - 16
+      el.style.maxHeight = `${Math.max(140, Math.min(460, room))}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(legend)
+    ro.observe(document.querySelector('.map')!)
+    return () => {
+      ro.disconnect()
+      el.style.maxHeight = ''
+    }
+  }, [talking.value, small.value, sheet.value])
+  return (
+    <section class={`ask${talking.value ? ' has-talk' : ''}`} aria-label="问一句">
+      {!open.value && T.length > 0 && (
+        <button
+          type="button"
+          class="ask-fold"
+          aria-expanded={false}
+          // 按下时焦点别动：例子跟着焦点出没，一挪位置就点不着了
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => (open.value = true)}
+        >
+          <span>{gone ? `${T.length} 条旧问答，按${T[T.length - 1].on!.say}算` : `问答 ${T.length} 条`}</span>
+          <u>点开看</u>
+        </button>
+      )}
+      {open.value && T.length > 0 && (
+        <>
+          <div class="ask-top">
+            <b>问答</b>
+            <button onClick={() => (open.value = false)}>收起</button>
+          </div>
+          <div class="ask-list" ref={list} aria-live="polite">
+            {T.map((t) => (
+              <article key={t.id} class={old(t) ? 'is-old' : undefined}>
+                {old(t) && !t.late && (
+                  <p class="ask-was">
+                    <span>按{t.on!.say}算的，不是现在这一场</span>
+                    <button type="button" disabled={busy} onClick={() => send(t.q)}>
+                      按现在这一场再问
+                    </button>
+                  </p>
+                )}
+                <p class="ask-q">{t.q}</p>
+                {t.steps.length > 0 && (
+                  <ul class="ask-steps">
+                    {t.steps.map((s, k) => (
+                      <StepLine key={k} s={s} />
+                    ))}
+                  </ul>
+                )}
+                {t.a ? (
+                  <div class="ask-a">
+                    <Said text={t.a.text} own={t.a.by !== 'llm'} />
+                    <p>
+                      <small style={SMALL}>{t.a.by === 'llm' ? llmBy(t.steps) : '推演引擎现算的，没有用大模型'}</small>
+                    </p>
+                  </div>
+                ) : t.error ? (
+                  <p class="ask-a is-bad">{t.error}</p>
+                ) : (
+                  <p class="ask-a is-wait">{t.doing ?? '正在推演……'}</p>
+                )}
+                {t.late && (
+                  <p class="ask-a is-wait">
+                    {t.late.say}
+                    {t.late.event && (
+                      <>
+                        {' '}
+                        <button style={LINK} onClick={() => adopt(t)}>
+                          套用到地图
+                        </button>
+                      </>
+                    )}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      {(!T.length || (gone && !open.value)) && (
+        <div class="ask-eg">
+          {examples().map((x) => (
+            <button key={x} onClick={() => send(x)}>
+              {x}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        class="ask-bar"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(draft)
+        }}
+      >
+        <input
+          aria-label="用一句话提问或下指令"
+          placeholder="住回龙观，最晚几点走？"
+          value={draft}
+          onInput={(e) => setDraft(e.currentTarget.value)}
+          onFocus={() => {
+            if (T.length && !gone) open.value = true
+          }}
+        />
+        <button disabled={busy || !draft.trim()}>{busy ? '推演中' : '问'}</button>
+      </form>
+    </section>
+  )
+}
+/** 第一个例子的目标跟着这一场的人数走：本来就没几个人赶不上的，不劝人压到 2,000 */
+function examples(): string[] {
+  const [first, ...rest] = EXAMPLES.slice(0, 5),
+    n = base.value?.totals.strandedAll ?? 9999
+  return n > 2000
+    ? [first, ...rest.slice(0, 3)]
+    : n >= 100
+      ? [first.replace('2,000', about(n / 2)), ...rest.slice(0, 3)]
+      : rest
+}
+const SMALL = { color: 'var(--ink-2)', fontSize: '12px' }
+const LINK = {
+  border: 0,
+  background: 'none',
+  padding: 0,
+  color: 'var(--metro)',
+  textDecoration: 'underline',
+  cursor: 'pointer',
+  font: 'inherit',
+}
+
+/** 大模型的话是它自己写的，只能说清这一次用了什么，不替它担保数字 */
+function llmBy(steps: Step[]) {
+  const amap = steps.some((s) => s.who.startsWith('高德')),
+    own = steps.some((s) => !s.who.startsWith('高德'))
+  return own || amap
+    ? `大模型回答，这次${own ? `用了推演引擎${amap ? '和高德' : ''}` : '查了高德'}`
+    : '大模型回答，这次没有调用推演引擎，数字请再核对'
+}
+
+/** 推演引擎的步骤写人话，点开看原始参数；高德的步骤照接口名写 */
+function StepLine({ s }: { s: Step }) {
+  const x = stepText(s)
+  if (x.amap || !x.raw)
+    return (
+      <li class={x.amap ? 'by-amap' : ''}>
+        <b>{x.who}</b>
+        {x.title}
+        <code>{x.say}</code>
+      </li>
+    )
+  return (
+    <li>
+      <details>
+        <summary style={{ cursor: 'pointer' }}>
+          <b>{x.who}</b>
+          {x.title}
+          {x.say && `：${x.say}`}
+        </summary>
+        <code>{x.raw}</code>
+      </details>
+    </li>
+  )
+}
+/** 高德的导航链接很长，写成能点的「在高德地图打开」；别的网址原样写出来，不替它起名字 */
+function links(l: string) {
+  const m = /^(.*?)(https:\/\/\S+)$/.exec(l)
+  return m && /^https:\/\/([\w-]+\.)*amap\.com\//.test(m[2]) ? (
+    <>
+      {m[1]}
+      <a href={m[2]} target="_blank" rel="noreferrer" style={{ color: 'var(--metro)' }}>
+        在高德地图打开
+      </a>
+    </>
+  ) : (
+    l
+  )
+}

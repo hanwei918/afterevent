@@ -1,0 +1,59 @@
+import { about, busy, clock, hm, overview, shown, told } from '../store.ts'
+
+/** 时间轴左边的读数，兼作曲线的图例：默认是整夜的合计；播放或拖时间轴时，是那一刻 */
+export function Clock() {
+  const v = shown.value,
+    t = clock.value,
+    // 标题里的两个数比这一夜的细账先到，有就用它，两处一直是同一个数。都没到就空着，地方先占好
+    sum = told.value ?? (v && { demand: v.totals.demand, now: v.totals.strandedAll }),
+    bus = v?.totals.byBus ?? 0
+  if (overview.value || !v)
+    return (
+      <div class={`clock is-whole${v && busy.value ? ' is-old' : ''}${bus >= 1 ? ' is-four' : ''}`}>
+        <p class="clock-time">整夜合计</p>
+        <dl>
+          <div>
+            <dt class="k-exit">打算坐地铁走</dt>
+            <dd>{sum ? about(sum.demand) : ' '}</dd>
+          </div>
+          {bus >= 1 && (
+            <div>
+              <dt class="k-bus">改坐接驳车</dt>
+              <dd class="c-bus">{about(bus)}</dd>
+            </div>
+          )}
+          <div class="c-wait">
+            <dt class="k-wait">排队或候车</dt>
+            <dd>
+              <small>最多</small> {v ? about(Math.max(...v.waiting)) : ' '}
+            </dd>
+          </div>
+          <div>
+            <dt class="k-lost">赶不上</dt>
+            <dd class="c-lost">{sum ? about(sum.now) : ' '}</dd>
+          </div>
+        </dl>
+      </div>
+    )
+  const i = Math.min(v.exitCum.length - 1, Math.max(0, Math.floor(t - v.t0))),
+    at = (a: Float64Array) => (t < v.t0 ? 0 : a[i])
+  return (
+    <div class={`clock${busy.value ? ' is-old' : ''}`}>
+      <time class="clock-time">{hm(t)}</time>
+      <dl>
+        <div>
+          <dt class="k-exit">走出场馆</dt>
+          <dd>{about(at(v.exitCum))}</dd>
+        </div>
+        <div>
+          <dt class="k-wait">排队或候车</dt>
+          <dd>{about(at(v.waiting))}</dd>
+        </div>
+        <div>
+          <dt class="k-lost">已经赶不上</dt>
+          <dd class="c-lost">{about(at(v.strandedCum))}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}

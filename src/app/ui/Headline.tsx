@@ -1,0 +1,472 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import {
+  about,
+  band,
+  bare,
+  clock,
+  denseNow,
+  facing,
+  hasLevers,
+  hm,
+  nextTen,
+  nextTwenty,
+  packs,
+  same,
+  scenario,
+  set,
+  shown,
+  told,
+  type Told,
+} from '../store.ts'
+import { matters, untilText } from '../dense.ts'
+import { DEFAULTS, planned, roomOf, sooner, type Notice, type Service, type Venue } from '../scenario.ts'
+import { cnNumber } from '../../agent/local.ts'
+import { DOUBTS } from '../doubt.ts'
+import { basis, cut, dateText, gap, lineText, RAIN, shareText, tenShort, tenText, worse } from '../text.ts'
+import { onDate, serviceOf } from '../event.ts'
+import { small } from '../layout.ts'
+import { dropCarried, kept, moveTo, tooMany, type Carried } from '../move.ts'
+import { autoNote, shortName } from '../spot.ts'
+import { Finder } from './Finder.tsx'
+import { Leads } from './Leads.tsx'
+import { LiveLine } from './LiveLine.tsx'
+import { SongsHead, SongsRow } from './Songs.tsx'
+import { liveAt, songsOn } from '../home.ts'
+import { caption, overview } from '../playback.ts'
+import { touring } from '../layout.ts'
+import { tourText } from './Timeline.tsx'
+import { TopLine } from './PageSwitch.tsx'
+
+const TIMES = Array.from({ length: 41 }, (_, i) => 21 * 60 + i * 5)
+/** 同一场馆改数字，这么久还没算完，才把旧数换成「正在算」；再短就是闪一下 */
+const PATIENCE = 400
+/** 场馆下拉的最后一项 */
+const ELSEWHERE = '+'
+/** 带过来的几项叫什么 */
+const nameOf = (k: Carried): string =>
+  k === 'attendance' ? '观众人数' : k === 'end' ? '散场时刻' : DOUBTS.find((d) => d.key === k)!.name
+
+export function Headline() {
+  const s = facing.value,
+    now = told.value
+  const venues = packs.value!.venues
+  const v = venues.find((x) => x.id === s.venue)!
+  // 前后两个数要都算到当前设定，才一起换上，不拿新旧两个数拼句子
+  const last = useRef<Told | null>(null),
+    [late, setLate] = useState(false),
+    /** 正在换场馆，还是换住的那一站 */
+    [find, setFind] = useState<'venue' | 'home' | false>(false),
+    head = useRef<HTMLElement>(null),
+    /** 标题平时多高：按着看原来那一场时照旧占着，底下的地图和按钮不跟着跳 */
+    title = useRef<HTMLHeadingElement>(null),
+    high = useRef(0)
+  const days = s.date
+    ? (['weekday', 'weekend'] as const).map(
+        (k) =>
+          [
+            `${s.date}|${k}`,
+            `${dateText(s.date!)}，按${k === 'weekend' ? '周末' : '工作日'}时刻表`,
+            k === serviceOf(s.date!)
+              ? dateText(s.date!)
+              : `${dateText(s.date!)}，按${k === 'weekend' ? '周末' : '工作日'}时刻表`,
+          ] as Opt,
+      )
+    : []
+  if (now) last.current = now
+  // 连着改人数时，旧数先留一小会儿，免得一闪一闪；换了场馆或时刻表，那是另一场的数，一刻也不留
+  const ok = !!now
+  useEffect(() => {
+    if (ok) {
+      setLate(false)
+      return
+    }
+    const timer = setTimeout(() => setLate(true), PATIENCE)
+    return () => clearTimeout(timer)
+  }, [ok])
+  const was = last.current,
+    moved = !ok && !!was && was.s.venue !== s.venue,
+    alike = !!was && !moved && was.s.service === s.service && same(was.s.date, s.date),
+    t = now ?? (!late && alike ? was : null),
+    /** 按着看原来那一场时，下面两行小字先藏起来，位置留着 */
+    calm = bare.value,
+    ten = ok ? nextTen.value : null,
+    r = ok ? band.value : null,
+    /** 地铁散场加密这个前提，算到当前设定才写 */
+    d = ok ? denseNow.value : null,
+    /** 再晚 10 分钟、加密不跟着往后撑，多几个人 */
+    held = d && matters(d) ? gap(d.now, d.hold) : null
+  // 浏览器标签写这一场的结论：开着几场对着看，认得出哪个是哪个
+  const said =
+    ok && now && !calm
+      ? `${shortName(v.name)} ${hm(s.end)} 散，${now.now < 20 ? '几乎没有人' : `约 ${about(now.now)} 人`}赶不上末班地铁`
+      : ''
+  useEffect(() => {
+    if (said) document.title = `${said}｜胡不归`
+  }, [said])
+  useEffect(() => {
+    if (!calm) high.current = title.current!.offsetHeight
+  })
+  // 手机上地图的高按标题占了多少来算，「播放这一夜」总露在页签上面
+  useEffect(() => {
+    const el = head.current!,
+      see = new ResizeObserver(() => el.parentElement!.style.setProperty('--head-h', `${el.offsetHeight}px`))
+    see.observe(el)
+    return () => see.disconnect()
+  }, [])
+  const keyed = useRef(false)
+  // 用键盘的，收起后焦点回到场馆那一格；用手指和鼠标的，不留一圈框
+  const close = () => {
+    setFind(false)
+    if (keyed.current)
+      requestAnimationFrame(() =>
+        [...(head.current?.querySelectorAll<HTMLElement>('select[aria-label=场馆], .pick-go') ?? [])]
+          .find((x) => x.offsetParent)
+          ?.focus({ preventScroll: true }),
+      )
+  }
+  // 点到别处，就当不换了
+  useEffect(() => {
+    if (!find) return
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element).closest?.('.head-find')) setFind(false)
+    }
+    addEventListener('pointerdown', away, true)
+    return () => removeEventListener('pointerdown', away, true)
+  }, [find])
+  return (
+    <header
+      class={`head${ok ? '' : ' is-busy'}${find ? ' is-finding' : ''}${moved ? ' is-moved' : ''}${songsOn.value ? ' is-songs' : ''}${calm ? ' is-bare' : ''}${small.value && !overview.value ? ' is-now' : ''}${hasLevers(scenario.value) ? '' : ' has-leads'}`}
+      ref={head}
+    >
+      <TopLine />
+      <p class={`head-set${shortName(v.name).length > 4 ? ' is-long' : ''}`}>
+        <Pick
+          label="哪一天"
+          value={s.date ? `${s.date}|${s.service}` : s.service}
+          onChange={(x) => {
+            const [d, k] = x.split('|')
+            set(k ? onDate(s, d, k as Service) : onDate(s, undefined, x as Service))
+          }}
+          options={[...days, ['weekend', '周末'], ['weekday', '工作日']]}
+        />
+        <Pick
+          label="场馆"
+          value={s.venue}
+          onChange={(id) => {
+            if (id === ELSEWHERE) setFind('venue')
+            else moveTo(id)
+          }}
+          options={[
+            ...venues.filter((x) => !x.auto || x === v).map((x): Opt => [x.id, x.name, shortName(x.name)]),
+            [ELSEWHERE, '换个地方办……'],
+          ]}
+          go={() => setFind('venue')}
+        />
+        <span class="head-has">有</span>
+        <span class="head-n">
+          <People value={s.attendance} venue={v} />
+          <span>人，</span>
+        </span>
+        <span class="head-n">
+          <Pick
+            label="散场时刻"
+            value={String(s.end)}
+            onChange={(x) => {
+              set({ end: Number(x) })
+              clock.value = Number(x)
+            }}
+            options={(TIMES.includes(s.end) ? TIMES : [...TIMES, s.end].sort((x, y) => x - y)).map((x) => [
+              String(x),
+              hm(x),
+            ])}
+          />
+          <span>散场</span>
+          <Pick
+            label="下不下雨"
+            value={s.pace === RAIN ? 'rain' : 'dry'}
+            onChange={(x) => set({ pace: x === 'rain' ? RAIN : DEFAULTS.pace })}
+            options={[
+              ['dry', '不下雨'],
+              ['rain', '下雨'],
+            ]}
+          />
+        </span>
+        {sooner(s) > 0 && <span class="head-orig">（原定 {hm(planned(s))}）</span>}
+        <button type="button" class="head-other" onClick={() => setFind('venue')}>
+          换个地方办
+        </button>
+      </p>
+      {find && (
+        <div
+          class="head-find"
+          onKeyDownCapture={() => (keyed.current = true)}
+          onPointerDownCapture={() => (keyed.current = false)}
+          // 按 Tab 走开了，也当不换了
+          onFocusOut={(e) => {
+            const to = e.relatedTarget as Node | null
+            if (to && !e.currentTarget.contains(to)) setFind(false)
+          }}
+        >
+          {find === 'home' ? (
+            <Finder
+              key="home"
+              dark
+              focus
+              only="station"
+              label="观众住哪一站"
+              hint="搜地铁站，比如天通苑"
+              onClose={close}
+              onPick={(h) => {
+                liveAt(packs.value!.networks.weekend.stations[h.station!].n)
+                close()
+              }}
+            />
+          ) : (
+            <Finder
+              dark
+              focus
+              label="换个地方办"
+              hint="搜场馆、地名或地铁站"
+              onClose={close}
+              onPick={(h) => {
+                if (h.id !== s.venue) moveTo(h.id)
+                close()
+              }}
+            />
+          )}
+        </div>
+      )}
+      <h1
+        class={`head-answer${t ? '' : ' is-wait'}`}
+        aria-live="polite"
+        ref={title}
+        style={{ minHeight: calm ? `${high.current}px` : '' }}
+      >
+        {t ? <Answer t={t} /> : '正在算……'}
+      </h1>
+      {small.value && !overview.value && !songsOn.value && <NowBig />}
+      <p class="head-ten">
+        {!ok || ten === undefined
+          ? ' '
+          : ten == null
+            ? '再晚 10 分钟会怎样，正在算……'
+            : small.value
+              ? tenShort(ten, s.buses > 0, nextTwenty.value, held)
+              : cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)}
+      </p>
+      <p class="head-song">{!songsOn.value && <SongsRow find={() => setFind('home')} />}</p>
+      <p class="head-band">
+        {!t ? (
+          ' '
+        ) : small.value ? (
+          // 手机上收成一行：误差多大，按什么前提算的
+          <span class="head-range">
+            {r
+              ? r.high < 10
+                ? '仿真误差：八成情形几乎都赶得上'
+                : `仿真误差 ${about(r.low)} 到 ${about(r.high)} 人`
+              : '仿真误差正在算'}
+            <small>
+              ；按{shareText(t.s.metroShare)}坐地铁{t.s.pace === RAIN && '、下雨走得慢'}
+              {matters(d) && `、${untilText(d).replace(/\d$/, '$& ')}`}算
+            </small>
+          </span>
+        ) : (
+          <span class="head-range">
+            <Bits text={basis(r, t.s.metroShare, matters(d) ? untilText(d) : '', t.s.pace === RAIN)} />
+          </span>
+        )}
+      </p>
+      {v.auto && <p class="head-auto">{autoNote(v.name)}</p>}
+      {(kept.value.length > 0 || tooMany.value != null) && (
+        <p class="head-auto is-kept">
+          {tooMany.value != null && (
+            <span>
+              {v.name}坐不下 {tooMany.value.toLocaleString('zh-CN')} 人，先按这里平时的人数算
+            </span>
+          )}
+          {kept.value.length > 0 && (
+            <span>
+              沿用你改过的：{kept.value.slice(0, 2).map(nameOf).join('、')}
+              {kept.value.length > 2 && `等 ${kept.value.length} 项`}
+            </span>
+          )}
+          {kept.value.length > 0 && (
+            <button type="button" onClick={dropCarried}>
+              换成这里平时的
+            </button>
+          )}
+        </p>
+      )}
+      {!songsOn.value && <Leads />}
+      <LiveLine short />
+      {songsOn.value && <SongsHead find={() => setFind('home')} />}
+    </header>
+  )
+}
+
+/** 手机上时间轴在屏幕外头：播放时几点了、发生了什么，写在标题底下，小字先让开 */
+function NowBig() {
+  const v = shown.value
+  return (
+    <p class="head-now">
+      <time>{hm(clock.value)}</time>
+      <span>{touring.value && v ? tourText(v) : caption.value}</span>
+    </p>
+  )
+}
+
+/** 小字该折行的地方折行。手机上只留前半句：后半句和它前面那个标点都收起来 */
+function Bits({ text }: { text: string }) {
+  const [a, b] = cut(text)
+  return b ? (
+    <>
+      <span class="bit">
+        {a.slice(0, -1)}
+        <i class="joint">{a.slice(-1)}</i>
+      </span>
+      <span class="bit">{b}</span>
+    </>
+  ) : (
+    <span class="bit">{a}</span>
+  )
+}
+
+/** 「1 号线、4 号线延到 01:00」：公告里的线都要写上 */
+function until(ns: Notice[]): string {
+  const by = new Map<number, string[]>()
+  for (const n of ns) {
+    const l = lineText(n.line),
+      had = by.get(n.until) ?? []
+    if (!had.includes(l)) by.set(n.until, [...had, l])
+  }
+  return [...by].map(([t, ls]) => `${ls.join('、')}延到 ${hm(t)}`).join('，')
+}
+
+function Answer({ t }: { t: Told }) {
+  const { before, now, demand, lev, s } = t
+  if (now < 0.5) return <>所有人都赶得上地铁</>
+  if (lev && worse(before, now))
+    return (
+      <>
+        这套对策反而更差，赶不上的人从 {about(before)} 变成 {about(now)}
+      </>
+    )
+  if (lev && before - now < Math.max(10, before * 0.02)) return <>这套对策几乎没有用，仍约 {about(now)} 人赶不上</>
+  if (lev)
+    return (
+      <>
+        赶不上地铁的人，从 <s>{about(before)}</s> 降到 {about(now)}
+      </>
+    )
+  if (now < 50) return <>几乎都赶得上，约 {about(now)} 人除外</>
+  if (now > demand * 0.995) return <>地铁已经收车，约 {about(now)} 人都要另想办法</>
+  // 过半没车时，先说谁还走得了
+  if (now > demand * 0.5 && s.notice?.length)
+    return (
+      <>
+        <span class="bit">{until(s.notice)}，</span>
+        <span class="bit">约 {about(demand - now)} 人能坐地铁到家，</span>
+        <span class="bit">约 {about(now)} 人要另想办法</span>
+      </>
+    )
+  return <>约 {about(now)} 人赶不上回家的地铁</>
+}
+
+/** 选项：值、下拉里的写法、选中后句子里的写法（不写就一样） */
+type Opt = [string, string, string?]
+function Pick({
+  value,
+  options,
+  onChange,
+  label,
+  go,
+}: {
+  value: string
+  options: Opt[]
+  onChange: (v: string) => void
+  label: string
+  /** 手机上不弹系统的下拉，点一下做这件事：场馆那一格直接打开搜索，五个场馆排在最前面 */
+  go?: () => void
+}) {
+  const now = options.flatMap(([k, a, b]) => (k === value ? [b ?? a] : []))[0]
+  return (
+    <span class={go ? 'pick has-go' : 'pick'}>
+      <span aria-hidden="true">{now}</span>
+      {go && <button type="button" class="pick-go" aria-label={`${label}：${now}，点开换个地方办`} onClick={go} />}
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.currentTarget.value)}>
+        {options.map(([k, t]) => (
+          <option key={k} value={k}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </span>
+  )
+}
+
+/** 人数：认「5万」「五万五」「5w」「50,000」。太小或太大时按边界算，并说出来 */
+function People({ value, venue }: { value: number; venue: Venue }) {
+  // 正在打的字和旁边那句提示都记着是给哪个场馆的：换走了就作废，不带到下一处
+  const [typing, setTyping] = useState<{ at: string; text: string } | null>(null),
+    [note, setNote] = useState<{ at: string; n: number; text: string } | null>(null),
+    draft = typing?.at === venue.id ? typing.text : null,
+    say = note?.at === venue.id && note.n === value ? note.text : ''
+  const lo = 500,
+    hi = roomOf(venue)
+  const commit = () => {
+    setTyping(null)
+    if (draft == null || draft === String(value)) return
+    const half = draft
+        .replace(/[０-９．，]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+        .replace(/[人名位\s]/g, '')
+        .replace(/(\d)[wWｗＷ]$/, '$1万')
+        .replace(/(\d)[kKｋＫ]$/, '$1千'),
+      n = half ? cnNumber(half) : null
+    if (n == null || !Number.isFinite(n)) {
+      if (half) setNote({ at: venue.id, n: value, text: '没认出这个数，仍按原来的算' })
+      return
+    }
+    const x = Math.min(hi, Math.max(lo, Math.round(n)))
+    setNote(
+      x === Math.round(n)
+        ? null
+        : {
+            at: venue.id,
+            n: x,
+            text: x === hi ? `${venue.name}最多按 ${hi.toLocaleString('zh-CN')} 人算` : `最少按 ${lo} 人算`,
+          },
+    )
+    set({ attendance: x })
+  }
+  return (
+    <>
+      <input
+        class="pick pick-num"
+        aria-label="观众人数"
+        inputMode="text"
+        autocomplete="off"
+        value={draft ?? value.toLocaleString('zh-CN')}
+        size={6}
+        onFocus={(e) => {
+          const box = e.currentTarget
+          setTyping({ at: venue.id, text: String(value) })
+          setNote(null)
+          // select() 会把焦点抢回来，已经走开的就不选了
+          requestAnimationFrame(() => document.activeElement === box && box.select())
+        }}
+        onInput={(e) => setTyping({ at: venue.id, text: e.currentTarget.value })}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          // 拼音还没选定时，回车归输入法
+          if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) e.currentTarget.blur()
+        }}
+      />
+      {say && (
+        <span class="head-say" role="status">
+          （{say}）
+        </span>
+      )}
+    </>
+  )
+}

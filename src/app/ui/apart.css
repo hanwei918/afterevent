@@ -1,0 +1,52 @@
+/* 另外四条：左边假设什么，右边变成多少，下面一句说明什么 */
+.ap {
+  margin-top: 16px;
+  border-top: 1px solid var(--ink);
+}
+.ap li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.bs .ap h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.ap small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.bs .ap .ap-n {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ap-n b {
+  display: block;
+  font-weight: 500;
+}
+.bs .ap .ap-say {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #3b4646;
+  text-wrap: pretty;
+}
+.bs .ap-bus {
+  margin-top: 20px;
+}
+.bs .ap-bus + .ap {
+  margin-top: 10px;
+}
+.bs .ap + .bs-knobs {
+  border-bottom: 0;
+}

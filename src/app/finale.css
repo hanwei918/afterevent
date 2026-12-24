@@ -1,0 +1,231 @@
+/* 放完以后时间轴上那一行，和返场那一排底下的一句 */
+.fin {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 两句叠在一处，换着看时后面的按钮不挪 */
+.fin-say {
+  display: grid;
+  margin-right: 8px;
+  font-size: clamp(18px, 1.62cqi, 22px);
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fin-say > span {
+  grid-area: 1 / 1;
+}
+.fin-say .bit {
+  display: inline-block;
+}
+.fin-say .is-off {
+  visibility: hidden;
+}
+.fin-say b {
+  font-weight: inherit;
+  color: var(--lost-n);
+}
+.fin-how {
+  font-size: 13px;
+  color: var(--night-2);
+  white-space: nowrap;
+}
+.fin .tl-play {
+  margin-left: auto;
+}
+.fin-hold {
+  padding: 0 14px;
+  background: none;
+  box-shadow: inset 0 0 0 1px #5a6a6f;
+  color: var(--night-ink);
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.fin-hold:hover {
+  background: var(--flap-n);
+}
+.fin-hold[aria-pressed='true'] {
+  background: var(--night-ink);
+  color: var(--ink);
+}
+/* 按着看原来那一场：标题底下两行说的是另一场，先藏起来，位置留着 */
+.is-bare > .head-ten,
+.is-bare > .head-band {
+  visibility: hidden;
+}
+
+/* 返场那一排底下：为什么越往后越贵 */
+.tl-bar.is-sung {
+  position: relative;
+  margin-bottom: 46px;
+}
+.tl-dear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--night-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container tl (max-width: 1240px) {
+  .fin-how {
+    display: none;
+  }
+}
+/* 单子抽出来了：大字一行，按钮一行，一共还是原来那么高 */
+@container tl (max-width: 1080px) {
+  .tl-bar.is-end {
+    height: 74px;
+    margin-bottom: 20px;
+    align-items: flex-end;
+  }
+  .fin {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .fin-say {
+    flex: 1 0 100%;
+    margin: 0;
+    line-height: 28px;
+  }
+  .fin-how {
+    display: block;
+  }
+  .fin .tl-play {
+    margin-left: 0;
+  }
+  .tl-bar.is-sung {
+    margin-bottom: 97px;
+  }
+  .tl-dear {
+    top: 80px;
+    white-space: normal;
+  }
+  .tl:has(.is-sung) .clock dl {
+    margin-top: 97px;
+  }
+}
+
+@media screen and (max-width: 860px), screen and (max-height: 500px) {
+  .app .tl-bar.is-end {
+    height: auto;
+    align-items: center;
+    scroll-margin: calc(var(--mini) + 12px) 0 calc(var(--ask) + 62px);
+  }
+  .app .fin {
+    display: contents;
+  }
+  .app .fin-say {
+    order: -3;
+    flex: 1 0 100%;
+    font-size: 17px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  .app .tl-bar .fin .tl-next {
+    order: -2;
+    flex: 1 0 100%;
+  }
+  .app .fin-how {
+    display: block;
+    order: -1;
+    flex: 1 0 100%;
+    margin-top: -2px;
+  }
+  .app .tl-bar .fin-hold {
+    flex: 1 0 40%;
+    padding: 0 8px;
+  }
+  .app .tl-bar .fin .tl-play {
+    margin: 0;
+    flex: 1 0 28%;
+  }
+  .app .tl-bar.is-end .tl-grow {
+    order: 0;
+    flex: 1 0 24%;
+  }
+  .app .tl-bar.is-sung {
+    margin-bottom: 12px;
+  }
+  /* 头一次点返场，把下面这一句也露到眼前 */
+  .app .tl-songs {
+    scroll-margin-bottom: calc(var(--ask) + 138px);
+  }
+  .app .tl-dear {
+    position: static;
+    order: 0;
+    flex: 1 0 100%;
+    line-height: 1.5;
+    white-space: normal;
+  }
+}
+
+/* 提前散的那一场多写了「原定 22:00」，窄一点的屏幕上「换个地方办」会掉到第二行：场馆那一格里也能换，这里先收起 */
+@media (min-width: 861px) and (max-width: 1399px) {
+  .head-orig + .head-other {
+    display: none;
+  }
+}
+
+/* 播放时镜头自己落到站口的那几秒：小字先收起，把地方让给站口 */
+.map.is-tour ~ .head > :not(.head-top):not(.head-set):not(.head-answer),
+.map.is-tour ~ .legend > :not(.lg-note),
+.map.is-tour ~ .legend .lg-note > :not(:last-child) {
+  display: none;
+}
+
+/* 小屏笔记本上单子又抽出来了：地方不够，这一句先不写 */
+@media (min-width: 861px) and (max-height: 760px) {
+  .is-open .tl-dear {
+    display: none;
+  }
+  .is-open .tl-bar.is-sung {
+    margin-bottom: 54px;
+  }
+  .is-open .tl:has(.is-sung) .clock dl {
+    margin-top: 54px;
+  }
+}
+
+/* 小屏笔记本：地图矮，片区卡往下盖住时间轴的右边，走法一眼看全，不用在卡里滚 */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 920px) {
+  .area {
+    top: 72px;
+    max-height: calc(100% - 84px) !important;
+    padding: 14px 18px 14px;
+  }
+  .is-open .area {
+    top: 104px;
+    max-height: calc(100% - 114px) !important;
+  }
+  .area h4 {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .area .legs {
+    margin-top: 6px;
+  }
+  .area .legs li {
+    padding-bottom: 7px;
+    line-height: 1.4;
+  }
+}
+
+/* 小屏笔记本翻开单子时，返场那一句让位，图例不和前提那行贴在一起 */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 660px) {
+  .is-open .head-song {
+    display: none;
+  }
+}
