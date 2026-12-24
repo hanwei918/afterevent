@@ -17,7 +17,7 @@
 - **高德实时复核**：按当前路况核对接驳班次，标出接不上末班的车次。
 - **协调会单**：生成 A4 单据，列明决策事项、时间表、接驳线路和岗位分工。
 - **全城选址对比**：同一场活动放在 425 个车站旁，比较各自的最晚散场时刻。
-- **Agent 接入**：17 个工具，支持 Skill、MCP Server 和命令行。
+- **MCP Server**：17 个工具，可与高德官方 MCP Server 同时接入 AI 助手。
 
 示例：鸟巢，周末 6 万人，原定 22:00 散场。
 
@@ -28,6 +28,20 @@
 | 提前 10 分钟，加 20 辆接驳车 | [约 910 人](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20) | 约 3.6 万元 |
 
 人数为仿真估算，尚无当晚实际进站数据可供验证，误差范围和核对结果见[计算方法与验证](docs/method.md)。
+
+## 项目构成
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/architecture-dark.svg">
+  <img alt="网页、MCP Server、Agent Skill 和命令行共用 17 个工具和同一个推演引擎，数据来自离线数据集和高德开放平台" src="docs/figures/architecture-light.svg">
+</picture>
+
+| 组成 | 目录 | 启动 |
+|---|---|---|
+| 网页 | [src/app](src/app) | `npm run dev` |
+| MCP Server | [mcp](mcp/README.md) | `npm run mcp`，自检 `npm run mcp:check` |
+| Agent Skill | [skill/after-event](skill/after-event/SKILL.md) | 复制到 AI 助手的 Skill 目录 |
+| 命令行 | [cli](cli/afterevent.ts) | `npm run cli -- "鸟巢 6 万人 22:00 散场"` |
 
 ## 高德开放平台能力
 
@@ -48,9 +62,8 @@
 
 ```text
 afterevent/
-├── index.html                    # 网页入口
-├── server.mjs                    # 本机服务，转发高德请求，Web 服务 Key 不进浏览器
 ├── src/
+│   ├── app/                      # 网页：城市点云、场馆近景、方案对比、协调会单
 │   ├── engine/
 │   │   ├── scan.ts               # 逐班扫描（Connection Scan），计算末班可达性
 │   │   ├── crowd.ts              # 分钟级人流仿真：离场、排队、上车、换乘
@@ -61,19 +74,20 @@ afterevent/
 │   │   ├── mcp.ts                # 官方 MCP Server 客户端
 │   │   ├── verify.ts             # 用公交路径规划核对末班
 │   │   └── recheck.ts            # 按实时路况复核接驳车
-│   ├── agent/tools.ts            # 17 个工具，网页问答、命令行和 MCP 共用
-│   └── app/                      # 网页：城市点云、场馆近景、方案对比、协调会单
-├── skill/after-event/
-│   ├── SKILL.md                  # Agent Skill 定义
-│   └── scripts/
-│       ├── afterevent.mjs        # 命令行
-│       └── afterevent-mcp.mjs    # MCP Server（stdio）
+│   └── agent/tools.ts            # 17 个工具的定义和实现
+├── mcp/
+│   ├── server.ts                 # MCP Server（stdio）
+│   ├── mcp-config.json           # 客户端配置，含高德官方 MCP
+│   └── check.mjs                 # 自检：工具清单和一次推演
+├── cli/afterevent.ts             # 命令行
+├── skill/after-event/SKILL.md    # Agent Skill 定义，附免安装脚本
 ├── data/                         # 时刻表、车站、人口、场馆，GCJ-02 坐标，附来源和许可
 ├── docs/
 │   ├── proposal.pdf              # 形式 B《作品方案文档》
 │   ├── contest.md                # 提交材料与评审维度对照
 │   └── method.md                 # 计算方法与验证
-└── tests/                        # 引擎、高德接口和本机服务的测试
+├── tests/                        # 引擎、高德接口和本机服务的测试
+└── server.mjs                    # 本机服务，转发高德请求，Web 服务 Key 不进浏览器
 ```
 
 ## 快速开始
@@ -97,12 +111,13 @@ npm run build
 node --env-file=.env server.mjs
 ```
 
-### 3. Skill、命令行和 MCP Server
+### 3. MCP Server 和命令行
 
-不需要安装依赖，MCP 客户端的配置见 [SKILL.md](skill/after-event/SKILL.md)。
+不需要安装依赖，Node.js 18 或更高版本即可运行。客户端配置和工具清单见 [MCP Server](mcp/README.md)。
 
 ```bash
-node skill/after-event/scripts/afterevent.mjs "鸟巢 6 万人 22:00 散场；住回龙观最晚几点走"
+npm run mcp:check
+npm run cli -- "鸟巢 6 万人 22:00 散场；住回龙观最晚几点走"
 ```
 
 ## 赛事相关文档
@@ -110,6 +125,7 @@ node skill/after-event/scripts/afterevent.mjs "鸟巢 6 万人 22:00 散场；�
 - 形式 B《作品方案文档》：[proposal.pdf](docs/proposal.pdf)，[proposal.md](docs/proposal.md)
 - 提交材料与评审维度对照：[contest.md](docs/contest.md)
 - 计算方法与验证：[method.md](docs/method.md)
+- MCP Server 接入说明与工具清单：[mcp/README.md](mcp/README.md)
 - Agent Skill 定义：[SKILL.md](skill/after-event/SKILL.md)
 
 ## 许可
