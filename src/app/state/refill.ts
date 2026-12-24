@@ -44,3 +44,8 @@ function keep(x: Real) {
     /* 不让存就算了，网址里还有 */
   }
 }
+/** 存着的某一场回填了几格 */
+export const filledOf = (s: Pick<Scenario, 'venue' | 'date' | 'service' | 'attendance'>): number => (
+  filled.value,
+  (all()[showKey(s as Scenario)] ?? '').split(',').filter(Boolean).length
+)

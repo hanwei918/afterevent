@@ -23,7 +23,7 @@ import {
 } from '../state/store.ts'
 import { caption, moment, whole } from '../state/playback.ts'
 import { Clock } from './Clock.tsx'
-import { small, tall, touring } from '../state/layout.ts'
+import { near, small, tall, touring } from '../state/layout.ts'
 import { crowdest } from '../state/tour.ts'
 import { axisOf, plannedEnd } from '../state/axis.ts'
 import { afterText, lineText, placeText, darkOn, lineTag } from '../text/text.ts'
@@ -246,7 +246,17 @@ function Bar({ v }: { v: View | null }) {
           </button>
           <div class="tl-tell">
             <p class={`tl-say${!overview.value ? '' : x ? ' map-say' : ' is-hint'}`} aria-live="polite">
-              {!overview.value ? touring.value && v ? tourText(v) : caption.value : x ? <Sung /> : <Hint v={v} />}
+              {!overview.value ? (
+                v && (touring.value || atCrest(v)) ? (
+                  tourText(v)
+                ) : (
+                  caption.value
+                )
+              ) : x ? (
+                <Sung />
+              ) : (
+                <Hint v={v} />
+              )}
             </p>
             {overview.value && x && (
               <>
@@ -267,6 +277,9 @@ function Bar({ v }: { v: View | null }) {
     </div>
   )
 }
+/** 人在站口，钟停在排队最长的前后几分钟：字幕说眼前这条队，不说全城的事 */
+export const atCrest = (v: View): boolean =>
+  near.value && !playing.value && Math.abs(clock.value - crowdest(v).peakAt) <= 4
 /** 镜头落到站口的那几秒，字幕说为什么来看 */
 export const tourText = (v: View): string => {
   const g = crowdest(v)

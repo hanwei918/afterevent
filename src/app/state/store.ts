@@ -83,6 +83,7 @@ export const plain = (s: Scenario): Scenario => ({
   skip: undefined,
   pickup: undefined,
   rev: undefined,
+  name: undefined,
   busYuan: undefined,
   crewYuan: undefined,
   cabBays: undefined,
@@ -211,7 +212,7 @@ export const steepest = computed(() =>
 )
 
 /** 单价只管钱：只改了单价，还是同一套，人数不用重算 */
-const FEES = ['busYuan', 'crewYuan', 'cabBays', 'cabMin'],
+const FEES = ['name', 'busYuan', 'crewYuan', 'cabBays', 'cabMin'],
   noFee = (k: string, x: unknown) => (FEES.includes(k) ? undefined : x)
 export const same = (a: unknown, b: unknown) => JSON.stringify(a, noFee) === JSON.stringify(b, noFee)
 const fail = (e: unknown) => {

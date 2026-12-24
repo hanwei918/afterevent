@@ -380,11 +380,11 @@
   height: 42px;
   padding: 0 12px;
   border: 1px solid var(--rule-2);
-  background: #fff;
+  background: var(--field);
   font-size: 15px;
 }
 .find input::placeholder {
-  color: #66716f;
+  color: var(--hint);
   opacity: 1;
 }
 .find input:focus-visible {
@@ -396,7 +396,7 @@
   z-index: 3;
   inset: 100% 0 auto;
   margin-top: -1px;
-  background: #fff;
+  background: var(--field);
   border: 1px solid var(--rule-2);
 }
 .find-list {
@@ -833,7 +833,6 @@
   .is-open .head-answer {
     font-size: 34px;
   }
-  .night .map.is-near ~ .head :is(.leads, .live-line),
   .is-open .map.is-near ~ .head :is(.head-ten, .head-band, .head-auto) {
     display: none;
   }

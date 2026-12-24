@@ -15,6 +15,7 @@ import { ORIGIN_SAY } from '../live/amap-used.ts'
 import { Doubts } from './Doubts.tsx'
 import { Far, WalkAsk } from './Far.tsx'
 import { Others } from './Others.tsx'
+import { Talk } from './Talk.tsx'
 
 const Links = ({ xs }: { xs: [string, string][] }) => (
   <p class="bs-src">
@@ -40,6 +41,8 @@ export function Basis() {
         </p>
         <p class="bs-gap">{RULE.gap}</p>
       </section>
+      <Talk />
+      <Connect />
       <section>
         <h2>核对过什么</h2>
         <p>粗字是结果，灰字是它说明不了的。点开看怎么比的。</p>
@@ -69,7 +72,6 @@ export function Basis() {
       <Doubts />
       <Apart />
       <Far />
-      <Connect />
       <Assume />
       <Others />
       <Sources />

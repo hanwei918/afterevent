@@ -31,6 +31,7 @@ interface Found {
   at: number
   from: Start
   of: Record<string, Door>
+  /** 站名 → 走到主口几米 */ far: Record<string, number>
   /** 画在近景里：从场馆走到主口 */ ways: { station: string; path: LngLat[] }[]
 }
 
@@ -145,6 +146,7 @@ export function findDoors(): Promise<void> {
     try {
       const p = await placeOf(venue, api),
         of: Found['of'] = {},
+        far: Found['far'] = {},
         ways: Found['ways'] = []
       for (const s of stopsOf(venue)) {
         const exits = p.exits.get(s.name)
@@ -154,9 +156,10 @@ export function findDoors(): Promise<void> {
           // 两条都规划不出来，就按直线近的写
           d = doorOf(ls.length ? ls.map((x) => x.exit!.name) : nearTwo(from, exits).map((x) => x.name))
         if (d) of[s.name] = d
+        if (ls[0]) far[s.name] = ls[0].meters
         if (ls[0]) ways.push({ station: s.name, path: drawn(venue, ls[0]) })
       }
-      if (!found.peek().has(venue)) keep(venue, { from: startName(venue, p), of, ways })
+      if (!found.peek().has(venue)) keep(venue, { from: startName(venue, p), of, far, ways })
       doorNote.value = Object.keys(of).length ? null : { venue, text: '高德在附近没有标有编号的站口', busy: false }
     } catch (e) {
       doorNote.value = dropped(e) ? null : { venue, text: `站口没查成：${reason(e)}`, busy: false }
@@ -203,6 +206,7 @@ export async function measureWalks(): Promise<void> {
       all = stops.reduce((n, s) => n + s.from.length * Math.min(2, s.exits.length || 1), 0),
       meters: Record<string, number> = {},
       of: Found['of'] = {},
+      far: Found['far'] = {},
       ways: Found['ways'] = []
     let n = 0
     const tick = () => say(`正在向高德量步行路程，${++n} / ${all}`)
@@ -227,11 +231,12 @@ export async function measureWalks(): Promise<void> {
         .flat()
         .filter((l) => l.exit?.name === rank[0])
         .sort((a, b) => a.meters - b.meters)[0]
+      if (best) far[s.name] = best.meters
       if (best) ways.push({ station: s.name, path: drawn(venue, best) })
     }
     // 每处都量过的，比只量一处的准。口没变就不动，近景不用重画
     if (JSON.stringify(found.peek().get(venue)?.of) !== JSON.stringify(of))
-      keep(venue, { from: startName(venue, p), of, ways })
+      keep(venue, { from: startName(venue, p), of, far, ways })
     walked.value = new Map(walked.peek()).set(venue, {
       meters,
       from: startName(venue, p),

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { toBasis } from './NeedKey.tsx'
 import { batch, computed, signal } from '@preact/signals'
 import { answer, type Answer, type Step, type Turn } from '../../agent/agent.ts'
 import { EXAMPLES } from '../../agent/local.ts'
@@ -288,7 +289,7 @@ export function Ask() {
                   <div class="ask-a">
                     <Said text={t.a.text} own={t.a.by !== 'llm'} />
                     <p>
-                      <small style={SMALL}>{t.a.by === 'llm' ? llmBy(t.steps) : '推演引擎现算的，没有用大模型'}</small>
+                      <small style={SMALL}>{t.a.by === 'llm' ? llmBy(t.steps) : '数字由推演引擎现算'}</small>
                     </p>
                   </div>
                 ) : t.error ? (
@@ -321,6 +322,9 @@ export function Ask() {
               {x}
             </button>
           ))}
+          <button class="ask-real" onClick={(e) => (e.currentTarget.blur(), toBasis('talk'))}>
+            看 AI 助手接上高德，真问过的一段
+          </button>
         </div>
       )}
       <form

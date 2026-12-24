@@ -22,7 +22,16 @@ import { distKm } from '../../engine/plans.ts'
 import { ALIGHT, CUSHION, SHUTTLE_DEFAULT } from '../../engine/levers.ts'
 import { makeWorkspace, NEVER, routeTo, scanFrom } from '../../engine/scan.ts'
 import { walkTable } from '../../engine/walk.ts'
-import { dueText, overdue, shortDate, STAGES, todayOf, workdaysBefore, CHANGE_WORKDAYS, type Stage } from '../analysis/due.ts'
+import {
+  dueText,
+  overdue,
+  shortDate,
+  STAGES,
+  todayOf,
+  workdaysBefore,
+  CHANGE_WORKDAYS,
+  type Stage,
+} from '../analysis/due.ts'
 import { about, at, bareText, dateText, lineText, placeText, tidy, worse } from '../text/text.ts'
 import { brief, briefText } from './brief.ts'
 import { AUTO_NOTE } from '../state/spot.ts'
@@ -195,6 +204,8 @@ export interface Check {
 export interface Core {
   venue: string
   full: string
+  /** 这一场叫什么，没起名就没有 */
+  name?: string
   date?: string
   /** 制表这天 */
   today: string
@@ -337,7 +348,7 @@ export interface Extra {
   ride?: Core['ride']
   mouths?: Core['mouths']
   /** 单价改了人数不用重算，v 里可能还是旧的，另外给；没给就用 v 里的 */
-  fee?: Pick<Scenario, 'busYuan' | 'crewYuan' | 'cabBays' | 'cabMin'>
+  fee?: Pick<Scenario, 'name' | 'busYuan' | 'crewYuan' | 'cabBays' | 'cabMin'>
   /** 今天是哪天，YYYY-MM-DD；不写就是真的今天 */
   today?: string
 }
@@ -2323,6 +2334,7 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
     service: s.service === 'weekend' ? '周末' : '工作日',
     end: e,
     orig: minsEarly(s) ? planned(s) : null,
+    name: (x.fee ?? s).name,
     attendance: s.attendance,
     none: b,
     plan: a,

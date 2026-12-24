@@ -2,6 +2,8 @@
  *  屏幕上画的和打出来的是同一张：尺寸按毫米定死，放不放得下由 heightOf 先算，样式在 ui/doc.css。
  *  改了字号、行高、栏宽，两边要一起改 */
 
+import { cardText, type Card } from './cards.ts'
+
 export interface Block {
   title: string
   /** 表头；没有就不画 */
@@ -62,6 +64,8 @@ export interface Sheet {
   foot: string
   /** 字放大几倍：贴墙的单子字少就写大一点 */
   size?: number
+  /** 剪开用的小卡，一页四张；有它就不排别的 */
+  cards?: Card[]
   /** 行和行挨紧一点，多放几行 */
   dense?: true
 }
@@ -284,6 +288,7 @@ export const sheetText = (x: Sheet): string =>
     x.facts,
     ...(x.lead ? [x.lead] : []),
     ...(x.small ? [x.small] : []),
+    ...(x.cards ?? []).flatMap((c) => ['', cardText(c)]),
     ...x.blocks.flatMap((b) => [
       '',
       b.title,

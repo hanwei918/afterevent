@@ -6,6 +6,7 @@ import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown } fro
 import { short as shortOf } from '../analysis/cars.ts'
 import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
+import { stationUri } from '../../amap/uri.ts'
 import {
   auto,
   checked,
@@ -117,7 +118,7 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
         {word && (
           <div data-rank={RANK.told} class="is-told" title={word.text}>
             <dt>延时公告</dt>
-            <dd>高德也收到了：{word.text}</dd>
+            <dd>高德也收到了：{word.text.split(/[，,]/).pop()}</dd>
           </div>
         )}
         <div data-rank={RANK.last}>
@@ -159,7 +160,21 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     less = d?.loose != null ? d.now - d.loose : 0,
     fewer = tuned && carsNow.value,
     /** 不照千舆会怎样：有派错车的，先说少派几辆；没有就说少算多少人 */
-    cost = fewer ? `不照它会少派 ${shortOf(fewer)} 辆车` : less >= 50 ? `不照它要少算约 ${about(less)} 人` : ''
+    cost = fewer
+      ? `默认假设下，不照它会少派 ${shortOf(fewer)} 辆车`
+      : less >= 50
+        ? `不照它要少算约 ${about(less)} 人`
+        : ''
+  /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
+  const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
+    venue = model.venue(s.venue),
+    to = top >= 0 && v!.stranded[top] >= 1 ? p.networks[s.service].stations[top] : null,
+    url = to && stationUri({ name: venue.name, lng: venue.lng, lat: venue.lat }, to),
+    worst = url && (
+      <a class="live-go" href={url} target="_blank" rel="noopener noreferrer">
+        在高德地图看去{placeText(to!.n)}怎么走
+      </a>
+    )
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
   const used = (found: ComponentChildren) => (
     <Line>
@@ -174,6 +189,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         <span class="live-more">高德用在 {AMAP_COUNT} 处</span>
       </button>
       {typeof found !== 'string' && found}
+      {!canQuery(config.value) && worst}
     </Line>
   )
   if (!canQuery(config.value)) return used(tuned || seen ? null : LINES_SAY)

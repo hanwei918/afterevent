@@ -3,7 +3,7 @@
 import { batch, effect, signal } from '@preact/signals'
 import { geocode } from '../../agent/places.ts'
 import { canQuery } from '../../amap/config.ts'
-import { near, open, small } from './layout.ts'
+import { isHome, near, open, small } from './layout.ts'
 import { poke, why } from '../live/amap.ts'
 import { amapRest, amapTools, config } from '../live/live.ts'
 import { city, page } from './page.ts'
@@ -69,7 +69,7 @@ export function followHash(packs: Packs) {
         city: city.value,
       },
       // 只认眼前这一页上看得见的：全城图盖着时，底下的单子自己合上不算一步
-      seat = seen.page === 'city' ? seen.city.stations : [seen.tab, seen.area, seen.gate]
+      seat = seen.page === 'city' ? seen.city.stations : seen.page === 'mine' ? [] : [seen.tab, seen.area, seen.gate]
     return { s, seen, real: realHash(real.value), narrow, at: JSON.stringify([steps.value, s.venue, seen.page, seat]) }
   }
   const write = (x: Now, how: 'pushState' | 'replaceState') => {
@@ -77,7 +77,9 @@ export function followHash(packs: Packs) {
     if (h !== stay) wanted.value = ''
     // 链接里的场馆还在找，设定也没人动过：说场次的那一段先留着，接上高德还能找回来
     const back = wanted.peek() ? here.split('&').find((p) => p.startsWith('real=')) : x.real,
-      to = [wanted.peek() ? sceneOf(here) : h, seenHash(x.seen), back].filter(Boolean).join('&')
+      said = [wanted.peek() ? sceneOf(here) : h, seenHash(x.seen), back].filter(Boolean).join('&'),
+      // 首页打开就是立体近景：近景的首页不带尾巴，全城的首页才要写明
+      to = said === 'look=gate' ? '' : said || 'look=city'
     // 刚按了返回、还没轮到下面的 hashchange 时，网址已经是另一条，不能改到它头上
     if (to === here || location.hash.slice(1) !== here) return
     // 有的浏览器限制改网址的次数，嵌在别的页面里时也可能不让改：改不了就算了
@@ -125,7 +127,7 @@ export function followHash(packs: Packs) {
     if (x.tab || small.peek()) tab.value = x.tab ?? 'who'
     if (!small.peek()) open.value = !!x.tab
     selected.value = stations.findIndex((p) => p.n === x.area)
-    near.value = x.gate
+    near.value = x.gate || isHome(location.hash)
     // 换页时停下播放，和点按钮换页一样
     if (playing.peek() && x.page !== page.peek()) play(false)
     page.value = x.page

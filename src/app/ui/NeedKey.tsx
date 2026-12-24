@@ -4,11 +4,13 @@ import { config } from '../live/live.ts'
 import { open } from '../state/layout.ts'
 
 /** 翻到「依据」页的高德那一节 */
-export function toAmap() {
+export const toAmap = () => toBasis('amap')
+/** 翻到「依据」页的某一节 */
+export function toBasis(id: string) {
   tab.value = 'basis'
   open.value = true
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => document.getElementById('amap')?.scrollIntoView({ block: 'start' })),
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })),
   )
 }
 /** 要接入高德才有的功能，没接时说一声，点了去接。一页最多放一处 */

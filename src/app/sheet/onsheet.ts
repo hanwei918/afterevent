@@ -61,7 +61,7 @@ export function onSheet(v: View): Pick<Extra, 'check' | 'ride' | 'mouths' | 'fee
     re = replanned.value,
     ride = rideHome.value,
     near = doors.value,
-    { busYuan, crewYuan, cabBays, cabMin } = scenario.value
+    { name, busYuan, crewYuan, cabBays, cabMin } = scenario.value
   return {
     check: checkOf(v, {
       look: looked.value?.r,
@@ -71,6 +71,6 @@ export function onSheet(v: View): Pick<Extra, 'check' | 'ride' | 'mouths' | 'fee
     }),
     ride: ride?.of === nightKey(v) ? { at: ride.at, say: ride.say } : null,
     mouths: near?.venue === s.venue ? near.of : null,
-    fee: { busYuan, crewYuan, cabBays, cabMin },
+    fee: { name, busYuan, crewYuan, cabBays, cabMin },
   }
 }

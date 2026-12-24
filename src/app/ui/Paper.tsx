@@ -147,6 +147,33 @@ export function Paper({ x, no, of, wait }: { x: Sheet; no: number; of: number; w
     (a, b) => (b.side ? [...a.slice(0, -1), [...a[a.length - 1], b]] : [...a, [b]]),
     [],
   )
+  if (x.cards)
+    return (
+      <div class="a4 a4-cards">
+        {x.cards.map((c) => (
+          <section key={c.at} class="card">
+            <p class="card-top">
+              <span>{x.facts}</span>
+              <span>{c.crew}</span>
+            </p>
+            <h3>{c.at}</h3>
+            <dl>
+              {c.rows.map(([k, y], i) => (
+                <div key={i}>
+                  <dt>{k}</dt>
+                  <dd>{keep(y)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div class="card-say">
+              {c.say.map((y) => (
+                <p key={y}>{keep(y)}</p>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
   return (
     <div class={`a4${x.dense ? ' is-dense' : ''}`} style={{ '--k': x.size ?? 1 }}>
       <p class="a4-top">

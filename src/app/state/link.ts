@@ -2,7 +2,7 @@
  *  不写的：Key，以及高德量回来的路程、行车时间和上客点。
  *  分两段：前一段是哪一场，toHash 写、fromHash 读；后一段是现在看哪，seenHash 写、seenFrom 读。
  *  散场后回填的数跟在后面，realHash 写、realFrom 读；它不算「哪一场」 */
-import { canExtend, CITY, EARLIEST, LATEST, LATEST_LATE, SIZES, type City } from './page.ts'
+import { canExtend, CITY, EARLIEST, LATEST, LATEST_LATE, PAGES, SIZES, type City, type Page } from './page.ts'
 import { CASES, caseScenario, isCase } from '../analysis/cases.ts'
 import { serviceOf } from './event.ts'
 import {
@@ -106,8 +106,13 @@ export function toHash(s: Scenario, venues: Venue[], nets?: Packs['networks']): 
         .map(([d, x]) => `${d}-${+x.toFixed(4)}`)
         .join(',') || 'none',
     )
+  if (s.name) put('name', s.name)
   return out.join('&')
 }
+/** 场次名字最多这么长：再长，单子页眉就要折行 */
+export const NAME_MAX = 20
+export const nameOf = (x: string): string | undefined =>
+  [...x.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, NAME_MAX).join('') || undefined
 
 function split(hash: string) {
   const parts = hash.replace(/^#/, '').split('&').filter(Boolean),
@@ -157,6 +162,7 @@ export function fromHash(hash: string, packs: Packs): Partial<Scenario> | undefi
     s.date = day
     s.service = serviceOf(day)
   }
+  s.name = nameOf(q.get('name') ?? '')
   const table = q.get('table')
   if (table === 'weekday' || table === 'weekend') s.service = table
   s.end = time(q.get('end'), 20 * 60 + 30, 24 * 60 + 40) ?? s.end
@@ -212,7 +218,7 @@ export function fromHash(hash: string, packs: Packs): Partial<Scenario> | undefi
 
 /** 现在看哪：和这一场怎么算没有关系，只管屏幕停在什么地方 */
 export interface Seen {
-  page: 'show' | 'city'
+  page: Page
   /** 单子翻到哪一页；null 是没在看：电脑上单子合着，手机上停在头一页 */
   tab: Tab | null
   /** 地图上选中的片区，写站名 */
@@ -230,8 +236,8 @@ export function seenHash({ page, tab, area, gate, city: c }: Seen): string {
   if (tab) out.push(['tab', tab])
   if (area) out.push(['area', area])
   if (gate) out.push(['look', 'gate'])
+  if (page !== 'show') out.push(['page', page])
   if (page === 'city') {
-    out.push(['page', page])
     if (c.service !== CITY.service) out.push(['c-table', c.service])
     if (c.people !== CITY.people) out.push(['c-n', String(c.people)])
     if (c.extended && canExtend(c)) out.push(['c-late', '30'])
@@ -257,7 +263,7 @@ export function seenFrom(hash: string, packs: Packs): Seen {
   if (t >= EARLIEST && t <= (c.extended ? LATEST_LATE : LATEST) && t % 5 === 0) c.at = t
   c.stations = [...new Set((q.get('c-at') ?? '').split(','))].filter(stop).slice(0, 2)
   return {
-    page: q.get('page') === 'city' ? 'city' : 'show',
+    page: PAGES.find((x) => x === q.get('page')) ?? 'show',
     tab: tab ?? null,
     area: stop(area) ? area : null,
     gate: q.get('look') === 'gate',

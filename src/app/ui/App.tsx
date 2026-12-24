@@ -35,6 +35,7 @@ import { Doc } from './Doc.tsx'
 import { Basis } from './Basis.tsx'
 import { Ask, foldTalk, talking } from './Ask.tsx'
 import { City } from './City.tsx'
+import { Shows } from './Shows.tsx'
 import { page as view } from '../state/page.ts'
 import { songsOn } from '../state/home.ts'
 import { SongsLegend, songsNote } from './Songs.tsx'
@@ -50,7 +51,7 @@ export function App({ data }: { data: MapData }) {
   const t = tab.value,
     out = small.value || open.value,
     page = useRef<HTMLDivElement>(null),
-    whole = view.value === 'city',
+    whole = view.value !== 'show',
     bar = useRef<HTMLElement>(null)
   // index.html 里的「正在打开」留到界面真的画出来再撤
   useLayoutEffect(() => document.querySelector('.boot')?.remove(), [])
@@ -66,7 +67,7 @@ export function App({ data }: { data: MapData }) {
       }),
       esc = (e: KeyboardEvent) => {
         // 全城图盖着的时候，底下的单子看不见，不动它
-        if (view.peek() === 'city') return
+        if (view.peek() !== 'show') return
         if (e.key === 'Escape' && selected.peek() < 0 && !(e.target instanceof HTMLInputElement)) open.value = false
       }
     // 不管从哪里换的页，上一页点开的片区卡都收起来；网址里连页带片区一起换的，留着
@@ -183,7 +184,8 @@ export function App({ data }: { data: MapData }) {
           </div>
         </div>
       </div>
-      {whole && <City data={data} />}
+      {view.value === 'city' && <City data={data} />}
+      {view.value === 'mine' && <Shows />}
     </div>
   )
 }
@@ -271,7 +273,7 @@ function Legend() {
             </li>
             <li>
               <i class="lg-lost" />
-              赶不上的人，家和看台各画一次
+              赶不上的人，看台和家各画一次
             </li>
             {bus && (
               <li>
@@ -323,7 +325,8 @@ function Legend() {
           <button aria-pressed={!amap || backdrop.value === 'dots'} onClick={() => (backdrop.value = 'dots')}>
             点云
           </button>
-          {amap && backdrop.value === 'amap' && (
+          {/* 路况只画在全城和整夜的图上，近景里不给按 */}
+          {amap && backdrop.value === 'amap' && overview.value && !down.value && (
             <button aria-pressed={trafficOn.value} onClick={() => setTraffic(!trafficOn.value)}>
               路况
             </button>

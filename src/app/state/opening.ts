@@ -1,69 +1,35 @@
-/** 头一次打开、谁也没动手：地图画齐了，自己落到站口看一眼队伍，再回到全城。
- *  人一碰就停：正在站口就留在站口。带了场次的网址、少动画的系统、这个标签页放过一次的，都不放 */
-import { near, open, small } from './layout.ts'
-import { overview, playing } from './playback.ts'
-import { flowNow, selected } from './store.ts'
-import { look, roll } from '../ui/Gate.tsx'
+/** 打开首页就是场馆边上的立体近景：街区到齐了，镜头从全城落下来，钟从散场走到队伍最长的那一刻，
+ *  落稳以后再慢慢走几分钟，人和车一直在动。人一碰就停在眼前。网址里带了场次的，照网址来 */
+import { isHome, near } from './layout.ts'
+import { flowNow } from './store.ts'
+import { roll } from '../ui/Gate.tsx'
 
-/** 画齐以后先让人看清标题，再动；在站口停多久。毫秒 */
-const WAIT = 3500,
-  STAY = 8500,
-  /** 落稳以后钟再走，一秒走几分钟 */
-  LAND = 2000,
-  SPEED = 0.8
-const KEY = 'afterevent-opened'
+/** 落稳以后走几秒，一秒走几分钟 */
+const LAND = 2200,
+  STAY = 14_000,
+  SPEED = 0.2
 const EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart', 'hashchange'] as const
 
 export function startOpening(hash: string) {
-  if (hash.length > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  try {
-    if (sessionStorage.getItem(KEY)) return
-    sessionStorage.setItem(KEY, '1')
-  } catch {
-    return
-  }
-  const born = performance.now()
+  if (!isHome(hash)) return
+  near.value = true
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   let since = 0,
-    there = false
-  /** 停在站口那几秒，画面跟着钟动 */
-  let last = 0
+    last = 0,
+    stopped = false
+  const stop = () => {
+    stopped = true
+    for (const e of EVENTS) removeEventListener(e, stop, true)
+  }
   const run = (t: number) => {
-    if (!there || stopped) return
-    if (last && since && performance.now() - since > LAND) roll((Math.min(t - last, 100) / 1000) * SPEED)
+    if (stopped || !near.peek()) return stop()
+    const ready = document.querySelector<HTMLElement>('.map')?.dataset.ready === 'true' && !!flowNow.peek()
+    if (ready) since ||= t
+    if (since && t - since > LAND + STAY) return stop()
+    if (since && t - since > LAND) roll((Math.min(t - last, 100) / 1000) * SPEED)
     last = t
     requestAnimationFrame(run)
   }
-  let stopped = false
-  const stop = () => {
-    stopped = true
-    clearInterval(timer)
-    for (const e of EVENTS) removeEventListener(e, stop, true)
-  }
-  const ready = () => document.querySelector<HTMLElement>('.map')?.dataset.ready === 'true'
-  const timer = setInterval(() => {
-    // 一分钟还没画齐，人早就自己看起来了
-    if (performance.now() - born > 60_000 || document.hidden) return stop()
-    if (
-      !there &&
-      (near.peek() || playing.peek() || !overview.peek() || selected.peek() >= 0 || (open.peek() && !small.peek()))
-    )
-      return stop()
-    if (there && !near.peek()) return stop()
-    if (!ready() || !flowNow.peek()) {
-      since = 0
-      return
-    }
-    since ||= performance.now()
-    if (performance.now() - since < (there ? STAY : WAIT)) return
-    since = 0
-    if (there) {
-      stop()
-      look(false)
-    } else {
-      there = true
-      look(true)
-      requestAnimationFrame(run)
-    }
-  }, 200)
+  requestAnimationFrame(run)
   for (const e of EVENTS) addEventListener(e, stop, { capture: true, passive: true })
 }

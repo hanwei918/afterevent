@@ -164,3 +164,9 @@ button.tl-chip:hover, .tl-chip[aria-pressed=true] { outline: 2px solid var(--nig
   .app .tl-songs { scroll-margin-bottom: 60px; } .app .tl-bar .tl-play { flex: 1 0 auto; } .app .tl-bar .tl-song, .app .tl-bar .tl-grow { order: 0; flex: none; } .tl-box { margin-left: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .tl-runs, .tl-rows, .tl-on { animation: none; } }
+
+/* 一排里只有「播放」是实心的，别的都是字加底线 */
+@media screen and (min-width: 861px) {
+  .tl-bar :is(.tl-song, .tl-grow, .tl-mode button) { height: 30px; padding: 0 2px; background: none; color: var(--night-2); box-shadow: inset 0 -1px #46555b; } .tl-bar :is(.tl-song, .tl-grow, .tl-mode button):not(:disabled):hover { background: none; color: var(--night-ink); box-shadow: inset 0 -1px var(--night-ink); }
+  .tl-mode { gap: 14px; margin-left: 6px; } .tl-bar .tl-mode button { box-shadow: none; } .tl-bar .tl-mode [aria-pressed=true] { background: none; color: var(--night-ink); font-weight: 500; box-shadow: inset 0 -2px var(--night-ink); }
+}

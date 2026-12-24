@@ -17,8 +17,8 @@ export function Ahead({ all = WRITTEN }: { all?: Written[] }) {
   const { day, shows, later } = layout(all)
   return (
     <section class="ah">
-      <h2>先写下来，等那一晚过去再对</h2>
-      <p>这三场开演以前，我们在 2026 年 {day}把算出来的数写在这里，写下以后不改。都是仿真估算。</p>
+      <h2>三场还没开演的预测，{day}写下</h2>
+      <p>这几个数写下以后不改，等那一晚过去再对。都是仿真估算。</p>
       <p>
         1 万人和散场时刻是假设。那一晚的人数、时刻不一样，不能直接拿这几个数去比，<b>要先换成真的，再算一遍</b>。
       </p>

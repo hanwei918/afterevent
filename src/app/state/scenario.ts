@@ -1,5 +1,12 @@
 /** 一场活动的全部设定，以及从设定算出结果的入口。浏览器后台线程和命令行共用 */
-import { buildNetwork, leastChange, unpackTrips, type Network, type NetworkPack, type Trip } from '../../engine/network.ts'
+import {
+  buildNetwork,
+  leastChange,
+  unpackTrips,
+  type Network,
+  type NetworkPack,
+  type Trip,
+} from '../../engine/network.ts'
 import { buildPlans, distKm, footLinks, glance, type FootLink, type PlanTable } from '../../engine/plans.ts'
 import { simulate, type Access, type CrowdParams, type CrowdResult } from '../../engine/crowd.ts'
 import {
@@ -52,6 +59,8 @@ export interface Scenario {
   service: Service
   /** 具体哪一天，YYYY-MM-DD；填了就按它问高德，也印在协调会单上 */
   date?: string
+  /** 这一场叫什么，自己起的。只写在单子、网址和「我的场次」里，不影响人数 */
+  name?: string
   /** 散场时刻，分钟 */
   end: number
   /** 请主办方提前散场时才有：原定几点散。end 是提前以后的，不做安排时按原定算 */

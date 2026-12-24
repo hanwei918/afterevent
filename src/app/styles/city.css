@@ -68,13 +68,13 @@
 .city-ruler { --name: 6.5em; margin: 14px 0 10px; padding-right: 1.4em; font-size: 13px; }
 .city-ruler > div { display: flex; align-items: center; height: 26px; } .city-ruler > div > span { flex: none; width: var(--name); padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .city-ruler > div > div { position: relative; flex: 1; height: 100%; } .city-ruler > div > div::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--rule-2); }
-.city-ruler i { position: absolute; top: 8px; height: 10px; background: #c3ccc3; } .city-ruler b { position: absolute; top: 3px; height: 20px; width: 4px; margin-left: -2px; background: var(--ink); }
+.city-ruler i { position: absolute; top: 8px; height: 10px; background: var(--track); } .city-ruler b { position: absolute; top: 3px; height: 20px; width: 4px; margin-left: -2px; background: var(--ink); }
 .city-ruler p { position: relative; height: 20px; margin-left: var(--name); font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .city-ruler p span { position: absolute; transform: translateX(-50%); }
 .city-facts li { border-bottom: 1px solid var(--rule); } .city-facts li:first-child { border-top: 1px solid var(--ink); }
 .city-facts li > button { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; width: 100%; padding: 11px 0; border: 0; background: none; text-align: left; line-height: 1.5; }
 .city-facts li > button span { text-wrap: balance; }
 .city-facts small { flex: none; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .city-facts li > button:hover span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.city-facts .on { background: var(--spine); box-shadow: 0 0 0 100vmax var(--spine); clip-path: inset(0 -100vmax); } .city-facts .on > button span { font-weight: 500; } .city-facts p { padding-bottom: 14px; font-size: 14px; line-height: 1.7; color: #3b4646; }
+.city-facts .on { background: var(--spine); box-shadow: 0 0 0 100vmax var(--spine); clip-path: inset(0 -100vmax); } .city-facts .on > button span { font-weight: 500; } .city-facts p { padding-bottom: 14px; font-size: 14px; line-height: 1.7; color: var(--ink-3); }
 .city-rings table { table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; } .city-rings th, .city-rings td { padding: 8px 0; text-align: left; border-bottom: 1px solid var(--rule); font-weight: 400; white-space: nowrap; }
 .city-rings thead th { padding: 4px 0; font-size: 13px; color: var(--ink-2); border-color: var(--ink); } .city-rings thead .on { color: var(--ink); font-weight: 500; }
 .city-rings i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }

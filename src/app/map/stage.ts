@@ -60,6 +60,8 @@ const smooth = (u: number) => {
 
 /** 看台：一圈圈座位，留出过道和两道横走道，中间是场地。单位是一个座位的间距 */
 const seats: Pt[] = []
+/** 坐满的看台，场地中心到最外一圈几像素 */
+const BOWL = 78
 const FIELD = 8.5,
   FLAT = 0.8
 let row = 0
@@ -533,7 +535,8 @@ export class Stage {
     })
     if (this.external) {
       g.globalAlpha = 1 - city
-      if (city < 1) drawVenue(g, this.cam, this.venue.id)
+      // 高德底图上也用点云里那座灯火通明的场馆，形状还没读进来时先画旧的
+      if (city < 1 && !drawShell(g, this.cam, this.venue.id)) drawVenue(g, this.cam, this.venue.id)
       this.spare(g)
       return
     }
@@ -855,7 +858,11 @@ export class Stage {
   private get seatSize() {
     const { w, h } = this.cam,
       scale = Math.min(1.15, Math.max(0.6, Math.min(w / 1000, h / 640))) * Math.max(1, Math.min(1.6, this.z))
-    return { pitch: 2.08 * scale, s: 1.5 * scale }
+    // 坐满的看台最宽就这么大：哪一场打开都一样大，红的占几成才好比
+    const n = this.bySeat.length,
+      edge = n ? seatAt(n - 1) : null,
+      pitch = Math.min(2.08, edge ? BOWL / Math.hypot(edge[0], edge[1] / FLAT) : 9) * scale
+    return { pitch, s: pitch * 0.72 }
   }
   /** 第 i 个座位此刻：空着、坐着人，还是坐着走不掉的人 */
   private seatState(i: number, t: number): 0 | 1 | 2 {
@@ -885,6 +892,9 @@ export class Stage {
       kind[as - 1].push(i)
       top = i
     }
+    // 看整夜时，坐地铁到了家的人也留着座位，暗一档：红的占多大一块，就是几成的人赶不上
+    const went = this.whole && !this.songs ? this.bySeat.length : 0
+    top = Math.max(top, went - 1)
     const edge = top < 0 ? null : seatAt(top),
       r = (this.ring = (edge ? Math.hypot(edge[0], edge[1] / FLAT) + 1.6 : FIELD) * pitch)
     g.fillStyle = night.land
@@ -901,6 +911,14 @@ export class Stage {
     g.stroke()
     // 正在落下来：座位上的人由近景接着画
     if (this.low > 0 && this.scene) return
+    if (went) {
+      g.fillStyle = night.lamp
+      g.globalAlpha = 0.34 * this.fade
+      for (let i = kind[1].length; i < went; i++) {
+        const p = seatAt(i)
+        g.fillRect(x + p[0] * pitch - s / 2, y + p[1] * pitch - s / 2, s, s)
+      }
+    }
     for (const [k, color] of [night.ink, night.lost].entries()) {
       g.fillStyle = color
       for (const i of kind[k]) {

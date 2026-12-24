@@ -11,13 +11,13 @@
 .bs summary::before, .bs summary::after { content: ""; position: absolute; right: 4px; top: 1.45em; width: 11px; height: 1.5px; background: var(--ink-2); } .bs summary::after { transform: rotate(90deg); transition: transform .2s; } .bs [open] > summary::after { transform: none; }
 .bs summary:hover::before, .bs summary:hover::after { background: var(--ink); }
 .bs-item summary { padding-block: 10px; } .bs-item summary b { display: block; font-size: 15px; line-height: 1.5; font-weight: 500; text-wrap: pretty; } .bs-item summary span { display: block; font-size: 13px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
-.bs-item > p { font-size: 14px; line-height: 1.65; color: #3b4646; } .bs-item > p + p { margin-top: 6px; } .bs-item[open] { padding-bottom: 14px; }
+.bs-item > p { font-size: 14px; line-height: 1.65; color: var(--ink-3); } .bs-item > p + p { margin-top: 6px; } .bs-item[open] { padding-bottom: 14px; }
 .bs-src { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 13px; line-height: 1.6; } .bs-src a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; } .bs .bs-day { font-size: 13px; color: var(--ink-2); }
 
 /* 千舆定标 */
 .bs-says li { position: relative; padding-left: 16px; } .bs-says li + li { margin-top: 6px; } .bs-says li::before { content: ""; position: absolute; left: 0; top: .78em; width: 7px; height: 1.5px; background: var(--ink); }
 .bs-pair { margin-top: 16px; } .bs .bs-pair thead th:last-child { display: flex; gap: 18px; padding-left: 0; } .bs-pair thead span::before { content: ""; display: inline-block; width: 14px; height: 6px; margin-right: 6px; vertical-align: 2px; }
-.bs-pair thead .is-seen::before, .bs-pair .is-seen i { background: #aeb8b1; } .bs-pair thead .is-ours::before, .bs-pair .is-ours i { background: var(--ink); }
+.bs-pair thead .is-seen::before, .bs-pair .is-seen i { background: var(--mark); } .bs-pair thead .is-ours::before, .bs-pair .is-ours i { background: var(--ink); }
 .bs-pair tbody th { width: 116px; } .bs .bs-pair tbody td { padding: 9px 0; } .bs-pair td span { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; } .bs-pair td i { height: 6px; flex: none; max-width: calc(100% - 42px); }
 
 /* 误差：一起变 48 次和逐项变，共用一把尺子 */
@@ -31,9 +31,9 @@
 /* 可以改的假设 */
 .bs-knobs { margin: 0; border-bottom: 1px solid var(--rule); font-size: 15px; } .bs .doubt + .bs-knobs { border-bottom: 0; } .bs .doubt + .bs-knobs[open] { padding-bottom: 0; } .bs p + .bs-knobs, .bs h2 + .bs-knobs, .bs-moved + .bs-knobs { margin-top: 14px; border-top: 1px solid var(--ink); }
 .bs-knobs > summary { padding-block: 11px; font-size: 15px; font-weight: 500; } .bs-knobs[open] { padding-bottom: 20px; } .bs-knobs[open] > summary { margin-bottom: 4px; } .bs-knobs .src div:first-child { border-top: 1px solid var(--rule); }
-.bs-moved { margin-top: 14px; padding: 12px 14px 14px; background: var(--spine); } .bs-moved li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 7px 0; font-size: 14px; line-height: 1.5; } .bs-moved li + li { border-top: 1px solid var(--rule-2); } .bs-moved b { font-weight: 500; } .bs-moved span { grid-row: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; } .bs-moved li .quiet { grid-area: 1 / 2 / 3; margin: 0; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); } .bs-moved > .quiet { margin-top: 8px; background: var(--ink); color: #fff; }
+.bs-moved { margin-top: 14px; padding: 12px 14px 14px; background: var(--spine); } .bs-moved li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 7px 0; font-size: 14px; line-height: 1.5; } .bs-moved li + li { border-top: 1px solid var(--rule-2); } .bs-moved b { font-weight: 500; } .bs-moved span { grid-row: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; } .bs-moved li .quiet { grid-area: 1 / 2 / 3; margin: 0; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); } .bs-moved > .quiet { margin-top: 8px; background: var(--ink); color: var(--on); }
 .bs .knob { position: relative; } .knob > label { font-size: 15px; } .bs .knob output { text-align: right; } .knob output small { display: block; font-weight: 400; } .knob.is-moved::before { content: ""; position: absolute; left: -14px; top: 14px; bottom: 12px; width: 4px; background: var(--ink); }
-.knob > details, .knob-why { order: 4; grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); } .knob > details > summary { padding-bottom: 2px; } .bs :is(.knob, #amap) summary::before, .bs :is(.knob, #amap) summary::after { top: .75em; } .knob > details > p { color: #3b4646; margin-top: 4px; }
+.knob > details, .knob-why { order: 4; grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); } .knob > details > summary { padding-bottom: 2px; } .bs :is(.knob, #amap) summary::before, .bs :is(.knob, #amap) summary::after { top: .75em; } .knob > details > p { color: var(--ink-3); margin-top: 4px; }
 @media (max-width: 420px) {
   .bs-draws, .bs .doubt tr { grid-template-columns: 118px minmax(0, 1fr) 108px; column-gap: 8px; } .bs-far tbody th { width: 140px; }
 }

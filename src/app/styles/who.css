@@ -30,10 +30,10 @@
 .case-ends [aria-pressed='true'],
 .case-ends [aria-pressed='true']:hover {
   background: var(--flap-on);
-  color: #fff;
+  color: var(--on);
 }
 .case-ends [aria-pressed='true'] span {
-  color: #c3ccca;
+  color: var(--on-2);
 }
 
 /* 去高德看路线：第二行小字，不抢人数 */

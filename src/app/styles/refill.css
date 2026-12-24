@@ -60,7 +60,7 @@
   height: 44px;
   padding: 0 30px 0 10px;
   border: 1px solid var(--rule-2);
-  background: #fff;
+  background: var(--field);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }

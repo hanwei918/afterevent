@@ -50,7 +50,7 @@
   .map-reset, .is-open .map-reset { right: var(--r); top: auto; bottom: 12px; min-height: 44px; }
   /* 近景里标题只留场次和结论，省下的高都给画面。整块地图不变高矮，底下的时间轴不跳 */
   .map.is-near ~ .head > .head-ten, .map.is-near ~ .head > .head-band { display: none; }
-  .night:has(> .map.is-near) { grid-template-rows: auto minmax(240px, calc(100 * var(--svh) - 178px - var(--b) - var(--head-h, 300px))) auto auto; }
+  .night:has(> .map.is-near) { grid-template-rows: auto minmax(240px, calc(100 * var(--svh) - 169px - var(--b) - var(--head-h, 300px))) auto auto; }
 }
 /* 横过来的手机，全城那一块本来就矮，见 mobile.css */
 @media screen and (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {

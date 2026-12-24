@@ -50,18 +50,26 @@
 .a4-codes { display: grid; grid-template-columns: repeat(var(--row), 1fr); gap: 0; margin: 3mm 0 0; font-weight: 500; line-height: 6mm; } .a4-codes span { display: block; width: var(--qr); height: var(--qr); } .a4-codes a { width: auto; color: inherit; text-decoration: none; } .a4-codes svg { display: block; width: 100%; height: 100%; }
 .a4-foot { margin-top: auto !important; padding-top: 2.5mm; font-size: 8.5pt; line-height: 1.4; color: #3b4646; white-space: pre-line; }
 
+/* 引导员小卡：一张 A4 沿虚线剪四张 */
+.a4.a4-cards { display: grid; grid-template: 1fr 1fr / 1fr 1fr; padding: 0; }
+.card { display: flex; flex-direction: column; min-width: 0; padding: 9mm 8mm 7mm; } .card:nth-child(odd) { border-right: .2mm dashed #7b8683; } .card:nth-child(-n + 2) { border-bottom: .2mm dashed #7b8683; }
+.card-top { display: flex; justify-content: space-between; gap: 5mm; padding-bottom: 2mm; border-bottom: .7mm solid #14191b; font-size: 8pt; line-height: 1.35; color: #3b4646; } .card-top span + span { flex: none; font-size: 10.5pt; font-weight: 500; color: #14191b; }
+.doc .card h3 { margin: 2.5mm 0 2mm; font-size: 20pt; line-height: 1.2; font-weight: 500; }
+.card dl { margin: 0; } .card dl div { display: grid; grid-template-columns: 17mm 1fr; align-items: baseline; padding: .9mm 0; border-bottom: .1mm solid #aeb8b1; } .card dt { font-size: 12pt; font-weight: 500; } .card dd { margin: 0; font-size: 10.5pt; }
+.card-say { margin-top: auto; padding-top: 2mm; } .card-say p { margin: 1.4mm 0 0; font-size: 11.5pt; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+
 /* 右边的单子：目录、打印、要填的几样 */
 .doc h2 { margin-bottom: 6px; } .doc-say .is-flow { display: none; } .doc-say { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
 .doc-list { margin: 16px 0 18px; }
 .doc-list button { display: grid; grid-template-columns: 58px 6em 1fr; align-items: baseline; width: calc(100% + 20px); margin-left: -10px; padding: 7px 10px; border: 0; background: none; text-align: left; box-shadow: inset 0 -1px var(--rule); }
 .doc-list i { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .doc-list span { font-size: 13px; color: var(--ink-2); }
 .doc-list button:hover { background: var(--spine); }
-.doc-list [aria-pressed=true], .doc-list [aria-pressed=true]:hover { background: var(--deck); color: #fff; box-shadow: none; } .doc-list [aria-pressed=true] :is(i, span) { color: #c3ccca; }
+.doc-list [aria-pressed=true], .doc-list [aria-pressed=true]:hover { background: var(--flap-on); color: var(--on); box-shadow: none; } .doc-list [aria-pressed=true] :is(i, span) { color: var(--on-2); }
 .doc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 0; } .doc-act .primary { margin: 0; padding: 0 8px; } .doc-act .note { grid-column: 1 / -1; margin-top: 4px; }
 .doc-set { margin-top: 30px; } .doc .doc-set h3 { margin: 0 0 8px; font-size: 16px; } .doc-set .facts { border: 0; }
 /* 没有安排时最上面那个主按钮；底下填单价的两格 */
 .doc-lead { margin: 14px 0 0; } .doc-lead .primary { width: 100%; margin: 0; padding: 0 12px; } .doc-lead + .doc-list { margin-top: 14px; }
-.fees { margin-top: 16px; } .fees-in { display: flex; flex-wrap: wrap; gap: 10px 22px; } .fees label { display: inline-flex; align-items: center; gap: 8px; } .fees input { width: 92px; height: 38px; padding: 0 10px; border: 1px solid var(--rule-2); background: #fff; font-variant-numeric: tabular-nums; appearance: textfield; } .fees input::-webkit-inner-spin-button { appearance: none; margin: 0; } .fees input::placeholder { color: #66716f; opacity: 1; }
+.fees { margin-top: 16px; } .fees-in { display: flex; flex-wrap: wrap; gap: 10px 22px; } .fees label { display: inline-flex; align-items: center; gap: 8px; } .fees input { width: 92px; height: 38px; padding: 0 10px; border: 1px solid var(--rule-2); background: var(--field); font-variant-numeric: tabular-nums; appearance: textfield; } .fees input::-webkit-inner-spin-button { appearance: none; margin: 0; } .fees input::placeholder { color: var(--hint); opacity: 1; }
 /* 导航码已经印在接驳车队那一页上，这里不重复 */
 .doc-set :is(.codes, .driver-say) { display: none; }
 .desk-set.is-off { display: none; }
@@ -114,3 +122,7 @@
 .fees p + .fees-in { margin-top: 10px; }
 .doc-how { margin-top: 12px; font-size: 14px; } .doc-how summary { display: flex; align-items: center; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; } .doc-how summary::-webkit-details-marker { display: none; } .doc-how ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; } .doc-lead + .doc-how { margin-top: 10px; }
 .doc-how + .doc-act { margin: 22px 0 26px; }
+
+@media screen and (max-width: 1223px), screen and (max-height: 500px) {
+  .a4.a4-cards { display: block; } .card { padding: 14px 0; border: 0 !important; } .card-top { font-size: 13px; border-width: 2px; } .doc .card h3 { font-size: 22px; margin: 10px 0; } .card dl div { grid-template-columns: 64px 1fr; padding: 6px 0; } .card dt, .card dd, .card-say p, .card-top span + span { font-size: 15px; }
+}

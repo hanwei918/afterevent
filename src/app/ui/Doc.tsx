@@ -30,6 +30,7 @@ import { brief, briefSheet, briefText, whatIf, type Risks } from '../sheet/brief
 import { waysOf } from '../analysis/moves.ts'
 import { onSheet } from '../sheet/onsheet.ts'
 import { postPage, postsOf, type Post } from '../sheet/posts.ts'
+import { cardPages } from '../sheet/cards.ts'
 import { annexPages } from '../sheet/annex.ts'
 import { sheetText, type Sheet } from '../sheet/sheet.ts'
 import { open, SHEET, small } from '../state/layout.ts'
@@ -41,6 +42,8 @@ import { Paper } from './Paper.tsx'
 import { Skips } from './Skips.tsx'
 import { Refill } from './Refill.tsx'
 import { real } from '../state/refill.ts'
+import { copyText } from './copy.ts'
+import { linkTo, sceneNow } from '../state/shows.ts'
 import { mainOf, reviewPage } from '../sheet/review.ts'
 import {
   alerts,
@@ -82,13 +85,14 @@ function useMore(v: View | null) {
   return { late: late?.of === v ? late!.rows : [], risk: risk?.of === v ? risk!.got : null }
 }
 
-type Key = '协调会单' | Post | '附件' | '散场后回填'
+type Key = '协调会单' | Post | '引导员小卡' | '附件' | '散场后回填'
 /** 每张单子给谁、写了什么 */
 const FOR: Record<Key, string> = {
   协调会单: '开会人手一张',
   现场指挥: '几点盯什么，出了岔子怎么办',
   广播和大屏: '每一版念什么、放什么',
   引导员: '牌子怎么写，人往哪带',
+  引导员小卡: '一张纸剪四张，一个位置一张',
   接驳车队: '哪辆车几点发，扫码导航',
   地铁: '加几列，各站多少人',
   公安和场馆: '哪里排得最长，几点',
@@ -160,7 +164,15 @@ export function Doc() {
     if (!r || !one) return []
     return [
       ['协调会单', [briefSheet(one)]],
-      ...postsOf(r).map((p): [Key, Sheet[]] => [p, [postPage(r, p)!]]),
+      ...postsOf(r).flatMap((p): [Key, Sheet[]][] => {
+        const y = postPage(r, p)!
+        return p === '引导员'
+          ? [
+              [p, [y]],
+              ['引导员小卡', cardPages(r, y.facts)],
+            ]
+          : [[p, [y]]]
+      }),
       [
         '附件',
         annexPages(r, {
@@ -224,16 +236,7 @@ export function Doc() {
       .filter(Boolean)
       .join('、')
   const copy = async (text: string, say: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      const t = document.createElement('textarea')
-      t.value = text
-      document.body.append(t)
-      t.select()
-      document.execCommand('copy')
-      t.remove()
-    }
+    await copyText(text)
     setDone(say)
     setTimeout(() => setDone(''), 2000)
   }
@@ -250,7 +253,7 @@ export function Doc() {
         desk.current?.classList.remove('is-all')
       }
     desk.current?.classList.toggle('is-all', all)
-    document.title = `${r.core.venue}${r.core.date ? ` ${r.core.date}` : ''} ${hm(r.core.end).replace(':', '点')}散场 ${all ? '协调会单全套' : pick}`
+    document.title = `${r.core.name ? `${r.core.name} ` : ''}${r.core.venue}${r.core.date ? ` ${r.core.date}` : ''} ${hm(r.core.end).replace(':', '点')}散场 ${all ? '协调会单全套' : pick}`
     addEventListener('beforeprint', yes, { once: true })
     addEventListener('afterprint', back, { once: true })
     window.print()
@@ -304,6 +307,9 @@ export function Doc() {
         </button>
         <button class="quiet" onClick={() => void copy(asText(r), '全部已复制')}>
           {done === '全部已复制' ? done : '复制全部文字'}
+        </button>
+        <button class="quiet is-link" onClick={() => void copy(linkTo(sceneNow(), 'tab=sheet'), '链接已复制')}>
+          {done === '链接已复制' ? '已复制，对方打开就是这一场' : '复制这一场的链接，发给同事'}
         </button>
         <p class={wait ? 'note strong' : 'note'} aria-live="polite">
           {stuck

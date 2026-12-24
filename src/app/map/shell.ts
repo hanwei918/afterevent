@@ -73,10 +73,10 @@ function shellOf(venue: string): Shell | null {
 /** 画面上隔几像素一个点；凑近了也不密过两米一个 */
 const GAP = 3.1
 const LEAST = 2
-export function drawShell(g: CanvasRenderingContext2D, c: Camera, venue: string) {
+export function drawShell(g: CanvasRenderingContext2D, c: Camera, venue: string): boolean {
   const s = shellOf(venue),
     body = outline(c, venue)
-  if (!s || !body.length) return
+  if (!s || !body.length) return false
   const see = lens(c),
     on = ([x, y, up]: Spot) => see(s.o[0] + x * M, s.o[1] + y * M, up),
     trace = (r: number[][]) => {
@@ -135,4 +135,5 @@ export function drawShell(g: CanvasRenderingContext2D, c: Camera, venue: string)
   }
   dots(false)
   g.globalAlpha = full
+  return true
 }

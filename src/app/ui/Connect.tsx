@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { about, askCars, base, carsNow, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
 import { lineText } from '../text/text.ts'
 import { moreAll, moreAt, moreSay } from '../live/earlier.ts'
-import { short } from '../analysis/cars.ts'
+import { CARS_FIRST, CARS_SWAY, short } from '../analysis/cars.ts'
 import { lastOf } from '../analysis/last.ts'
 import {
   alerts,
@@ -43,7 +43,6 @@ import { heldPass } from '../../amap/pass.ts'
 import { shortLine, tally, verdictOf } from '../../amap/verify.ts'
 import { AMAP_COUNT, AMAP_NOW, AMAP_USED, type AmapUse } from '../live/amap-used.ts'
 import { Recheck } from './Recheck.tsx'
-import { Talk } from './Talk.tsx'
 
 const FIELDS: { key: 'webKey' | 'jsKey' | 'jsCode'; name: string; use: string }[] = [
   { key: 'jsKey', name: '「Web 端(JS API)」Key', use: '高德底图、路况，以及上面各项查询' },
@@ -73,7 +72,6 @@ export function Connect() {
       <Without />
       <Log />
       <Uses />
-      <Talk />
       {can && amapState.value.on === 'on' && (
         <label class="tick">
           <input type="checkbox" checked={trafficOn.value} onChange={(e) => setTraffic(e.currentTarget.checked)} />
@@ -126,7 +124,8 @@ function WrongCars() {
       </dl>
       <p>
         当晚真只{c.buses ? `派 ${c.buses} 辆` : '照这样做'}，会剩约 {about(c.real)}{' '}
-        人。千舆那晚的人数说明奥体中心站进得慢，不照它就只能当成一般车站。人数按默认假设推演。
+        人。千舆那晚的人数说明奥体中心站进得慢，不照它就只能当成一般车站。这是按默认假设算的
+        {c === CARS_FIRST && `；换 ${CARS_SWAY.n} 组假设，会少派车的有 ${CARS_SWAY.less} 组，其余多半不变`}。
       </p>
     </div>
   )

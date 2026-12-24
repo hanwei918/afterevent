@@ -22,6 +22,13 @@ export const crowdest = (v: View) =>
   v.gates.reduce((a, g) => (g.peak > a.peak ? g : a), v.gates[0] ?? { station: -1, people: 0, peak: 0, peakAt: 0 })
 
 const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1]
+/** 刚才那一下按下去，是把自动推近的镜头停在站口：同一下带出来的点击就别再退回全城 */
+let stopped = false
+export const justStopped = (): boolean => {
+  const x = stopped
+  stopped = false
+  return x
+}
 let heard = false,
   seen = false,
   touched = false,
@@ -33,9 +40,10 @@ const end = () => {
   touring.value = false
 }
 /** 有人动手了：在站口的就留在站口，后面归人管 */
-const hand = () => {
+const hand = (e?: Event) => {
   touched = true
   if (!touring.peek()) return
+  stopped = e?.type !== 'wheel' && !!(e?.target as Element | null)?.closest?.('.map-gate')
   batch(() => {
     near.value = true
     end()

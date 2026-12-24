@@ -66,6 +66,22 @@ export const songs = (most: number): Song[] => {
     c = curveNow.value
   return x ? songsOf(x.back, from.value!.songs, (t) => valueAt(c, t), Math.max(most, from.value!.songs)) : []
 }
+/** 首屏第一句：头一首多几个人，前几首里从哪一首起突然贵起来。贵不过三倍、不到 300 人的，不值得抢第一句 */
+export function dearest(
+  end: number,
+  at: (end: number) => number | null,
+): { n: number; first: number; add: number } | null {
+  const [one, ...rest] = songsOf(end, 0, at, 3)
+  if (one?.add == null || rest.length < 2 || rest.some((x) => x.add == null)) return null
+  const x = rest.reduce((a, b) => (b.add! > a.add! ? b : a))
+  return x.add! >= 300 && x.add! >= one.add * 3 ? { n: x.n, first: Math.max(0, one.add), add: x.add! } : null
+}
+/** 「返场唱 1 首多 150 人，唱到第 3 首，那一首就多 2,250 人」 */
+export const dearSay = (x: { n: number; first: number; add: number }): string =>
+  `返场唱 1 首${x.first < 30 ? '几乎不多人' : `多 ${x.first.toLocaleString('zh-CN')} 人`}，唱到第 ${x.n} 首，那一首就多 ${x.add.toLocaleString('zh-CN')} 人`
+/** 手机上收成一行 */
+export const dearShort = (x: { n: number; first: number; add: number }): string =>
+  `返场第 1 首${x.first < 30 ? '几乎不多' : `多 ${x.first.toLocaleString('zh-CN')}`}，第 ${x.n} 首多 ${x.add.toLocaleString('zh-CN')} 人`
 /** 直接唱到第几首 */
 export function singTo(n: number) {
   const x = encore.peek() && from.peek()

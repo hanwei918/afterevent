@@ -225,7 +225,7 @@ export function Curve() {
         <li class="curve-key-first">
           <i class="curve-key-band" />
           <span>
-            {lev && '不做安排时，'}多数情形落在浅红这一片
+            {lev && '不做安排时，'}多数情形落在红色这一片
             {span ? (
               <b>
                 {hm(show)} 散约 {about(span.low)} 到 {about(span.high)} 人
@@ -268,8 +268,8 @@ export function Curve() {
         </dl>
       )}
       <p class="note curve-note">
-        {lev && '浅红那一片、放心散和底线都照「不做安排」算，没有算上现在的方案。'}
-        {doubtsOf(s).length} 项拿不准的假设一起变，换 48 组，八成落在浅红那一片
+        {lev && '红色那一片、放心散和底线都照「不做安排」算，没有算上现在的方案。'}
+        {doubtsOf(s).length} 项拿不准的假设一起变，换 48 组，八成落在红色那一片
         {done48 ? '。' : '，算好一段画一段。'}
         {marks.length > 0 && '一成按坐地铁的人数算，是我们定的线，规定里没有写数。'}
       </p>

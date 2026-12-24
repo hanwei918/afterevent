@@ -21,7 +21,7 @@ export const CAR_NOTE = '高德按小客车算路，大巴会慢一些；限高�
 export const planKey = (s: Scenario): string =>
   JSON.stringify(
     Object.entries(s)
-      .filter(([k, x]) => !['rev', 'busYuan', 'crewYuan', 'cabBays', 'cabMin'].includes(k) && x !== undefined)
+      .filter(([k, x]) => !['rev', 'name', 'busYuan', 'crewYuan', 'cabBays', 'cabMin'].includes(k) && x !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   )
 export const nightKey = (v: View) => planKey(v.scenario)

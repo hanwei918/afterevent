@@ -9,7 +9,8 @@ import { clock, moment, overview, playing, whole } from '../state/playback.ts'
 import { canQuery } from '../../amap/config.ts'
 import { config } from '../live/amap.ts'
 import { doorList, doorNote } from '../live/exits.ts'
-import { near, open } from '../state/layout.ts'
+import { down, near, open, touring } from '../state/layout.ts'
+import { justStopped } from '../state/tour.ts'
 import { hm, scenario, selected, shown } from '../state/store.ts'
 import { placeText } from '../text/text.ts'
 
@@ -67,8 +68,8 @@ export function Gate({ at }: { at: Ref<HTMLButtonElement> }) {
   if (!shown.value) return null
   return (
     <>
-      <button class="map-gate" ref={at} aria-pressed={near.value} onClick={() => look(!near.peek())}>
-        {near.value ? '回到全城' : '看站口'}
+      <button class="map-gate" ref={at} aria-pressed={down.value} onClick={() => justStopped() || look(!near.peek())}>
+        {touring.value ? '停在这里' : near.value ? '看全城' : '看站口'}
       </button>
       {told.value.length > 0 && (
         <ul class="map-say">
@@ -89,19 +90,20 @@ export function Exits() {
   if (!x) return note?.venue === scenario.value.venue ? <p class="lg-exits">{note.text}。</p> : null
   return (
     <div class="lg-exits">
-      <p>从{x.from}走过去最近的站口</p>
+      <p>从{x.from}走到最近的站口</p>
       <dl>
         {Object.entries(x.of).map(([station, d]) => (
           <div key={station}>
             <dt>{placeText(station)}</dt>
             <dd>
               {d.main}
+              {x.far[station] > 0 && ` ${Math.round(x.far[station] / 10) * 10} 米`}
               {d.next && <small>，其次 {d.next}</small>}
             </dd>
           </div>
         ))}
       </dl>
-      <p>高德 {hm(x.at)} 查。当晚开哪几个口，以车站公告为准。</p>
+      <p>高德 {hm(x.at)} 现查，开哪几个口看车站公告</p>
     </div>
   )
 }

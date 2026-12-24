@@ -2,7 +2,9 @@
 import { signal } from '@preact/signals'
 import type { Service } from './scenario.ts'
 
-export const page = signal<'show' | 'city'>('show')
+export const PAGES = ['show', 'mine', 'city'] as const
+export type Page = (typeof PAGES)[number]
+export const page = signal<Page>('show')
 
 export interface City {
   service: Service

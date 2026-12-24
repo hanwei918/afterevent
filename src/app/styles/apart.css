@@ -38,7 +38,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.65;
-  color: #3b4646;
+  color: var(--ink-3);
   text-wrap: pretty;
 }
 .bs .ap-bus {

@@ -6,7 +6,7 @@
 .worth-bar { grid-column: 1 / -1; display: block; height: 5px; background: var(--rule); } .worth-bar i { display: block; height: 100%; width: calc(100% * var(--k)); background: var(--bus); }
 /* 派满也不够：条子是空心的，不和做得到的混在一起 */
 .worth .is-no .worth-n { grid-column: 2 / -1; } .worth .is-no .worth-bar { background: repeating-linear-gradient(115deg, var(--rule-2) 0 1.5px, transparent 1.5px 6px); } .worth .is-no .worth-bar i { background: none; }
-.worth li .quiet { margin: 0; min-width: 72px; color: var(--ink); } .worth .quiet[aria-pressed=true] { background: var(--flap-on); color: #fff; }
+.worth li .quiet { margin: 0; min-width: 72px; color: var(--ink); } .worth .quiet[aria-pressed=true] { background: var(--flap-on); color: var(--on); }
 .worth .is-on { background: var(--spine); box-shadow: -28px 0 var(--spine), 28px 0 var(--spine); } .worth .is-on .worth-bar { background: var(--rule-2); }
 .worth .verdict { margin-top: 18px; }
 @media (max-width: 860px), (max-height: 500px) { .worth li { grid-template-columns: 72px minmax(0, 1fr) max-content; } .worth .is-on { box-shadow: -16px 0 var(--spine), 16px 0 var(--spine); } }

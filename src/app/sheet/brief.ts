@@ -569,7 +569,7 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
   return tidy({
     title: `${c.full}散场协调会单`,
     end: at(c.end),
-    facts: `${c.venue}，${c.date ? `${c.date.slice(0, 4)} 年 ${dateText(c.date)}` : '日期还没填'}，${at(c.end)} 散场${c.orig ? `（原定 ${hm(c.orig)}）` : ''}，${c.attendance.toLocaleString('zh-CN')} 人到场，按${c.service}时刻表${c.date && c.date < c.today ? '。这一场已经办完，单子是重排的样张' : ''}`,
+    facts: `${c.name ? `${c.name}，` : ''}${c.venue}，${c.date ? `${c.date.slice(0, 4)} 年 ${dateText(c.date)}` : '日期待定'}，${at(c.end)} 散场${c.orig ? `（原定 ${hm(c.orig)}）` : ''}，${c.attendance.toLocaleString('zh-CN')} 人到场，按${c.service}时刻表${c.date && c.date < c.today ? '。这一场已经办完，单子是重排的样张' : ''}`,
     say: `${c.told.length ? '按公告的延时' : '不做安排'}${c.orig ? `、照原定${when(c.orig)} 散` : ''}，${people(c.none)}赶不上回家的地铁${
       !c.any
         ? '。'

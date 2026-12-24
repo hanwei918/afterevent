@@ -4,6 +4,7 @@ import {
   band,
   bare,
   clock,
+  curveNow,
   denseNow,
   facing,
   hasLevers,
@@ -17,9 +18,11 @@ import {
   shown,
   told,
   type Told,
+  valueAt,
 } from '../state/store.ts'
 import { matters, untilText } from '../analysis/dense.ts'
 import { DEFAULTS, planned, roomOf, sooner, type Notice, type Service, type Venue } from '../state/scenario.ts'
+import { dearSay, dearShort, dearest, encore, sing } from '../analysis/encore.ts'
 import { cnNumber } from '../../agent/local.ts'
 import { DOUBTS } from '../analysis/doubt.ts'
 import { basis, cut, dateText, gap, lineText, RAIN, shareText, tenShort, tenText, worse } from '../text/text.ts'
@@ -32,10 +35,12 @@ import { Leads } from './Leads.tsx'
 import { LiveLine } from './LiveLine.tsx'
 import { SongsHead, SongsRow } from './Songs.tsx'
 import { liveAt, songsOn } from '../state/home.ts'
-import { caption, overview } from '../state/playback.ts'
+import { caption, overview, playing } from '../state/playback.ts'
 import { touring } from '../state/layout.ts'
-import { tourText } from './Timeline.tsx'
-import { TopLine } from './PageSwitch.tsx'
+import { atCrest, tourText } from './Timeline.tsx'
+import { landOn, TopLine } from './PageSwitch.tsx'
+import { keep, keptNow } from '../state/shows.ts'
+import { page } from '../state/page.ts'
 
 const TIMES = Array.from({ length: 41 }, (_, i) => 21 * 60 + i * 5)
 /** 同一场馆改数字，这么久还没算完，才把旧数换成「正在算」；再短就是闪一下 */
@@ -94,7 +99,10 @@ export function Headline() {
     /** 地铁散场加密这个前提，算到当前设定才写 */
     d = ok ? denseNow.value : null,
     /** 再晚 10 分钟、加密不跟着往后撑，多几个人 */
-    held = d && matters(d) ? gap(d.now, d.hold) : null
+    held = d && matters(d) ? gap(d.now, d.hold) : null,
+    c = ok ? curveNow.value : null,
+    /** 返场哪一首最贵。已经配了对策、正在加唱的不说 */
+    sung = c && !hasLevers(s) && !encore.value ? dearest(s.end, (t) => valueAt(c, t)) : null
   // 浏览器标签写这一场的结论：开着几场对着看，认得出哪个是哪个
   const said =
     ok && now && !calm
@@ -135,7 +143,7 @@ export function Headline() {
   }, [find])
   return (
     <header
-      class={`head${ok ? '' : ' is-busy'}${find ? ' is-finding' : ''}${moved ? ' is-moved' : ''}${songsOn.value ? ' is-songs' : ''}${calm ? ' is-bare' : ''}${small.value && !overview.value ? ' is-now' : ''}${hasLevers(scenario.value) ? '' : ' has-leads'}`}
+      class={`head${ok ? '' : ' is-busy'}${find ? ' is-finding' : ''}${moved ? ' is-moved' : ''}${songsOn.value ? ' is-songs' : ''}${calm ? ' is-bare' : ''}${small.value && !overview.value ? ` is-now${playing.value || hasLevers(scenario.value) ? '' : ' is-rest'}` : ''}${hasLevers(scenario.value) ? '' : ' has-leads'}`}
       ref={head}
     >
       <TopLine />
@@ -195,6 +203,17 @@ export function Headline() {
         <button type="button" class="head-other" onClick={() => setFind('venue')}>
           换个地方办
         </button>
+        <button
+          type="button"
+          class="head-other head-save"
+          onClick={() => {
+            keep()
+            page.value = 'mine'
+            landOn('mine')
+          }}
+        >
+          {keptNow.value ? '已存' : '存这一场'}
+        </button>
       </p>
       {find && (
         <div
@@ -246,13 +265,24 @@ export function Headline() {
       </h1>
       {small.value && !overview.value && !songsOn.value && <NowBig />}
       <p class="head-ten">
-        {!ok || ten === undefined
-          ? ' '
-          : ten == null
-            ? '再晚 10 分钟会怎样，正在算……'
-            : small.value
-              ? tenShort(ten, s.buses > 0, nextTwenty.value, held)
-              : cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)}
+        {sung ? (
+          <button type="button" class="ten-song" onClick={sing}>
+            {(small.value ? dearShort(sung) : dearSay(sung))
+              .replace('，唱', '，\n唱')
+              .split('\n')
+              .map((x) => (
+                <span class="bit">{x}</span>
+              ))}
+          </button>
+        ) : !ok || ten === undefined ? (
+          ' '
+        ) : ten == null ? (
+          '再晚 10 分钟会怎样，正在算……'
+        ) : small.value ? (
+          tenShort(ten, s.buses > 0, nextTwenty.value, held)
+        ) : (
+          cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)
+        )}
       </p>
       <p class="head-song">{!songsOn.value && <SongsRow find={() => setFind('home')} />}</p>
       <p class="head-band">
@@ -311,7 +341,7 @@ function NowBig() {
   return (
     <p class="head-now">
       <time>{hm(clock.value)}</time>
-      <span>{touring.value && v ? tourText(v) : caption.value}</span>
+      <span>{v && (touring.value || atCrest(v)) ? tourText(v) : caption.value}</span>
     </p>
   )
 }
@@ -356,7 +386,7 @@ function Answer({ t }: { t: Told }) {
   if (lev)
     return (
       <>
-        赶不上地铁的人，从 <s>{about(before)}</s> 降到 {about(now)}
+        赶不上地铁的人，从 <s>{about(before)}</s> 降到 <b class="big">{about(now)}</b>
       </>
     )
   if (now < 50) return <>几乎都赶得上，约 {about(now)} 人除外</>
@@ -365,12 +395,18 @@ function Answer({ t }: { t: Told }) {
   if (now > demand * 0.5 && s.notice?.length)
     return (
       <>
-        <span class="bit">{until(s.notice)}，</span>
-        <span class="bit">约 {about(demand - now)} 人能坐地铁到家，</span>
-        <span class="bit">约 {about(now)} 人要另想办法</span>
+        <span class="bit">延时以后，</span>
+        <span class="bit">仍有约 {about(now)} 人没地铁到家</span>
+        <small class="head-until">
+          {until(s.notice)}，约 {about(demand - now)} 人能坐地铁到家
+        </small>
       </>
     )
-  return <>约 {about(now)} 人赶不上回家的地铁</>
+  return (
+    <>
+      约 <b class="big">{about(now)}</b> 人赶不上回家的地铁
+    </>
+  )
 }
 
 /** 选项：值、下拉里的写法、选中后句子里的写法（不写就一样） */

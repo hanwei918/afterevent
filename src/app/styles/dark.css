@@ -1,0 +1,24 @@
+/* 屏幕上右边的面板和左边的夜城是同一块台面；协调会单要打印，还是白纸。打印时全部照白纸那一套颜色 */
+@media screen {
+  .paper, .mini, .app-under, .city-sheet {
+    --paper: #141b1f; --spine: #0d1215; --under: var(--paper);
+    --ink: #f3f5f2; --ink-2: #9eabae; --ink-3: #c4cdcc; --hint: #8b989b; --link: #f3f5f2;
+    --rule: #29343a; --rule-2: #46545a;
+    --lost: #ff6a66; --lost-soft: #8c3a3b; --bus: #4fc38a; --bus-soft: #245a42; --saved: #e0b875; --keep: #7d8b8f;
+    --flap: #263137; --flap-over: #324047; --flap-on: #f3f5f2;
+    --on: #11181b; --on-2: #46545a; --ink-over: #fff; --field: #0d1215; --off: #2b373d; --off-2: #9eabae;
+    --over: #1b2429; --quote: #1c262b; --track: #2b373d; --mark: #54636a;
+    --band: #4a2527; --band-mid: #c4605d; --steep: #8a7444;
+    color: var(--ink);
+  }
+  .leaf, .city-sheet { background: var(--paper); }
+  @media (max-width: 860px), (max-height: 500px) { .app .ask-bar input { background: #1b2429; } }
+  .paper :is(input, select, textarea) { color-scheme: dark; }
+  /* 桌面上的 A4 是白纸，纸上用回白纸那套 */
+  .desk {
+    --paper: #f2f4f1; --ink: #1b2225; --ink-2: #566160; --ink-3: #3b4646; --rule: #d3d9d2; --rule-2: #b3bcb4;
+    --lost: #c4262b; --lost-soft: #e9a9a4; --bus: #13734a; --bus-soft: #a9cdb9; --link: #1b2225; --keep: #8d9893;
+    --quote: #e6ebe5; --track: #cbd2ca; --mark: #aeb8b1; --field: #fff;
+    color: var(--ink);
+  }
+}

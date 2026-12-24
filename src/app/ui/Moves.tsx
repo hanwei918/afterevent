@@ -34,6 +34,7 @@ import {
   tab,
 } from '../state/store.ts'
 import { easyBusy, easyOfNow } from './Easy.tsx'
+import { Dots, dotOf } from './Dots.tsx'
 import { Row } from './Row.tsx'
 
 const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `派 ${BUSES} 辆接驳车` }
@@ -144,8 +145,9 @@ export function Moves() {
             <li class={!hasLevers(s) ? 'is-on' : ''}>
               <b>不做安排</b>
               <span class="plans-n">
-                剩约 <b>{about(m.base)}</b> 人
+                约 <b>{about(m.base)}</b> 人赶不上
               </span>
+              <Dots left={m.base} base={m.base} />
               <small>{end} 散，不花钱</small>
               {hasLevers(s) ? (
                 <button class="quiet" onClick={() => (take('off'), set({ rushMore: undefined }))}>
@@ -158,8 +160,9 @@ export function Moves() {
             <li class={done && !all && !longer ? 'is-on' : ''}>
               <b>{mineText(m)}</b>
               <span class="plans-n">
-                剩约 <b>{about(m.own)}</b> 人
+                约 <b>{about(m.own)}</b> 人赶不上
               </span>
+              <Dots left={m.own} base={m.base} />
               <small>
                 主办方自己能定{mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
               </small>
@@ -183,8 +186,9 @@ export function Moves() {
               <li class={done && longer ? 'is-on' : ''}>
                 <b>再{easeName(rush)}</b>
                 <span class="plans-n">
-                  剩约 <b>{about(rush.own)}</b> 人
+                  约 <b>{about(rush.own)}</b> 人赶不上
                 </span>
+                <Dots left={rush.own} base={m.base} />
                 <small>要地铁公司点头，站外还有人排队时才有用</small>
                 {done && longer ? (
                   <i>已采用</i>
@@ -196,6 +200,10 @@ export function Moves() {
               </li>
             )}
           </ol>
+          <p class="dots-key">
+            一格约 {dotOf(m.base)} 人。
+            <i class="is-red" /> 还是赶不上 <i /> 这样安排能到家
+          </p>
           {m.rows.some((r) => r.id !== 'line' && !mine.includes(r.id as 'early' | 'bus')) && (
             <p class="note">
               做了这一样，再{mine.includes('early') ? NAMES.bus : NAMES.early}也少不到 {LEAST} 人，不用做。

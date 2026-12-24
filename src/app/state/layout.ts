@@ -19,3 +19,5 @@ export const near = signal(false)
 export const touring = signal(false)
 /** 镜头这会儿该在场馆边上，自己点的、自动落的都算 */
 export const down = computed(() => near.value || touring.value)
+/** 网址里什么也没写，才算首页：打开就是立体近景 */
+export const isHome = (hash: string): boolean => hash.length <= 1

@@ -1,22 +1,26 @@
-import { page } from '../state/page.ts'
+import { page, type Page } from '../state/page.ts'
+import { shows } from '../state/shows.ts'
 import { play } from '../state/store.ts'
 
 const PAGES = [
   ['show', '这一场'],
+  ['mine', '我的场次'],
   ['city', '全城'],
 ] as const
 
 /** 原来那一页盖住了，焦点跟到新的一页同一个按钮上 */
-export const landOn = (p: 'show' | 'city') =>
+export const landOn = (p: Page) =>
   requestAnimationFrame(() =>
     document
-      .querySelector<HTMLElement>(`${p === 'city' ? '.city' : '.head'} .page-switch [aria-pressed=true]`)
+      .querySelector<HTMLElement>(
+        `${{ show: '.head', mine: '.mine', city: '.city' }[p]} .page-switch [aria-pressed=true]`,
+      )
       ?.focus({ preventScroll: true }),
   )
 
 /** 看这一场，还是看全城办在哪能散得更晚 */
 export function PageSwitch() {
-  const to = (p: 'show' | 'city') => {
+  const to = (p: Page) => {
     play(false)
     page.value = p
     landOn(p)
@@ -26,6 +30,7 @@ export function PageSwitch() {
       {PAGES.map(([k, n]) => (
         <button key={k} type="button" aria-pressed={page.value === k} onClick={() => to(k)}>
           {n}
+          {k === 'mine' && shows.value.length > 0 && <small> {shows.value.length}</small>}
         </button>
       ))}
     </div>

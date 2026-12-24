@@ -29,6 +29,7 @@ import './styles/finale.css'
 import './styles/poi.css'
 import './styles/talk.css'
 import './styles/after.css'
+import './styles/dark.css'
 import './state/tour.ts'
 import { startOpening } from './state/opening.ts'
 

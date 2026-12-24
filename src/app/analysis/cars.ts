@@ -28,6 +28,8 @@ export const CARS_FIRST: Cars = {
   real: 1345,
   need: { buses: 15, left: 1035 },
 }
+/** 打开网页的那一场换 n 组假设，不照千舆会少派车的有几组。算一遍要三四分钟，2026-12-24 算的 */
+export const CARS_SWAY = { n: 48, less: 9 }
 /** 少派几辆；派到 60 辆也不够时，至少少派这么多 */
 export const short = (c: Cars): number => (c.need?.buses ?? MOST) - c.buses
 /** 附近照千舆定过的站口，换回一般车站的速度 */
