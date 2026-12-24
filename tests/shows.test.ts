@@ -131,6 +131,80 @@ describe('贴一整月的排期', () => {
     expect(rows[0].notes).toEqual([])
     expect(bad[0].why).toMatch(/没有「2027-02-30」这一天/)
   })
+  const brief = (x: string) => read(x).rows.map(({ s }) => [s.venue, s.date, s.attendance, s.end, s.name])
+  it('日期和时刻写在一格的拆开认，两格都带日期的取开演那天', () => {
+    expect(
+      brief(
+        '场馆\t开演时间\t散场时间\t人数\n工体\t2027-05-15 19:30\t2027-05-15 22:15:00\t55000\n五棵松\t2026-12-31 22:00\t2027-01-01 00:30\t10000',
+      ),
+    ).toEqual([
+      ['gongti', '2027-05-15', 55000, 1335, undefined],
+      ['wukesong', '2026-12-31', 10000, 1470, undefined],
+    ])
+    expect(brief('场馆\t散场\n五棵松\t2027-01-01 00:30')[0].slice(1, 4)).toEqual([
+      '2026-12-31',
+      expect.any(Number),
+      1470,
+    ])
+    expect(brief('2027/5/15 周六 19:30-22:30\t鸟巢\t6万')).toEqual([['birdnest', '2027-05-15', 60000, 1350, undefined]])
+    expect(brief('5月15日 19:30开演 22:15散场\t鸟巢\t6万')[0][3]).toBe(1335)
+  })
+  it('连演几天的一天一场，平日周末各按各的；拆不了的退回来', () => {
+    const days = (x: string) => read(`${x}\t鸟巢\t22:00\t6万`).rows.map(({ s }) => s.date)
+    expect(days('5月15日-16日')).toEqual(['2027-05-15', '2027-05-16'])
+    expect(days('5.15、5.16')).toEqual(['2027-05-15', '2027-05-16'])
+    expect(days('5月15日、17日')).toEqual(['2027-05-15', '2027-05-17'])
+    expect(days('12月29日至31日')).toEqual(['2026-12-29', '2026-12-30', '2026-12-31'])
+    expect(days('12月31日-1月2日')).toEqual(['2026-12-31', '2027-01-01', '2027-01-02'])
+    expect(days('2027-05-15 至 2027-05-17')).toHaveLength(3)
+    expect(read('5月16日-15日\t鸟巢\t22:00').bad[0].why).toMatch(/哪几天/)
+    expect(brief('场馆\t开始日期\t结束日期\t人数\n鸟巢\t2027-05-15\t2027-05-17\t60000')).toHaveLength(3)
+  })
+  it('表头上面的标题跳过，序号、票价不混进来，带引号的人数认得', () => {
+    const { rows, bad } = read(
+      '2027 年 5 月鸟巢排期表\t\t\t\t\t\t\n序号\t日期\t场馆\t名称\t票价\t散场\t人数\n1\t2027-05-15\t鸟巢\t乙演唱会 2027\t380-1280\t22:15\t"60,000"\n合计\t\t\t\t\t\t60000',
+    )
+    expect(bad).toEqual([])
+    expect(rows.map(({ s }) => [s.date, s.name, s.attendance, s.end])).toEqual([
+      ['2027-05-15', '乙演唱会 2027', 60000, 1335],
+    ])
+    expect(brief('日期\t场馆\t人数（万）\t散场\n5.15\t鸟巢\t5.5\t22:15')[0][2]).toBe(55000)
+  })
+  it('合并的单元格照上一行，并写明；上一行没认出来的不往下带', () => {
+    const { rows } = read('场馆\t日期\t散场\t人数\n鸟巢\t5月15日\t22:15\t60000\n\t5月16日\t22:15\t60000')
+    expect(rows.map(({ s }) => [s.venue, s.date])).toEqual([
+      ['birdnest', '2027-05-15'],
+      ['birdnest', '2027-05-16'],
+    ])
+    expect(rows[1].notes).toEqual(['场馆空着，照上一行'])
+    const day = read('日期\t场馆\t散场\n5月15日\t鸟巢\t22:15\n\t五棵松\t23:00').rows[1]
+    expect([day.s.venue, day.s.date, day.notes[0]]).toEqual(['wukesong', '2027-05-15', '日期空着，照上一行'])
+    expect(read('场馆\t日期\t散场\n鸟巢\t5月14日\t22:15\n某某广场\t5月15日\t22:15\n\t5月16日\t22:15').bad).toHaveLength(
+      2,
+    )
+  })
+  it('像日期、时刻、人数却没认出来的，退回来，不拿平常的数顶', () => {
+    const why = (x: string) => {
+      const { rows, bad } = read(x)
+      expect(rows).toEqual([])
+      return bad[0].why
+    }
+    expect(why('2027年5月 鸟巢 22:00 6万')).toMatch(/没看懂「2027年5月」/)
+    expect(why('5月15日 鸟巢 22:00 5-6万')).toMatch(/没看懂「5-6万」/)
+    expect(why('日期\t场馆\t散场\n五月中旬\t鸟巢\t22:00')).toMatch(/没看懂「五月中旬」/)
+    expect(['15-May', '15-May-27'].map((x) => dayOf(x, '2026-12-24'))).toEqual(['2027-05-15', '2027-05-15'])
+    expect(why('日期\t场馆\t散场\n5月15日\t鸟巢\t10:15 PM')).toMatch(/没看懂/)
+    expect(brief('2027 年 5 月 15 日 鸟巢 甲 2027 巡演 22:00 6万')[0]).toEqual([
+      'birdnest',
+      '2027-05-15',
+      60000,
+      1320,
+      '甲 2027 巡演',
+    ])
+    expect(brief('5月15日 至 16日 鸟巢 22:00 6万')).toHaveLength(2)
+    expect(brief('5月15日 鸟巢 22:00 6万 911音乐节')[0][4]).toBe('911音乐节')
+    expect(read('日期\t场馆\t散场\n5月15日\t鸟巢\t待定').rows[0].notes.join()).toMatch(/没写几点散/)
+  })
   it('日期没写年份取以后最近的一天，不存在的日子不认；零点以后算前一晚', () => {
     expect(['1月3日', '12/31', '2027-02-30', '13月1日'].map((x) => dayOf(x, '2026-12-24'))).toEqual([
       '2027-01-03',
