@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeContext } from '../src/node/context.ts'
 import { fromHash, NAME_MAX, nameOf, toHash } from '../src/app/state/link.ts'
+import { firstText, overOf, sorted, tableOf } from '../src/app/analysis/season.ts'
 import { dayOf, readRows, timeOf } from '../src/app/state/paste.ts'
 import type { Scenario } from '../src/app/state/scenario.ts'
+import type { Show } from '../src/app/state/shows.ts'
 
 const { packs } = makeContext({}).model
 async function open() {
@@ -213,5 +215,48 @@ describe('贴一整月的排期', () => {
       null,
     ])
     expect(['0:10', '22：30散场', '10点半', '晚9:30', '60000'].map(timeOf)).toEqual([1450, 1350, 1350, 1290, null])
+  })
+})
+
+describe('一季的场次摆在一起', () => {
+  const plan = (left: number, say = '不做安排', yuan = 0) => ({ hash: say, left, say, yuan }),
+    show = (id: string, date: string, people: number, left: number, best?: number) =>
+      ({
+        id,
+        of: id,
+        venue: '鸟巢',
+        venueId: 'birdnest',
+        date,
+        service: 'weekend',
+        people,
+        end: 1320,
+        base: plan(left),
+        plans: best == null ? [] : [plan(best, '早 10 分钟散，派 20 辆接驳车', 36000)],
+      }) as Show,
+    xs = [show('a', '2027-05-02', 55000, 3400, 740), show('b', '2027-05-16', 60000, 7350, 2600)]
+  it('先谈人最多的那一场，日期照样能排', () => {
+    expect(firstText(xs)).toBe(
+      '这 2 场里先谈 5 月 16 日鸟巢：约 7,350 人赶不上，早 10 分钟散，派 20 辆接驳车，还剩约 2,600 人',
+    )
+    expect(sorted(xs, 'people').map((x) => x.id)).toEqual(['b', 'a'])
+    expect(sorted(xs, 'date').map((x) => x.id)).toEqual(['a', 'b'])
+    expect(firstText([show('c', '2027-05-03', 9000, 3)])).toBe('这 1 场都不用大动，写清最晚几点走就行')
+  })
+  it('做完还超过坐地铁的 5%，标出来；表格一行一场', () => {
+    expect(xs.map(overOf)).toEqual([false, true])
+    const rows = tableOf(sorted(xs, 'people')).split('\n')
+    expect(rows).toHaveLength(4)
+    expect(rows[1].split('\t')).toEqual([
+      '2027-05-16',
+      '鸟巢',
+      '',
+      '60,000',
+      '22:00',
+      '7,350',
+      '早 10 分钟散，派 20 辆接驳车',
+      '2,600',
+      '3.6 万元',
+      '是',
+    ])
   })
 })

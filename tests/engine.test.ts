@@ -8,7 +8,11 @@ import { A, B, C, D, E, H, toyPack } from './toy.ts'
 
 const net = () => buildNetwork(toyPack())
 const P: CrowdParams = { attendance: 1000, metroShare: 1, end: H(21, 40), clearMin: 20, earlyShare: 0, baseLoad: 0 }
-const w = (...pairs: [number, number][]) => { const v = new Float64Array(5); for (const [i, x] of pairs) v[i] = x; return v }
+const w = (...pairs: [number, number][]) => {
+  const v = new Float64Array(5)
+  for (const [i, x] of pairs) v[i] = x
+  return v
+}
 
 describe('逐班扫描', () => {
   it('赶上换乘和赶不上换乘差一分钟', () => {
@@ -21,7 +25,10 @@ describe('逐班扫描', () => {
   })
   it('回溯路线首尾相接、时刻递增', () => {
     const r = routeTo(net(), [{ station: A, at: H(22, 1) }], D)!
-    expect(r.legs.map((l) => [l.from, l.to, clock(l.dep), clock(l.arr)])).toEqual([[A, B, '22:10', '22:15'], [B, D, '22:18', '22:28']])
+    expect(r.legs.map((l) => [l.from, l.to, clock(l.dep), clock(l.arr)])).toEqual([
+      [A, B, '22:10', '22:15'],
+      [B, D, '22:18', '22:28'],
+    ])
   })
   it('末班断点：最晚进站时刻', () => {
     const p = buildPlans(net(), [A], { t0: H(21, 30), foot: [] })
@@ -61,7 +68,11 @@ describe('散场仿真', () => {
     const p = buildPlans(n, [A], { t0: H(21), foot: [] })
     let last = -1
     for (let end = H(21); end <= H(22, 40); end += 5) {
-      const r = simulate(n, p, { access: [{ station: A, walk: 5, gatePerMin: 50 }], params: { ...P, attendance: 200, end }, weights: w([C, 1], [D, 1]) })
+      const r = simulate(n, p, {
+        access: [{ station: A, walk: 5, gatePerMin: 50 }],
+        params: { ...P, attendance: 200, end },
+        weights: w([C, 1], [D, 1]),
+      })
       expect(r.totals.stranded).toBeGreaterThanOrEqual(last - 1e-6)
       last = r.totals.stranded
     }
@@ -70,9 +81,17 @@ describe('散场仿真', () => {
   it('一出门就来不及，和排队耽误，分得开', () => {
     const n = net()
     const p = buildPlans(n, [A], { t0: H(21), foot: [] })
-    const late = simulate(n, p, { access: [{ station: A, walk: 5, gatePerMin: 1e6 }], params: { ...P, attendance: 50, end: H(22, 30) }, weights: w([C, 1]) })
+    const late = simulate(n, p, {
+      access: [{ station: A, walk: 5, gatePerMin: 1e6 }],
+      params: { ...P, attendance: 50, end: H(22, 30) },
+      weights: w([C, 1]),
+    })
     expect(late.totals.tooLate).toBeCloseTo(50, 6)
-    const slow = simulate(n, p, { access: [{ station: A, walk: 5, gatePerMin: 1 }], params: { ...P, attendance: 200, end: H(21) }, weights: w([C, 1]) })
+    const slow = simulate(n, p, {
+      access: [{ station: A, walk: 5, gatePerMin: 1 }],
+      params: { ...P, attendance: 200, end: H(21) },
+      weights: w([C, 1]),
+    })
     expect(slow.totals.queued).toBeGreaterThan(100)
   })
 })
@@ -80,7 +99,10 @@ describe('散场仿真', () => {
 describe('对策', () => {
   it('延时 20 分钟，末班断点跟着后移 20 分钟', () => {
     const pack = toyPack()
-    const n = buildNetwork(pack, extendTrips(unpackTrips(pack), () => 2, [{ line: 0, minutes: 20, headway: 10 }]))
+    const n = buildNetwork(
+      pack,
+      extendTrips(unpackTrips(pack), () => 2, [{ line: 0, minutes: 20, headway: 10 }]),
+    )
     const p = buildPlans(n, [A], { t0: H(21, 30), foot: [] })
     expect(clock(p.stations[0].cliff[C])).toBe('22:40')
     // 只延一号线，二号线末班没动
@@ -116,7 +138,8 @@ describe('对策', () => {
       expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(MIN_GAP)
       if (at[i] <= H(22, 25)) expect(at[i] - at[i - 1]).toBeLessThanOrEqual(MIN_GAP * 2)
     }
-    for (let st = 0; st < 5; st++) for (const dir of [0, 1]) expect(Math.max(0, ...calls(tr, st, dir))).toBe(Math.max(0, ...calls(base, st, dir)))
+    for (let st = 0; st < 5; st++)
+      for (const dir of [0, 1]) expect(Math.max(0, ...calls(tr, st, dir))).toBe(Math.max(0, ...calls(base, st, dir)))
   })
   it('环线一趟车转几圈，加开的只多出一圈', () => {
     const lap = (n: number, at: number): Trip => {
@@ -135,17 +158,29 @@ describe('对策', () => {
   it('接驳车不超员、不超车辆数，且人数对得上', () => {
     const n = net()
     const p = buildPlans(n, [A], { t0: H(21), foot: [] })
-    const input = { access: [{ station: A, walk: 5, gatePerMin: 1000 }], params: { ...P, end: H(22, 30), attendance: 500 }, weights: w([C, 1], [D, 1]) }
+    const input = {
+      access: [{ station: A, walk: 5, gatePerMin: 1000 }],
+      params: { ...P, end: H(22, 30), attendance: 500 },
+      weights: w([C, 1], [D, 1]),
+    }
     const base = simulate(n, p, input)
     expect(base.totals.stranded).toBeCloseTo(500, 4)
     const drive = [0, 10, 20, 15, 22]
-    const plan = planShuttles({ net: n, foot: [], crowd: base, drive, exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 3 } })
+    const plan = planShuttles({
+      net: n,
+      foot: [],
+      crowd: base,
+      drive,
+      exclude: [A],
+      params: { ...SHUTTLE_DEFAULT, buses: 3 },
+    })
     expect(plan.riders).toBeGreaterThan(0)
     for (const r of plan.runs) expect(r.riders).toBeLessThanOrEqual(45 + 1e-9)
     // 同一辆车不能分身
     for (const b of new Set(plan.runs.map((r) => r.bus))) {
       const rs = plan.runs.filter((r) => r.bus === b).sort((x, y) => x.dep - y.dep)
-      for (let i = 1; i < rs.length; i++) expect(rs[i].dep).toBeGreaterThanOrEqual(rs[i - 1].dep + 2 * drive[rs[i - 1].stop])
+      for (let i = 1; i < rs.length; i++)
+        expect(rs[i].dep).toBeGreaterThanOrEqual(rs[i - 1].dep + 2 * drive[rs[i - 1].stop])
     }
     let diverted = 0
     for (const m of plan.divert.values()) for (const x of m) diverted += x
@@ -154,23 +189,42 @@ describe('对策', () => {
     expect(after.totals.stranded).toBeCloseTo(500 - plan.riders, 4)
   })
   const busy = (attendance: number, end = H(22, 30)) => {
-    const n = net(), p = buildPlans(n, [A], { t0: H(21), foot: [] })
-    return { net: n, foot: [], crowd: simulate(n, p, { access: [{ station: A, walk: 5, gatePerMin: 1000 }], params: { ...P, end, attendance }, weights: w([C, 1], [D, 1]) }), drive: [0, 10, 20, 15, 22] }
+    const n = net(),
+      p = buildPlans(n, [A], { t0: H(21), foot: [] })
+    return {
+      net: n,
+      foot: [],
+      crowd: simulate(n, p, {
+        access: [{ station: A, walk: 5, gatePerMin: 1000 }],
+        params: { ...P, end, attendance },
+        weights: w([C, 1], [D, 1]),
+      }),
+      drive: [0, 10, 20, 15, 22],
+    }
   }
   it('去处锁定时只开往那几个站；封掉的站锁了也不去', () => {
-    const x = busy(500), par = { ...SHUTTLE_DEFAULT, buses: 3 }
+    const x = busy(500),
+      par = { ...SHUTTLE_DEFAULT, buses: 3 }
     expect(planShuttles({ ...x, exclude: [A], only: [D], params: par }).stops.map((s) => s.stop)).toEqual([D])
     expect(planShuttles({ ...x, exclude: [A, D], only: [D], params: par }).runs).toHaveLength(0)
   })
   it('首班不早于定好的时刻；后面还有人来时，不满半车不发', () => {
-    const x = busy(500), plan = planShuttles({ ...x, exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 6, notBefore: H(22, 45) } })
+    const x = busy(500),
+      plan = planShuttles({ ...x, exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 6, notBefore: H(22, 45) } })
     expect(Math.min(...plan.runs.map((r) => r.dep))).toBeGreaterThanOrEqual(H(22, 45))
     const last = Math.max(...plan.runs.map((r) => r.dep))
-    for (const r of plan.runs) if (r.dep < last - SHUTTLE_DEFAULT.maxHold) expect(r.riders).toBeGreaterThanOrEqual(SHUTTLE_DEFAULT.seats / 2)
+    for (const r of plan.runs)
+      if (r.dep < last - SHUTTLE_DEFAULT.maxHold) expect(r.riders).toBeGreaterThanOrEqual(SHUTTLE_DEFAULT.seats / 2)
   })
   it('人太少、太散时一班也不发；同样的设定每次排出同一套', () => {
     expect(planShuttles({ ...busy(4), exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 3 } }).runs).toHaveLength(0)
-    const once = () => planShuttles({ ...busy(500), exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 3 } }).runs.map((r) => [r.bus, r.stop, r.dep, r.riders])
+    const once = () =>
+      planShuttles({ ...busy(500), exclude: [A], params: { ...SHUTTLE_DEFAULT, buses: 3 } }).runs.map((r) => [
+        r.bus,
+        r.stop,
+        r.dep,
+        r.riders,
+      ])
     expect(once()).toEqual(once())
   })
 })
