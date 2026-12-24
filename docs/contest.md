@@ -1,15 +1,15 @@
 # 赛事对照
 
-2026 高德空间智能开发者大赛（探图者计划），V2 图师，形式 B。规则以[官方赛事页](https://lbsai.amap.com/contests/tantuzhe?view=rules)为准，截止时间是北京时间 2026 年 12 月 27 日 24:00。
+2026 高德空间智能开发者大赛（探图者计划），V2 图师，形式 B。规则以[官方赛事页](https://lbsai.amap.com/contests/tantuzhe?view=rules)为准。
 
 ## 形式 B 提交材料
 
 | 要求 | 对应 |
 |---|---|
-| 可运行的作品 | [网页](https://hanwei918.github.io/afterevent/)，手机和电脑都能打开，不用登录。源码就在这个仓库 |
+| 可运行的作品 | [网页](https://hanwei918.github.io/afterevent/)，手机和电脑都能打开，免登录。源码见本仓库 |
 | 作品方案文档，800 字以上 | [作品方案](proposal.md)，[排版 PDF](proposal.pdf) |
 | 5 分钟以内的录屏 | 随作品提交 |
-| 本人签字的符合性声明 | 随作品提交，不放进仓库 |
+| 本人签字的符合性声明 | 随作品提交 |
 
 ## 评审维度对照
 
