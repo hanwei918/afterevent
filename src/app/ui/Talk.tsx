@@ -30,7 +30,7 @@ export function Talk() {
         </div>
         <div>
           <dt>胡不归 MCP</dt>
-          <dd>17 个工具，人数、时刻、派几辆车都由推演引擎算</dd>
+          <dd>18 个工具，人数、时刻、派几辆车都由推演引擎算</dd>
         </div>
       </dl>
       <p>

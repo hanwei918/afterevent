@@ -291,6 +291,9 @@ export function Moves() {
           </p>
         )}
         {m && !m.wait && <p class="note">{rankSay(m, name)}</p>}
+        {sure && rows.filter((r) => m!.base - r.left > r.cut!.mid * 1.3).length * 2 > rows.length && (
+          <p class="note">大数按默认假设算，比多数情形乐观。定方案、报预算时，照正中间那个数估更稳。</p>
+        )}
         {bareOn && <p class="note">{denseSay(bareOn)}</p>}
       </section>
       {mine.includes('early') && sooner(s) > 0 && (

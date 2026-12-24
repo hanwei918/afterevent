@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { about, askCars, base, carsNow, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
 import { lineText } from '../text/text.ts'
 import { moreAll, moreAt, moreSay } from '../live/earlier.ts'
-import { CARS_FIRST, CARS_SWAY, short } from '../analysis/cars.ts'
+import { CARS_FIRST, CARS_SWAY, LESS_SWAY, short } from '../analysis/cars.ts'
 import { lastOf } from '../analysis/last.ts'
 import {
   alerts,
@@ -158,7 +158,7 @@ function Without() {
       </dl>
       <p>
         {gap > 0
-          ? `会少算约 ${about(gap)} 人，约 ${Math.ceil(gap / 50)} 辆大巴。站口放人的快慢是照高德千舆那晚的客流定的，不照它就只能当成一般车站。`
+          ? `会少算约 ${about(gap)} 人，约 ${Math.ceil(gap / 50)} 辆大巴。站口放人的快慢是照高德千舆那晚的客流定的，不照它就只能当成一般车站。${carsNow.value === CARS_FIRST ? `这是默认假设；换 ${LESS_SWAY.n} 组假设，${LESS_SWAY.less} 组会少算，最多少算约 ${about(LESS_SWAY.most)} 人，其余差不多。` : ''}`
           : `会多算约 ${about(-gap)} 人。站口放人的快慢是照高德千舆那晚的客流定的。`}
         {more != null && more >= 10 && `末班也不请高德核，还会再漏掉约 ${about(more)} 人。`}
       </p>

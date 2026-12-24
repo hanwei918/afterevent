@@ -22,6 +22,7 @@ import {
   sceneOf,
   stand,
   valueOf,
+  tidy,
   wayOf,
   type Curb,
   type Last,
@@ -1180,7 +1181,8 @@ export class Stage {
   private wayTo(station: number): Way {
     const name = this.net.pack.stations[station].n,
       hall = hallOf(this.venue.id),
-      real = (this.walks.get(name) ?? walkLine(this.venue.id, name)?.pts)?.map((p) => this.meters(p))
+      asked = this.walks.get(name)?.map((p) => this.meters(p)),
+      real = (asked && tidy(asked)) ?? walkLine(this.venue.id, name)?.pts.map((p) => this.meters(p))
     // 场馆画在站口外的，高德的走法从原来那个点量起：先走到那里
     return wayOf(leaving(hall, real ? (this.aside ? [[0, 0], ...real] : real) : corner(this.meters(this.pos[station]))))
   }

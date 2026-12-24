@@ -1,128 +1,922 @@
 /* 协调会单：左边桌面上是一张张 A4，右边单子里是目录和要填的几样。
    纸上的尺寸按毫米写死，和 sheet.ts 里估高度用的是同一套数，改了两边一起改 */
-.a4 { --w: 186mm; position: relative; display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 12mm; background: #fff; color: #14191b; font-size: calc(10.5pt * var(--k)); line-height: 1.38; font-variant-numeric: tabular-nums; text-wrap: pretty; }
-.a4 h2, .a4 h3, .a4 p { margin: 0; }
-.a4-top { display: flex; flex: none; justify-content: space-between; gap: 6mm; height: 7mm; font-size: 8.5pt; line-height: 1.3; color: #3b4646; white-space: nowrap; }
-.a4-top span:first-child { min-width: 0; line-height: 1.2; white-space: normal; }
-.a4-top span + span { flex: none; }
-.a4-wait { position: absolute; left: 12mm; top: 5mm; font-size: 9pt; font-weight: 500; }
+.a4 {
+  --w: 186mm;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  padding: 12mm;
+  background: #fff;
+  color: #14191b;
+  font-size: calc(10.5pt * var(--k));
+  line-height: 1.38;
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+.a4 h2,
+.a4 h3,
+.a4 p {
+  margin: 0;
+}
+.a4-top {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 6mm;
+  height: 7mm;
+  font-size: 8.5pt;
+  line-height: 1.3;
+  color: #3b4646;
+  white-space: nowrap;
+}
+.a4-top span:first-child {
+  min-width: 0;
+  line-height: 1.2;
+  white-space: normal;
+}
+.a4-top span + span {
+  flex: none;
+}
+.a4-wait {
+  position: absolute;
+  left: 12mm;
+  top: 5mm;
+  font-size: 9pt;
+  font-weight: 500;
+}
 
 /* 协调会单的纸头：左边一句话，右边一把尺子。尺子和下面「不批会怎样」那一栏上下对齐 */
-.a4-head { display: grid; grid-template-columns: 98mm 56mm; column-gap: 8mm; padding-top: 3mm; border-top: .7mm solid #14191b; }
-.doc .a4-head h2, .doc .a4-post h2 { font-weight: 500; }
-.doc .a4-head h2 { font-size: 13pt; line-height: 1.3; }
-.a4-end { font-size: 27pt; line-height: 1.25; font-weight: 500; letter-spacing: -.01em; }
-.a4-lead { margin-top: 1.2mm !important; font-size: calc(13pt * var(--k)); line-height: 1.417; font-weight: 500; text-wrap: pretty; }
-.a4-lead b { font-weight: 600; }
-.a4-small { margin-top: .8mm !important; font-size: calc(9.5pt * var(--k)); line-height: 1.417; color: #3b4646; }
-.a4-scale { position: relative; font-size: 8.5pt; line-height: 1.3; color: #3b4646; }
-.sc { padding-top: 1mm; } .sc + .sc { padding-top: 3mm; }
-.sc p { display: flex; justify-content: space-between; white-space: nowrap; } .sc b { font-size: 10.5pt; color: #14191b; }
-.sc-bar { position: relative; height: 4mm; margin-top: 1mm; } .sc-bar i { position: absolute; left: 0; top: 0; bottom: 0; border: .35mm solid #c4262b; }
-.sc.is-plan i, .sc.is-check i { background: #c4262b; }
+.a4-head {
+  display: grid;
+  grid-template-columns: 98mm 56mm;
+  column-gap: 8mm;
+  padding-top: 3mm;
+  border-top: 0.7mm solid #14191b;
+}
+.doc .a4-head h2,
+.doc .a4-post h2 {
+  font-weight: 500;
+}
+.doc .a4-head h2 {
+  font-size: 13pt;
+  line-height: 1.3;
+}
+.a4-end {
+  font-size: 27pt;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.a4-lead {
+  margin-top: 1.2mm !important;
+  font-size: calc(13pt * var(--k));
+  line-height: 1.417;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.a4-lead b {
+  font-weight: 600;
+}
+.a4-small {
+  margin-top: 0.8mm !important;
+  font-size: calc(9.5pt * var(--k));
+  line-height: 1.417;
+  color: #3b4646;
+}
+.a4-scale {
+  position: relative;
+  font-size: 8.5pt;
+  line-height: 1.3;
+  color: #3b4646;
+}
+.sc {
+  padding-top: 1mm;
+}
+.sc + .sc {
+  padding-top: 3mm;
+}
+.sc p {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.sc b {
+  font-size: 10.5pt;
+  color: #14191b;
+}
+.sc-bar {
+  position: relative;
+  height: 4mm;
+  margin-top: 1mm;
+}
+.sc-bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border: 0.35mm solid #c4262b;
+}
+.sc.is-plan i,
+.sc.is-check i {
+  background: #c4262b;
+}
 /* 高德那一行：条细一半；照单做那条虚线从它后面过，不穿字 */
-.sc.is-check .sc-bar { height: 2mm; } .sc + .sc.is-check { padding-top: 2mm; } .sc.is-check p { position: relative; z-index: 1; background: #fff; }
-.sc-bar u { position: absolute; top: 50%; height: 0; border-top: .4mm solid #14191b; } .sc-bar u::before, .sc-bar u::after { content: ""; position: absolute; top: -1.5mm; height: 2.6mm; border-left: .4mm solid #14191b; } .sc-bar u::before { left: 0; } .sc-bar u::after { right: 0; }
-.sc-axis { position: relative; height: 5mm; margin-top: 1.6mm; border-top: .2mm solid #7b8683; } .sc-axis span { position: absolute; top: .8mm; transform: translateX(-50%); white-space: nowrap; } .sc-axis span:first-child { transform: none; }
-.sc-axis span::before { content: ""; position: absolute; left: 50%; top: -.8mm; height: .8mm; border-left: .2mm solid #7b8683; } .sc-axis span:first-child::before { left: 0; } .sc-axis span { background: #fff; }
+.sc.is-check .sc-bar {
+  height: 2mm;
+}
+.sc + .sc.is-check {
+  padding-top: 2mm;
+}
+.sc.is-check p {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+.sc-bar u {
+  position: absolute;
+  top: 50%;
+  height: 0;
+  border-top: 0.4mm solid #14191b;
+}
+.sc-bar u::before,
+.sc-bar u::after {
+  content: '';
+  position: absolute;
+  top: -1.5mm;
+  height: 2.6mm;
+  border-left: 0.4mm solid #14191b;
+}
+.sc-bar u::before {
+  left: 0;
+}
+.sc-bar u::after {
+  right: 0;
+}
+.sc-axis {
+  position: relative;
+  height: 5mm;
+  margin-top: 1.6mm;
+  border-top: 0.2mm solid #7b8683;
+}
+.sc-axis span {
+  position: absolute;
+  top: 0.8mm;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.sc-axis span:first-child {
+  transform: none;
+}
+.sc-axis span::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.8mm;
+  height: 0.8mm;
+  border-left: 0.2mm solid #7b8683;
+}
+.sc-axis span:first-child::before {
+  left: 0;
+}
+.sc-axis span {
+  background: #fff;
+}
 /* 照单做剩多少人：尺子下面拉一条虚线到表头，表里只在红条上接着画 */
-.a4 hr { position: absolute; top: 0; bottom: 0; width: 0; margin: 0; border: 0; border-left: .2mm dashed #7b8683; } .a4-head { overflow: hidden; flex: none; } .sc-bar hr { top: 100%; bottom: auto; height: 99mm; }
+.a4 hr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  margin: 0;
+  border: 0;
+  border-left: 0.2mm dashed #7b8683;
+}
+.a4-head {
+  overflow: hidden;
+  flex: none;
+}
+.sc-bar hr {
+  top: 100%;
+  bottom: auto;
+  height: 99mm;
+}
 
 /* 岗位单的纸头：岗位名和散场时刻一样大，贴在墙上远远就看得见 */
-.a4-post { display: grid; grid-template-columns: 1fr auto; padding-top: 1.6mm; border-top: .7mm solid #14191b; }
-.doc .a4-post h2 { font-size: 26pt; line-height: 1.25; } .a4-post .a4-end { font-size: 26pt; }
-.a4-post .a4-lead, .a4-post .a4-small { grid-column: 1 / -1; }
+.a4-post {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-top: 1.6mm;
+  border-top: 0.7mm solid #14191b;
+}
+.doc .a4-post h2 {
+  font-size: 26pt;
+  line-height: 1.25;
+}
+.a4-post .a4-end {
+  font-size: 26pt;
+}
+.a4-post .a4-lead,
+.a4-post .a4-small {
+  grid-column: 1 / -1;
+}
 
 /* 一块：标题、表、说明 */
-.a4-b { flex: none; } .a4-pair { display: flex; justify-content: space-between; }
-.doc .a4-b h3 { margin-top: 3.6mm; padding-bottom: .9mm; border-bottom: .35mm solid #14191b; font-size: calc(11pt * var(--k)); line-height: 1.392; font-weight: 500; }
-.is-dense .a4-b h3 { margin-top: 2.2mm; }
-.a4-b table { table-layout: fixed; width: 100%; border-collapse: collapse; }
-.a4-b td, .a4-b th { padding: .8mm 2mm .8mm 0; border-bottom: .1mm solid #aeb8b1; text-align: left; vertical-align: top; font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
-.is-dense .a4-b td { padding-block: .33mm; }
-.a4-b tbody tr:last-child td { border-bottom-width: .2mm; border-color: #7b8683; }
-.a4-b thead th { padding-block: .5mm; font-size: calc(9pt * var(--k)); line-height: 1.386; color: #3b4646; }
-.a4-b td:first-child { font-weight: 500; }
-.a4-b .is-sign { border-left: .2mm solid #7b8683; border-right: .2mm solid #7b8683; }
-.a4-bar { position: relative; display: block; height: 2.2mm; margin: .4mm 0; } .a4-bar i { position: absolute; top: 0; bottom: 0; min-width: .4mm; background: #c4262b; } .a4-bar i.is-most { background: #e9b3b4; } .a4-bar small { display: none; } .a4-bar i.is-less { background: none; border: .3mm solid #14191b; } .a4-bar hr { top: -.3mm; bottom: -.3mm; border-left: .25mm solid #14191b; }
-.a4-note { margin-top: .9mm !important; font-size: calc(9.5pt * var(--k)); line-height: 1.417; color: #3b4646; }
-.a4-b.sms { margin: 0; font-size: inherit; }
-.a4-codes { display: grid; grid-template-columns: repeat(var(--row), 1fr); gap: 0; margin: 3mm 0 0; font-weight: 500; line-height: 6mm; } .a4-codes span { display: block; width: var(--qr); height: var(--qr); } .a4-codes a { width: auto; color: inherit; text-decoration: none; } .a4-codes svg { display: block; width: 100%; height: 100%; }
-.a4-foot { margin-top: auto !important; padding-top: 2.5mm; font-size: 8.5pt; line-height: 1.4; color: #3b4646; white-space: pre-line; }
+.a4-b {
+  flex: none;
+}
+.a4-pair {
+  display: flex;
+  justify-content: space-between;
+}
+.doc .a4-b h3 {
+  margin-top: 3.6mm;
+  padding-bottom: 0.9mm;
+  border-bottom: 0.35mm solid #14191b;
+  font-size: calc(11pt * var(--k));
+  line-height: 1.392;
+  font-weight: 500;
+}
+.is-dense .a4-b h3 {
+  margin-top: 2.2mm;
+}
+.a4-b table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.a4-b td,
+.a4-b th {
+  padding: 0.8mm 2mm 0.8mm 0;
+  border-bottom: 0.1mm solid #aeb8b1;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.is-dense .a4-b td {
+  padding-block: 0.33mm;
+}
+.a4-b tbody tr:last-child td {
+  border-bottom-width: 0.2mm;
+  border-color: #7b8683;
+}
+.a4-b thead th {
+  padding-block: 0.5mm;
+  font-size: calc(9pt * var(--k));
+  line-height: 1.386;
+  color: #3b4646;
+}
+.a4-b td:first-child {
+  font-weight: 500;
+}
+.a4-b .is-sign {
+  border-left: 0.2mm solid #7b8683;
+  border-right: 0.2mm solid #7b8683;
+}
+.a4-bar {
+  position: relative;
+  display: block;
+  height: 2.2mm;
+  margin: 0.4mm 0;
+}
+.a4-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 0.4mm;
+  background: #c4262b;
+}
+.a4-bar i.is-most {
+  background: #e9b3b4;
+}
+.a4-bar small {
+  display: none;
+}
+.a4-bar i.is-less {
+  background: none;
+  border: 0.3mm solid #14191b;
+}
+.a4-bar hr {
+  top: -0.3mm;
+  bottom: -0.3mm;
+  border-left: 0.25mm solid #14191b;
+}
+.a4-note {
+  margin-top: 0.9mm !important;
+  font-size: calc(9.5pt * var(--k));
+  line-height: 1.417;
+  color: #3b4646;
+}
+.a4-b.sms {
+  margin: 0;
+  font-size: inherit;
+}
+.a4-codes {
+  display: grid;
+  grid-template-columns: repeat(var(--row), 1fr);
+  gap: 0;
+  margin: 3mm 0 0;
+  font-weight: 500;
+  line-height: 6mm;
+}
+.a4-codes span {
+  display: block;
+  width: var(--qr);
+  height: var(--qr);
+}
+.a4-codes a {
+  width: auto;
+  color: inherit;
+  text-decoration: none;
+}
+.a4-codes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a4-foot {
+  margin-top: auto !important;
+  padding-top: 2.5mm;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  color: #3b4646;
+  white-space: pre-line;
+}
 
 /* 引导员小卡：一张 A4 沿虚线剪四张 */
-.a4.a4-cards { display: grid; grid-template: 1fr 1fr / 1fr 1fr; padding: 0; }
-.card { display: flex; flex-direction: column; min-width: 0; padding: 9mm 8mm 7mm; } .card:nth-child(odd) { border-right: .2mm dashed #7b8683; } .card:nth-child(-n + 2) { border-bottom: .2mm dashed #7b8683; }
-.card-top { display: flex; justify-content: space-between; gap: 5mm; padding-bottom: 2mm; border-bottom: .7mm solid #14191b; font-size: 8pt; line-height: 1.35; color: #3b4646; } .card-top span + span { flex: none; font-size: 10.5pt; font-weight: 500; color: #14191b; }
-.doc .card h3 { margin: 2.5mm 0 2mm; font-size: 20pt; line-height: 1.2; font-weight: 500; }
-.card dl { margin: 0; } .card dl div { display: grid; grid-template-columns: 17mm 1fr; align-items: baseline; padding: .9mm 0; border-bottom: .1mm solid #aeb8b1; } .card dt { font-size: 12pt; font-weight: 500; } .card dd { margin: 0; font-size: 10.5pt; }
-.card-say { margin-top: auto; padding-top: 2mm; } .card-say p { margin: 1.4mm 0 0; font-size: 11.5pt; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+.a4.a4-cards {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  padding: 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 9mm 8mm 7mm;
+}
+.card:nth-child(odd) {
+  border-right: 0.2mm dashed #7b8683;
+}
+.card:nth-child(-n + 2) {
+  border-bottom: 0.2mm dashed #7b8683;
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 5mm;
+  padding-bottom: 2mm;
+  border-bottom: 0.7mm solid #14191b;
+  font-size: 8pt;
+  line-height: 1.35;
+  color: #3b4646;
+}
+.card-top span + span {
+  flex: none;
+  font-size: 10.5pt;
+  font-weight: 500;
+  color: #14191b;
+}
+.doc .card h3 {
+  margin: 2.5mm 0 2mm;
+  font-size: 20pt;
+  line-height: 1.2;
+  font-weight: 500;
+}
+.card dl {
+  margin: 0;
+}
+.card dl div {
+  display: grid;
+  grid-template-columns: 17mm 1fr;
+  align-items: baseline;
+  padding: 0.9mm 0;
+  border-bottom: 0.1mm solid #aeb8b1;
+}
+.card dt {
+  font-size: 12pt;
+  font-weight: 500;
+}
+.card dd {
+  margin: 0;
+  font-size: 10.5pt;
+}
+.card-say {
+  margin-top: auto;
+  padding-top: 2mm;
+}
+.card-say p {
+  margin: 1.4mm 0 0;
+  font-size: 11.5pt;
+  line-height: 1.4;
+  font-weight: 500;
+  text-wrap: pretty;
+}
 
 /* 右边的单子：目录、打印、要填的几样 */
-.doc h2 { margin-bottom: 6px; } .doc-say .is-flow { display: none; } .doc-say { font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
-.doc-list { margin: 16px 0 18px; }
-.doc-list button { display: grid; grid-template-columns: 58px 6em 1fr; align-items: baseline; width: calc(100% + 20px); margin-left: -10px; padding: 7px 10px; border: 0; background: none; text-align: left; box-shadow: inset 0 -1px var(--rule); }
-.doc-list i { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .doc-list span { font-size: 13px; color: var(--ink-2); }
-.doc-list button:hover { background: var(--spine); }
-.doc-list [aria-pressed=true], .doc-list [aria-pressed=true]:hover { background: var(--flap-on); color: var(--on); box-shadow: none; } .doc-list [aria-pressed=true] :is(i, span) { color: var(--on-2); }
-.doc-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 0; } .doc-act .primary { margin: 0; padding: 0 8px; } .doc-act .note { grid-column: 1 / -1; margin-top: 4px; }
-.doc-set { margin-top: 30px; } .doc .doc-set h3 { margin: 0 0 8px; font-size: 16px; } .doc-set .facts { border: 0; }
+.doc h2 {
+  margin-bottom: 6px;
+}
+.doc-say .is-flow {
+  display: none;
+}
+.doc-say {
+  font-size: 14px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.doc-list {
+  margin: 16px 0 18px;
+}
+.doc-list button {
+  display: grid;
+  grid-template-columns: 58px 6em 1fr;
+  align-items: baseline;
+  width: calc(100% + 20px);
+  margin-left: -10px;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+  box-shadow: inset 0 -1px var(--rule);
+}
+.doc-list i {
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.doc-list span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.doc-list button:hover {
+  background: var(--spine);
+}
+.doc-list [aria-pressed='true'],
+.doc-list [aria-pressed='true']:hover {
+  background: var(--flap-on);
+  color: var(--on);
+  box-shadow: none;
+}
+.doc-list [aria-pressed='true'] :is(i, span) {
+  color: var(--on-2);
+}
+.doc-act {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 0;
+}
+.doc-act .primary {
+  margin: 0;
+  padding: 0 8px;
+}
+.doc-act .note {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.doc-set {
+  margin-top: 30px;
+}
+.doc .doc-set h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.doc-set .facts {
+  border: 0;
+}
 /* 没有安排时最上面那个主按钮；底下填单价的两格 */
-.doc-lead { margin: 14px 0 0; } .doc-lead .primary { width: 100%; margin: 0; padding: 0 12px; } .doc-lead + .doc-list { margin-top: 14px; }
-.fees { margin-top: 16px; } .fees-in { display: flex; flex-wrap: wrap; gap: 10px 22px; } .fees label { display: inline-flex; align-items: center; gap: 8px; } .fees input { width: 92px; height: 38px; padding: 0 10px; border: 1px solid var(--rule-2); background: var(--field); font-variant-numeric: tabular-nums; appearance: textfield; } .fees input::-webkit-inner-spin-button { appearance: none; margin: 0; } .fees input::placeholder { color: var(--hint); opacity: 1; }
+.doc-lead {
+  margin: 14px 0 0;
+}
+.doc-lead .primary {
+  width: 100%;
+  margin: 0;
+  padding: 0 12px;
+}
+.doc-lead + .doc-list {
+  margin-top: 14px;
+}
+.fees {
+  margin-top: 16px;
+}
+.fees-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+.fees label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fees input {
+  width: 92px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--rule-2);
+  background: var(--field);
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.fees input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.fees input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
 /* 导航码已经印在接驳车队那一页上，这里不重复 */
-.doc-set :is(.codes, .driver-say) { display: none; }
-.desk-set.is-off { display: none; }
+.doc-set :is(.codes, .driver-say) {
+  display: none;
+}
+.desk-set.is-off {
+  display: none;
+}
 
 @media screen {
-  .desk { margin: 22px 0; }
-  .desk:focus-visible { outline-offset: -4px; }
+  .desk {
+    margin: 22px 0;
+  }
+  .desk:focus-visible {
+    outline-offset: -4px;
+  }
 }
 /* 够宽：纸摊在左边，盖住地图，按原尺寸看 */
 @media screen and (min-width: 1224px) and (min-height: 501px) {
-  .desk { position: absolute; right: 100%; top: 0; bottom: 0; width: calc(100vw - var(--sheet-w) - var(--spine-w)); margin: 0; overflow: auto; overscroll-behavior: contain; background: var(--deck); scrollbar-width: thin; scrollbar-color: #48555a transparent; clip-path: inset(0 0 0 100%); transition: clip-path .42s cubic-bezier(.2, .8, .2, 1); }
-  .is-open .desk { clip-path: inset(0); }
-  @starting-style { .is-open .desk { clip-path: inset(0 0 0 100%); } }
-  .desk:focus-visible { outline-color: var(--night-ink); }
-  .desk-set { display: grid; justify-content: center; gap: 24px; padding: 28px; zoom: var(--z); }
+  .desk {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    bottom: 0;
+    width: calc(100vw - var(--sheet-w) - var(--spine-w));
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--deck);
+    scrollbar-width: thin;
+    scrollbar-color: #48555a transparent;
+    clip-path: inset(0 0 0 100%);
+    transition: clip-path 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .is-open .desk {
+    clip-path: inset(0);
+  }
+  @starting-style {
+    .is-open .desk {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+  .desk:focus-visible {
+    outline-color: var(--night-ink);
+  }
+  .desk-set {
+    display: grid;
+    justify-content: center;
+    gap: 24px;
+    padding: 28px;
+    zoom: var(--z);
+  }
 }
 /* 窄屏：同一张单子，字放大，一条一条往下排 */
 @media screen and (max-width: 1223px), screen and (max-height: 500px) {
-  .doc-say .is-flow { display: inline; } .doc-say .is-desk { display: none; }
-  .a4 { display: block; width: auto; height: auto; padding: 0; background: none; color: var(--ink); font-size: 15px; line-height: 1.6; } .a4 span { background: none !important; }
-  .a4 + .a4 { margin-top: 28px; }
-  .a4-top { display: block; height: auto; white-space: normal; font-size: 13px; line-height: 1.55; } .a4-top span + span { display: block; }
-  .a4-head { display: block; margin-top: 8px; padding-top: 12px; border-width: 2px; } .doc .a4-head h2 { font-size: 16px; } .a4-end { font-size: 34px; } .a4-lead { font-size: 17px; line-height: 1.5; } .a4-small, .a4-note { font-size: 13px; line-height: 1.6; }
-  .a4-scale { margin-top: 16px; padding-bottom: 0; font-size: 13px; } .sc b { font-size: 14px; } .sc-bar { height: 14px; margin-top: 4px; } .sc + .sc { padding-top: 10px; } .sc-axis { height: 20px; margin-top: 6px; } .sc-axis span { top: 3px; } .sc-axis span:last-child { transform: translateX(-100%); } .a4 hr { display: none; }
-  .a4-post { margin-top: 8px; padding-top: 8px; border-width: 2px; } .doc .a4-post h2, .a4-post .a4-end { font-size: 26px; }
-  .a4-pair { display: block; } .a4-b { width: auto !important; } .doc .a4-b h3 { margin-top: 28px; padding-bottom: 6px; border-width: 1px; font-size: 17px; }
-  .a4-b:not(.is-grid) :is(table, tbody) { display: block; } .a4-b:not(.is-grid) :is(colgroup, thead) { display: none; }
-  .a4-b:not(.is-grid) tr { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); gap: 0 10px; padding: 9px 0 10px; border-bottom: 1px solid var(--rule); } .a4-b:not(.is-grid) td { grid-column: 2; padding: 0; border: 0; } .a4-b:not(.is-grid) td:first-child { grid-area: 1 / 1 / span 9; } .a4-b:not(.is-grid) td:only-child { grid-area: 1 / 1 / 2 / 3; } .a4-b:not(.is-grid) td:empty { display: none; }
-  .a4-b.is-grid table { table-layout: auto; font-size: 13px; } .a4-b.is-grid td, .a4-b.is-grid th { padding: 7px 7px 7px 0; border-width: 1px; background: none; overflow-wrap: normal; } .a4-b.is-grid :is(td, th):last-child { padding-right: 0; } .a4-b.is-grid td.is-short { white-space: nowrap; } .a4-b.is-grid thead th { font-size: 13px; vertical-align: bottom; }
-  .sc.is-check p { background: none; }
+  .doc-say .is-flow {
+    display: inline;
+  }
+  .doc-say .is-desk {
+    display: none;
+  }
+  /* 屏幕是深的，单子还是一张白纸 */
+  .desk-set {
+    padding: 20px 18px 28px;
+    background: var(--paper);
+  }
+  .a4 {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .a4 span {
+    background: none !important;
+  }
+  .a4 + .a4 {
+    margin-top: 28px;
+  }
+  .a4-top {
+    display: block;
+    height: auto;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .a4-top span + span {
+    display: block;
+  }
+  .a4-head {
+    display: block;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-width: 2px;
+  }
+  .doc .a4-head h2 {
+    font-size: 16px;
+  }
+  .a4-end {
+    font-size: 34px;
+  }
+  .a4-lead {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .a4-small,
+  .a4-note {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .a4-scale {
+    margin-top: 16px;
+    padding-bottom: 0;
+    font-size: 13px;
+  }
+  .sc b {
+    font-size: 14px;
+  }
+  .sc-bar {
+    height: 14px;
+    margin-top: 4px;
+  }
+  .sc + .sc {
+    padding-top: 10px;
+  }
+  .sc-axis {
+    height: 20px;
+    margin-top: 6px;
+  }
+  .sc-axis span {
+    top: 3px;
+  }
+  .sc-axis span:last-child {
+    transform: translateX(-100%);
+  }
+  .a4 hr {
+    display: none;
+  }
+  .a4-post {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-width: 2px;
+  }
+  .doc .a4-post h2,
+  .a4-post .a4-end {
+    font-size: 26px;
+  }
+  .a4-pair {
+    display: block;
+  }
+  .a4-b {
+    width: auto !important;
+  }
+  .doc .a4-b h3 {
+    margin-top: 28px;
+    padding-bottom: 6px;
+    border-width: 1px;
+    font-size: 17px;
+  }
+  .a4-b:not(.is-grid) :is(table, tbody) {
+    display: block;
+  }
+  .a4-b:not(.is-grid) :is(colgroup, thead) {
+    display: none;
+  }
+  .a4-b:not(.is-grid) tr {
+    display: grid;
+    grid-template-columns: 5.4em minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 9px 0 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .a4-b:not(.is-grid) td {
+    grid-column: 2;
+    padding: 0;
+    border: 0;
+  }
+  .a4-b:not(.is-grid) td:first-child {
+    grid-area: 1 / 1 / span 9;
+  }
+  .a4-b:not(.is-grid) td:only-child {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .a4-b:not(.is-grid) td:empty {
+    display: none;
+  }
+  .a4-b.is-grid table {
+    table-layout: auto;
+    font-size: 13px;
+  }
+  .a4-b.is-grid td,
+  .a4-b.is-grid th {
+    padding: 7px 7px 7px 0;
+    border-width: 1px;
+    background: none;
+    overflow-wrap: normal;
+  }
+  .a4-b.is-grid :is(td, th):last-child {
+    padding-right: 0;
+  }
+  .a4-b.is-grid td.is-short {
+    white-space: nowrap;
+  }
+  .a4-b.is-grid thead th {
+    font-size: 13px;
+    vertical-align: bottom;
+  }
+  .sc.is-check p {
+    background: none;
+  }
   /* 每条红条下面画一条底线，照单做的位置立一根刻度，线下写剩多少人 */
-  .a4-bar { height: 10px; margin: 7px 0 26px; border-bottom: 1px solid var(--rule-2); } .a4 .a4-bar hr { display: block; top: -3px; bottom: -5px; border-left: 2px solid var(--ink); }
-  .a4-bar small { display: block; position: absolute; top: 14px; font-size: 13px; line-height: 1.4; color: var(--ink-2); white-space: nowrap; } .a4-bar i.is-most { background: #e2b3b2; } .a4-codes { grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 14px; line-height: 1.6; } .a4-codes span { width: 132px; height: 132px; padding: 6px; background: #fff; }
-  .a4-foot { margin-top: 20px !important; padding: 0; font-size: 13px; line-height: 1.6; }
+  .a4-bar {
+    height: 10px;
+    margin: 7px 0 26px;
+    border-bottom: 1px solid var(--rule-2);
+  }
+  .a4 .a4-bar hr {
+    display: block;
+    top: -3px;
+    bottom: -5px;
+    border-left: 2px solid var(--ink);
+  }
+  .a4-bar small {
+    display: block;
+    position: absolute;
+    top: 14px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .a4-bar i.is-most {
+    background: #e2b3b2;
+  }
+  .a4-codes {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+  .a4-codes span {
+    width: 132px;
+    height: 132px;
+    padding: 6px;
+    background: #fff;
+  }
+  .a4-foot {
+    margin-top: 20px !important;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
 }
 @media screen and (max-width: 860px), screen and (max-height: 500px) {
   /* 手机上先看单子：岗位横着划，打印和复制放到纸后面 */
-  .doc { display: flex; flex-direction: column; } .doc-how, .doc-act { order: 1; } .doc-set { order: 2; }
-  .doc-list { display: flex; gap: 2px; border: 0; margin-inline: calc(var(--l) * -1) calc(var(--r) * -1); padding-inline: var(--l) var(--r); overflow-x: auto; scrollbar-width: none; } .doc-list button { display: block; flex: none; width: auto; min-height: 48px; margin: 0; padding: 6px 14px; background: var(--flap); text-align: center; font-size: 14px; box-shadow: none; } .doc-list :is(i, span) { display: none; } .doc-list b { font-weight: 400; }
+  .doc {
+    display: flex;
+    flex-direction: column;
+  }
+  .doc-how,
+  .doc-act {
+    order: 1;
+  }
+  .doc-set {
+    order: 2;
+  }
+  .desk {
+    margin: 0 calc(var(--r) * -1) 22px calc(var(--l) * -1);
+  }
+  .desk-set {
+    padding: 18px var(--r) 26px var(--l);
+  }
+  .doc-list {
+    display: flex;
+    gap: 2px;
+    border: 0;
+    margin-inline: calc(var(--l) * -1) calc(var(--r) * -1);
+    padding-inline: var(--l) var(--r);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .doc-list button {
+    display: block;
+    flex: none;
+    width: auto;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 14px;
+    background: var(--flap);
+    text-align: center;
+    font-size: 14px;
+    box-shadow: none;
+  }
+  .doc-list :is(i, span) {
+    display: none;
+  }
+  .doc-list b {
+    font-weight: 400;
+  }
 }
 @media print {
   /* 纸边留白自己画：浏览器就不再印网址和它那套页码 */
-  @page { size: A4; margin: 0; }
-  .page .doc > :not(.desk) { display: none !important; }
-  .page > .doc { margin: 0; } .desk { all: unset; display: block; }
-  .a4 { height: 296.8mm; break-after: page; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .is-all .desk-set.is-off { display: block; }
-  .desk:not(.is-all) .desk-set:not(.is-off) .a4:last-child, .is-all .desk-set:last-child .a4:last-child { break-after: auto; }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  .page .doc > :not(.desk) {
+    display: none !important;
+  }
+  .page > .doc {
+    margin: 0;
+  }
+  .desk {
+    all: unset;
+    display: block;
+  }
+  .a4 {
+    height: 296.8mm;
+    break-after: page;
+    overflow: hidden;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .is-all .desk-set.is-off {
+    display: block;
+  }
+  .desk:not(.is-all) .desk-set:not(.is-off) .a4:last-child,
+  .is-all .desk-set:last-child .a4:last-child {
+    break-after: auto;
+  }
 }
-.fees p + .fees-in { margin-top: 10px; }
-.doc-how { margin-top: 12px; font-size: 14px; } .doc-how summary { display: flex; align-items: center; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; } .doc-how summary::-webkit-details-marker { display: none; } .doc-how ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.7; } .doc-lead + .doc-how { margin-top: 10px; }
-.doc-how + .doc-act { margin: 22px 0 26px; }
+.fees p + .fees-in {
+  margin-top: 10px;
+}
+.doc-how {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.doc-how summary {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.doc-how summary::-webkit-details-marker {
+  display: none;
+}
+.doc-how ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.doc-lead + .doc-how {
+  margin-top: 10px;
+}
+.doc-how + .doc-act {
+  margin: 22px 0 26px;
+}
 
 @media screen and (max-width: 1223px), screen and (max-height: 500px) {
-  .a4.a4-cards { display: block; } .card { padding: 14px 0; border: 0 !important; } .card-top { font-size: 13px; border-width: 2px; } .doc .card h3 { font-size: 22px; margin: 10px 0; } .card dl div { grid-template-columns: 64px 1fr; padding: 6px 0; } .card dt, .card dd, .card-say p, .card-top span + span { font-size: 15px; }
+  .a4.a4-cards {
+    display: block;
+  }
+  .card {
+    padding: 14px 0;
+    border: 0 !important;
+  }
+  .card-top {
+    font-size: 13px;
+    border-width: 2px;
+  }
+  .doc .card h3 {
+    font-size: 22px;
+    margin: 10px 0;
+  }
+  .card dl div {
+    grid-template-columns: 64px 1fr;
+    padding: 6px 0;
+  }
+  .card dt,
+  .card dd,
+  .card-say p,
+  .card-top span + span {
+    font-size: 15px;
+  }
 }

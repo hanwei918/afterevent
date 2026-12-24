@@ -159,12 +159,13 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     d = tuned ? denseNow.value : null,
     less = d?.loose != null ? d.now - d.loose : 0,
     fewer = tuned && carsNow.value,
-    /** 不照千舆会怎样：有派错车的，先说少派几辆；没有就说少算多少人 */
-    cost = fewer
-      ? `默认假设下，不照它会少派 ${shortOf(fewer)} 辆车`
-      : less >= 50
-        ? `不照它要少算约 ${about(less)} 人`
-        : ''
+    /** 不照千舆会怎样：先说少算多少人；人数差不多、可是会派错车的，说少派几辆 */
+    cost =
+      less >= 50
+        ? `不照它，这一场少算约 ${about(less)} 人`
+        : fewer
+          ? `默认假设下，不照它会少派 ${shortOf(fewer)} 辆车`
+          : ''
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
     venue = model.venue(s.venue),
@@ -182,7 +183,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">站口放多快，照高德千舆定{cost && `，${cost}`}</b>
+          <b class="is-origin">站口快慢照高德千舆定{cost && `，${cost}`}</b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}

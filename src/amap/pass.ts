@@ -12,7 +12,12 @@ type Pair = Required<Pick<AmapConfig, 'jsKey' | 'jsCode'>>
 export function packPass({ jsKey, jsCode }: Pair): string {
   if (!HEX.test(jsKey) || !HEX.test(jsCode)) throw new Error('Key 和安全密钥都应该是 32 位的 0 到 9、a 到 f')
   const bytes = (jsKey + jsCode).match(/../g)!.map((x) => parseInt(x, 16))
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + 'k'
+  return (
+    btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '') + 'k'
+  )
 }
 export function openPass(token: string): Pair | null {
   if (!TOKEN.test(token)) return null

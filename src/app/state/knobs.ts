@@ -113,7 +113,7 @@ export const KNOBS: readonly Knob[] = [
     show: (x, s, model) =>
       model
         .gates(s)
-        .filter((a) => a !== model.mainGate(s))
+        .filter((a) => a.station !== model.mainGate(s).station)
         .slice(0, 2)
         .map((a) => `${a.station} ${gateRate(a.gatePerMin * x)}`)
         .join('、'),

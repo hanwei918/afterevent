@@ -188,7 +188,9 @@ export function simulate(net: Network, plans: PlanTable, input: CrowdInput): Cro
   }
 
   // 同一分钟里谁先选：把目的站打散了排，免得总是编号小的站先挑
-  const order = Array.from({ length: nD }, (_, d) => d).sort((a, b) => ((a * 7919) % 1009) - ((b * 7919) % 1009) || a - b)
+  const order = Array.from({ length: nD }, (_, d) => d).sort(
+    (a, b) => ((a * 7919) % 1009) - ((b * 7919) % 1009) || a - b,
+  )
 
   for (let t = t0; t <= t1; t++) {
     const i = t - t0

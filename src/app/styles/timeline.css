@@ -1,172 +1,1113 @@
 /* 时间轴：读数兼图例、曲线、每一班车；展开以后是列车运行图。手机的断点和 layout.ts 里的是同一条 */
 .tl {
   /* 运行图的底：还有车的地方抬高一档，末班过后近乎黑 */
-  --tl-ground: #2c3a39; --tl-dark: #0c1012; --tl-more: #1f5a41;
-  position: relative; z-index: 2; container: tl / inline-size; background: var(--deck); padding: 14px 24px 8px;
+  --tl-ground: #2c3a39;
+  --tl-dark: #0c1012;
+  --tl-more: #1f5a41;
+  position: relative;
+  z-index: 2;
+  container: tl / inline-size;
+  background: var(--deck);
+  padding: 14px 24px 8px;
 }
-.is-open .tl { padding-right: calc(var(--sheet-w) + 24px); }
+.is-open .tl {
+  padding-right: calc(var(--sheet-w) + 24px);
+}
 /* 收起时面板先变矮再滑下去，底下露出来的一截补上同样的底色 */
-.tl.is-folding::after { content: ""; position: absolute; z-index: -1; inset: 100% 0 auto; height: 70vh; background: var(--deck); }
+.tl.is-folding::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 100% 0 auto;
+  height: 70vh;
+  background: var(--deck);
+}
 
-.tl-bar { display: flex; align-items: center; gap: 14px; height: 40px; margin: 0 0 22px 188px; }
-.tl-bar button { flex: none; height: 38px; border: 0; white-space: nowrap; }
-.tl-play, .tl-next { min-width: 7.4em; background: var(--night-ink); color: var(--ink); padding: 0 18px; font-weight: 500; }
-.tl-play:hover, .tl-next:hover { background: #fff; } .tl-bar button:disabled { opacity: .5; cursor: default; } .tl-bar .tl-play:disabled { cursor: progress; }
-.tl-song, .tl-grow, .tl-pick-more, .tl-play.is-again { background: var(--flap-n); color: var(--night-ink); font-size: 14px; padding: 0 14px; }
-.tl-song:not(:disabled):hover, .tl-grow:hover, .tl-pick-more:hover, .tl-play.is-again:hover { background: var(--flap-n-over); }
-.tl-mode { display: inline-flex; flex: none; gap: 2px; }
-.tl-mode button { background: none; padding: 0 12px; font-size: 14px; color: var(--night-2); } .tl-mode button:hover { color: var(--night-ink); }
-.tl-mode [aria-pressed=true] { color: var(--night-ink); background: var(--flap-n); }
+.tl-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 40px;
+  margin: 0 0 22px 188px;
+}
+.tl-bar button {
+  flex: none;
+  height: 38px;
+  border: 0;
+  white-space: nowrap;
+}
+.tl-play,
+.tl-next {
+  min-width: 7.4em;
+  background: var(--night-ink);
+  color: var(--ink);
+  padding: 0 18px;
+  font-weight: 500;
+}
+.tl-play:hover,
+.tl-next:hover {
+  background: #fff;
+}
+.tl-bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tl-bar .tl-play:disabled {
+  cursor: progress;
+}
+.tl-song,
+.tl-grow,
+.tl-pick-more,
+.tl-play.is-again {
+  background: var(--flap-n);
+  color: var(--night-ink);
+  font-size: 14px;
+  padding: 0 14px;
+}
+.tl-song:not(:disabled):hover,
+.tl-grow:hover,
+.tl-pick-more:hover,
+.tl-play.is-again:hover {
+  background: var(--flap-n-over);
+}
+.tl-mode {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+.tl-mode button {
+  background: none;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--night-2);
+}
+.tl-mode button:hover {
+  color: var(--night-ink);
+}
+.tl-mode [aria-pressed='true'] {
+  color: var(--night-ink);
+  background: var(--flap-n);
+}
 /* 一行放不下就在标点后头换行，不拆词 */
-.tl-tell { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
-.tl-say { min-width: 0; font-size: clamp(15px, 1.16cqi, 18px); line-height: 1.35; font-weight: 500; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; } .tl-say b { color: var(--lost-n); }
-.tl-say.is-hint { font-size: 13px; font-weight: 400; color: var(--night-2); } .tl-say.is-sung { font-size: 15px; }
-.tl-back { background: none; color: var(--night-2); padding: 0 2px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } .tl-back:hover { color: var(--night-ink); }
+.tl-tell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tl-say {
+  min-width: 0;
+  font-size: clamp(15px, 1.16cqi, 18px);
+  line-height: 1.35;
+  font-weight: 500;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.tl-say b {
+  color: var(--lost-n);
+}
+.tl-say.is-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--night-2);
+}
+.tl-say.is-sung {
+  font-size: 15px;
+}
+.tl-back {
+  background: none;
+  color: var(--night-2);
+  padding: 0 2px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.tl-back:hover {
+  color: var(--night-ink);
+}
 /* 返场一首一格，写这一首又多多少人；最贵的一首标红，唱过的填实 */
-.tl-songs { display: flex; gap: 2px; min-width: 0; }
-.tl-bar .tl-songs button { height: 38px; min-width: 62px; padding: 0 8px; background: none; box-shadow: inset 0 0 0 1px #3b484d; color: var(--night-2); font-size: 12px; line-height: 16px; text-align: left; }
-.tl-songs button:hover { color: var(--night-ink); background: var(--flap-n); }
-.tl-songs b { display: block; font-size: 14px; font-weight: 500; color: var(--night-ink); font-variant-numeric: tabular-nums; }
-.tl-bar .tl-songs .is-on { background: var(--flap-n); box-shadow: none; color: var(--night-ink); } .tl-songs .is-top b { color: var(--lost-n); }
+.tl-songs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+.tl-bar .tl-songs button {
+  height: 38px;
+  min-width: 62px;
+  padding: 0 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1px #3b484d;
+  color: var(--night-2);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+}
+.tl-songs button:hover {
+  color: var(--night-ink);
+  background: var(--flap-n);
+}
+.tl-songs b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--night-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tl-bar .tl-songs .is-on {
+  background: var(--flap-n);
+  box-shadow: none;
+  color: var(--night-ink);
+}
+.tl-songs .is-top b {
+  color: var(--lost-n);
+}
 /* 返场只对整夜的结果说话，看某一刻时让位给字幕 */
-.tl-bar.is-now .tl-song { display: none; }
+.tl-bar.is-now .tl-song {
+  display: none;
+}
 
 /* 换线：平时是一块翻牌，手机上要紧的几条直接摆出来 */
-.tl-pick { flex: none; }
-.tl-pick-more { position: relative; display: flex; align-items: center; height: 38px; white-space: nowrap; }
-.tl-pick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; color: #111; } .tl-pick-more:focus-within { outline: 2px solid var(--night-ink); outline-offset: 2px; }
+.tl-pick {
+  flex: none;
+}
+.tl-pick-more {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  white-space: nowrap;
+}
+.tl-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color: #111;
+}
+.tl-pick-more:focus-within {
+  outline: 2px solid var(--night-ink);
+  outline-offset: 2px;
+}
 
-.clock { position: absolute; left: 24px; top: 14px; width: 172px; }
-.clock-time { display: block; height: 40px; font-size: 46px; line-height: 44px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.is-whole .clock-time { font-size: 20px; line-height: 40px; }
-.clock dl { margin-top: 22px; display: grid; font-size: 13px; line-height: 20px; color: var(--night-2); } .clock.is-old dl { opacity: .5; }
-.clock dl div { display: flex; align-items: baseline; }
-.clock dt::before { content: ""; display: inline-block; width: 11px; height: 3px; margin-right: 8px; vertical-align: 4px; background: var(--night-ink); }
-.clock .k-wait::before { height: 9px; vertical-align: 0; background: #7d8a8c; } .clock .k-lost::before { height: 9px; vertical-align: 0; background: #ff4d4a; } .clock .k-bus::before { background: var(--bus-n); height: 9px; vertical-align: 0; }
-.clock dd { margin-left: auto; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--night-ink); }
-.clock dd small { font-size: 12px; font-weight: 400; color: var(--night-2); } .clock.is-four dl { line-height: 16px; } .clock.is-four dd { font-size: 14px; }
-.clock .c-lost { color: var(--lost-n); font-weight: 600; } .clock .c-bus { color: var(--bus-n); }
+.clock {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  width: 172px;
+}
+.clock-time {
+  display: block;
+  height: 40px;
+  font-size: 46px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.is-whole .clock-time {
+  font-size: 20px;
+  line-height: 40px;
+}
+.clock dl {
+  margin-top: 22px;
+  display: grid;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--night-2);
+}
+.clock.is-old dl {
+  opacity: 0.5;
+}
+.clock dl div {
+  display: flex;
+  align-items: baseline;
+}
+.clock dt::before {
+  content: '';
+  display: inline-block;
+  width: 11px;
+  height: 3px;
+  margin-right: 8px;
+  vertical-align: 4px;
+  background: var(--night-ink);
+}
+.clock .k-wait::before {
+  height: 9px;
+  vertical-align: 0;
+  background: #7d8a8c;
+}
+.clock .k-lost::before {
+  height: 9px;
+  vertical-align: 0;
+  background: #ff4d4a;
+}
+.clock .k-bus::before {
+  background: var(--bus-n);
+  height: 9px;
+  vertical-align: 0;
+}
+.clock dd {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--night-ink);
+}
+.clock dd small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--night-2);
+}
+.clock.is-four dl {
+  line-height: 16px;
+}
+.clock.is-four dd {
+  font-size: 14px;
+}
+.clock .c-lost {
+  color: var(--lost-n);
+  font-weight: 600;
+}
+.clock .c-bus {
+  color: var(--bus-n);
+}
 
-.tl-box { position: relative; margin-left: 40px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.tl svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.tl-grid { stroke: #273034; }
-.tl-tick { fill: var(--night-2); font-size: 13px; }
-.tl-exit { fill: none; stroke: var(--night-ink); stroke-width: 1.5; }
-.tl-wait { fill: #7d8a8c; } .tl-lost { fill: #ff4d4a; }
+.tl-box {
+  position: relative;
+  margin-left: 40px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tl svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.tl-grid {
+  stroke: #273034;
+}
+.tl-tick {
+  fill: var(--night-2);
+  font-size: 13px;
+}
+.tl-exit {
+  fill: none;
+  stroke: var(--night-ink);
+  stroke-width: 1.5;
+}
+.tl-wait {
+  fill: #7d8a8c;
+}
+.tl-lost {
+  fill: #ff4d4a;
+}
 
 /* 收起时的四行：一根竖条一班车 */
-.tl-tag { fill: #fff; font-size: 12px; font-weight: 600; } .tl-tag.is-dark { fill: var(--ink); }
-.tl-row { fill: var(--night-2); font-size: 13px; }
-.tl-rail { stroke: #4a575b; } .tl-rail.is-over { stroke: #2b3438; stroke-dasharray: 2 4; }
-.tl-train { fill: #5b696e; } .tl-train.tl-load { fill: var(--night-ink); } .tl-train.tl-extra { fill: var(--bus-n); } .tl-train.is-last { fill: #ff4d4a; }
-.tl-last { fill: var(--night-ink); font-size: 13px; }
+.tl-tag {
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tl-tag.is-dark {
+  fill: var(--ink);
+}
+.tl-row {
+  fill: var(--night-2);
+  font-size: 13px;
+}
+.tl-rail {
+  stroke: #4a575b;
+}
+.tl-rail.is-over {
+  stroke: #2b3438;
+  stroke-dasharray: 2 4;
+}
+.tl-train {
+  fill: #5b696e;
+}
+.tl-train.tl-load {
+  fill: var(--night-ink);
+}
+.tl-train.tl-extra {
+  fill: var(--bus-n);
+}
+.tl-train.is-last {
+  fill: #ff4d4a;
+}
+.tl-last {
+  fill: var(--night-ink);
+  font-size: 13px;
+}
 
 /* 从几点起过半坐不到家：曲线上一个红点，引到上头那一行写字 */
-.tl-half { position: absolute; inset: -17px 0 auto; height: 0; pointer-events: none; white-space: nowrap; font-size: 13px; line-height: 15px; }
-.tl-half > * { position: absolute; top: 0; }
-.tl-half i { width: 1px; background: #ff4d4a; } .tl-half i::after { content: ""; position: absolute; left: -2.5px; bottom: -3px; width: 6px; height: 6px; background: #ff4d4a; }
-.tl-half i.is-was { background: repeating-linear-gradient(#8d999b 0 2px, transparent 2px 5px); } .tl-half i.is-was::after { background: #8d999b; }
-.tl-half b { font-weight: 500; color: var(--lost-n); } .tl-half span { color: var(--night-2); }
+.tl-half {
+  position: absolute;
+  inset: -17px 0 auto;
+  height: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 15px;
+}
+.tl-half > * {
+  position: absolute;
+  top: 0;
+}
+.tl-half i {
+  width: 1px;
+  background: #ff4d4a;
+}
+.tl-half i::after {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  background: #ff4d4a;
+}
+.tl-half i.is-was {
+  background: repeating-linear-gradient(#8d999b 0 2px, transparent 2px 5px);
+}
+.tl-half i.is-was::after {
+  background: #8d999b;
+}
+.tl-half b {
+  font-weight: 500;
+  color: var(--lost-n);
+}
+.tl-half span {
+  color: var(--night-2);
+}
 
-.tl-end { position: absolute; top: 0; width: 0; border-left: 1.5px solid var(--night-ink); pointer-events: none; }
-.tl-flag { position: absolute; left: -1.5px; top: -19px; pointer-events: auto; cursor: ew-resize; touch-action: pan-y; background: var(--night-ink); color: var(--ink); border: 0; font-size: 13px; font-weight: 500; line-height: 1; padding: 4px 8px; white-space: nowrap; }
-.tl-flag:hover { background: #fff; }
+.tl-end {
+  position: absolute;
+  top: 0;
+  width: 0;
+  border-left: 1.5px solid var(--night-ink);
+  pointer-events: none;
+}
+.tl-flag {
+  position: absolute;
+  left: -1.5px;
+  top: -19px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  background: var(--night-ink);
+  color: var(--ink);
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.tl-flag:hover {
+  background: #fff;
+}
 /* 改过散场时刻：原定那一刻留一条虚线 */
-.tl-was { position: absolute; top: 0; width: 0; border-left: 1.5px dashed #8d999b; pointer-events: none; }
-.tl-was span { position: absolute; top: -17px; font-size: 13px; line-height: 15px; color: var(--night-2); white-space: nowrap; }
-.tl-head { position: absolute; top: 0; left: 0; width: 0; border-left: 2px solid var(--lamp); cursor: ew-resize; touch-action: pan-y; }
-.tl-head.is-idle { visibility: hidden; }
-.tl-head::after { content: ""; position: absolute; left: -7px; bottom: -8px; width: 12px; height: 12px; background: var(--lamp); }
-.tl-head::before { content: ""; position: absolute; inset: 0 -9px; }
+.tl-was {
+  position: absolute;
+  top: 0;
+  width: 0;
+  border-left: 1.5px dashed #8d999b;
+  pointer-events: none;
+}
+.tl-was span {
+  position: absolute;
+  top: -17px;
+  font-size: 13px;
+  line-height: 15px;
+  color: var(--night-2);
+  white-space: nowrap;
+}
+.tl-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  border-left: 2px solid var(--lamp);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.tl-head.is-idle {
+  visibility: hidden;
+}
+.tl-head::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--lamp);
+}
+.tl-head::before {
+  content: '';
+  position: absolute;
+  inset: 0 -9px;
+}
 
 /* 运行图 */
-.tl-runs { animation: tl-in .24s ease-out; } .is-folding .tl-runs { opacity: 0; transition: opacity .3s; } .tl-rows { animation: tl-in .3s ease-out; }
-@keyframes tl-in { from { opacity: 0; } }
-.tl-ground { fill: var(--tl-ground); } .tl-dark { fill: var(--tl-dark); } .tl-more { fill: var(--tl-more); }
-.tl-st { stroke: #f3f5f2; stroke-opacity: .1; } .tl-st.is-home { stroke-opacity: .24; }
-.tl-ten { stroke: #f3f5f2; stroke-opacity: .035; } .tl-half-hour { stroke: #f3f5f2; stroke-opacity: .1; }
-.tl-thin, .tl-on path, .tl-edge, .tl-old, .tl-bus, .tl-way, .tl-way-case, .tl-late, .tl-picked { fill: none; stroke-linejoin: round; }
-.tl-thin { stroke: #76858a; stroke-width: .9; } .tl-thin.is-extra { stroke: var(--bus-n); }
-.tl-on { animation: tl-in .3s ease-out; } .tl-on path { stroke: var(--night-ink); } .tl-on .is-extra { stroke: var(--bus-n); } .tl-on .is-last { stroke: #ff4d4a; }
-.tl-edge { stroke: #ff4d4a; stroke-width: 2; }
-.tl-old { stroke: var(--night-ink); stroke-width: 1.25; stroke-dasharray: 5 4; } .tl-old.is-over { stroke: var(--deck); stroke-width: 1.5; stroke-dasharray: 4 5; stroke-dashoffset: -5; }
-.tl-bus { stroke: var(--bus-n); stroke-width: 1; } .tl-bus .is-there { stroke-width: 4; stroke-linecap: square; }
-.tl-mask { position: absolute; overflow: hidden; pointer-events: none; }
-.tl-veil { position: absolute; inset: 0; background: var(--tl-dark); opacity: 0; } .tl-veil.is-on { opacity: .6; }
-.tl-words, .tl-live { z-index: 1; pointer-events: none; }
-.tl-name { fill: var(--night-2); font-size: 12px; } .tl-name.is-key { fill: var(--night-ink); } .tl-name.is-home { fill: var(--night-ink); font-weight: 500; }
-.tl-name.is-link { pointer-events: all; cursor: pointer; } .tl-name.is-link:hover { fill: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.tl-head-n { fill: var(--night-2); font-size: 12px; } .tl-head-n.is-bus { fill: var(--bus-n); }
-.tl-n { fill: var(--lost-n); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; } .tl-n.is-bus { fill: var(--bus-n); } .tl.is-old .tl-n, .tl.is-old .tl-live .tl-lost { opacity: .5; }
-.tl-cap { fill: var(--night-ink); font-size: 13px; font-weight: 500; } .tl-cap.is-old { fill: #d5dcda; font-size: 12px; font-weight: 400; }
+.tl-runs {
+  animation: tl-in 0.24s ease-out;
+}
+.is-folding .tl-runs {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.tl-rows {
+  animation: tl-in 0.3s ease-out;
+}
+@keyframes tl-in {
+  from {
+    opacity: 0;
+  }
+}
+.tl-ground {
+  fill: var(--tl-ground);
+}
+.tl-dark {
+  fill: var(--tl-dark);
+}
+.tl-more {
+  fill: var(--tl-more);
+}
+.tl-st {
+  stroke: #f3f5f2;
+  stroke-opacity: 0.1;
+}
+.tl-st.is-home {
+  stroke-opacity: 0.24;
+}
+.tl-ten {
+  stroke: #f3f5f2;
+  stroke-opacity: 0.035;
+}
+.tl-half-hour {
+  stroke: #f3f5f2;
+  stroke-opacity: 0.1;
+}
+.tl-thin,
+.tl-on path,
+.tl-edge,
+.tl-old,
+.tl-bus,
+.tl-way,
+.tl-way-case,
+.tl-late,
+.tl-picked {
+  fill: none;
+  stroke-linejoin: round;
+}
+.tl-thin {
+  stroke: #76858a;
+  stroke-width: 0.9;
+}
+.tl-thin.is-extra {
+  stroke: var(--bus-n);
+}
+.tl-on {
+  animation: tl-in 0.3s ease-out;
+}
+.tl-on path {
+  stroke: var(--night-ink);
+}
+.tl-on .is-extra {
+  stroke: var(--bus-n);
+}
+.tl-on .is-last {
+  stroke: #ff4d4a;
+}
+.tl-edge {
+  stroke: #ff4d4a;
+  stroke-width: 2;
+}
+.tl-old {
+  stroke: var(--night-ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+.tl-old.is-over {
+  stroke: var(--deck);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+  stroke-dashoffset: -5;
+}
+.tl-bus {
+  stroke: var(--bus-n);
+  stroke-width: 1;
+}
+.tl-bus .is-there {
+  stroke-width: 4;
+  stroke-linecap: square;
+}
+.tl-mask {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tl-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--tl-dark);
+  opacity: 0;
+}
+.tl-veil.is-on {
+  opacity: 0.6;
+}
+.tl-words,
+.tl-live {
+  z-index: 1;
+  pointer-events: none;
+}
+.tl-name {
+  fill: var(--night-2);
+  font-size: 12px;
+}
+.tl-name.is-key {
+  fill: var(--night-ink);
+}
+.tl-name.is-home {
+  fill: var(--night-ink);
+  font-weight: 500;
+}
+.tl-name.is-link {
+  pointer-events: all;
+  cursor: pointer;
+}
+.tl-name.is-link:hover {
+  fill: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tl-head-n {
+  fill: var(--night-2);
+  font-size: 12px;
+}
+.tl-head-n.is-bus {
+  fill: var(--bus-n);
+}
+.tl-n {
+  fill: var(--lost-n);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tl-n.is-bus {
+  fill: var(--bus-n);
+}
+.tl.is-old .tl-n,
+.tl.is-old .tl-live .tl-lost {
+  opacity: 0.5;
+}
+.tl-cap {
+  fill: var(--night-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tl-cap.is-old {
+  fill: #d5dcda;
+  font-size: 12px;
+  font-weight: 400;
+}
 /* 压着线的字描一圈边：平时用底色，行程图用黑的，和白线两边一样 */
-.tl-halo { pointer-events: none; } .tl-halo .tl-cap { fill: none; stroke: var(--tl-dark); stroke-width: 4px; stroke-linejoin: round; } .tl-halo .is-on, .tl-halo .is-old { stroke: var(--tl-ground); } .tl-halo .is-green { stroke: var(--tl-more); }
-.tl-cap.is-way { paint-order: stroke; stroke: var(--tl-dark); stroke-width: 3px; stroke-linejoin: round; } .tl-cap.is-miss { fill: var(--lost-n); }
-.tl-dot { fill: #fff; stroke: var(--tl-dark); } .tl-dot.is-empty { fill: #9fabad; } .tl-dot.is-bus { fill: var(--bus-n); }
-.tl-way-case { stroke: var(--tl-dark); stroke-width: 8; } .tl-way { stroke: #fff; stroke-width: 4; }
-.tl-way-stop, .tl-way-home { fill: #fff; stroke: var(--tl-dark); stroke-width: 1.5; } .tl-way-home { fill: var(--lamp); }
-.tl-late { stroke: #ff4d4a; stroke-width: 1.5; } .tl-cutoff { fill: none; stroke: #ff4d4a; stroke-width: 3; }
-.tl-aim { stroke: var(--night-ink); stroke-width: 1; } .tl-aim-box { fill: var(--night-ink); } .tl-aim-t { fill: var(--ink); font-size: 13px; font-weight: 500; }
-.tl-picked { stroke: #fff; stroke-width: 3; } .tl-picked.is-bus { stroke: var(--bus-n); }
-.tl-tip { position: absolute; z-index: 3; pointer-events: none; padding: 7px 11px 8px; background: var(--night-ink); color: var(--ink); font-size: 13px; line-height: 1.5; } .tl-tip b { display: block; font-size: 14px; } .tl-tip.is-above { transform: translateY(-100%); }
-.tl-chip { position: absolute; left: -40px; min-width: 22px; height: 18px; padding: 0 4px; border: 0; color: #fff; font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; white-space: nowrap; } .tl-chip.is-dark { color: var(--ink); }
-button.tl-chip:hover, .tl-chip[aria-pressed=true] { outline: 2px solid var(--night-ink); outline-offset: 1px; }
+.tl-halo {
+  pointer-events: none;
+}
+.tl-halo .tl-cap {
+  fill: none;
+  stroke: var(--tl-dark);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.tl-halo .is-on,
+.tl-halo .is-old {
+  stroke: var(--tl-ground);
+}
+.tl-halo .is-green {
+  stroke: var(--tl-more);
+}
+.tl-cap.is-way {
+  paint-order: stroke;
+  stroke: var(--tl-dark);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.tl-cap.is-miss {
+  fill: var(--lost-n);
+}
+.tl-dot {
+  fill: #fff;
+  stroke: var(--tl-dark);
+}
+.tl-dot.is-empty {
+  fill: #9fabad;
+}
+.tl-dot.is-bus {
+  fill: var(--bus-n);
+}
+.tl-way-case {
+  stroke: var(--tl-dark);
+  stroke-width: 8;
+}
+.tl-way {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.tl-way-stop,
+.tl-way-home {
+  fill: #fff;
+  stroke: var(--tl-dark);
+  stroke-width: 1.5;
+}
+.tl-way-home {
+  fill: var(--lamp);
+}
+.tl-late {
+  stroke: #ff4d4a;
+  stroke-width: 1.5;
+}
+.tl-cutoff {
+  fill: none;
+  stroke: #ff4d4a;
+  stroke-width: 3;
+}
+.tl-aim {
+  stroke: var(--night-ink);
+  stroke-width: 1;
+}
+.tl-aim-box {
+  fill: var(--night-ink);
+}
+.tl-aim-t {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tl-picked {
+  stroke: #fff;
+  stroke-width: 3;
+}
+.tl-picked.is-bus {
+  stroke: var(--bus-n);
+}
+.tl-tip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 7px 11px 8px;
+  background: var(--night-ink);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tl-tip b {
+  display: block;
+  font-size: 14px;
+}
+.tl-tip.is-above {
+  transform: translateY(-100%);
+}
+.tl-chip {
+  position: absolute;
+  left: -40px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  border: 0;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.tl-chip.is-dark {
+  color: var(--ink);
+}
+button.tl-chip:hover,
+.tl-chip[aria-pressed='true'] {
+  outline: 2px solid var(--night-ink);
+  outline-offset: 1px;
+}
 
 /* 单子抽出来或者窗口窄了，说明另起一行；再窄，按钮也收一收 */
 @container tl (max-width: 1080px) {
-  .tl-bar { position: relative; margin-bottom: 54px; gap: 10px; } .tl-grow { margin-left: auto; } .tl-pick { flex: 0 1 auto; min-width: 0; margin-left: auto; } .tl-pick + .tl-grow { margin-left: 0; }
-  .tl-tell { position: absolute; inset: 48px 0 auto; height: 24px; } .tl-say { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tl-bar.is-now .tl-say { font-size: 16px; }
-  .clock dl { margin-top: 54px; }
+  .tl-bar {
+    position: relative;
+    margin-bottom: 54px;
+    gap: 10px;
+  }
+  .tl-grow {
+    margin-left: auto;
+  }
+  .tl-pick {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .tl-pick + .tl-grow {
+    margin-left: 0;
+  }
+  .tl-tell {
+    position: absolute;
+    inset: 48px 0 auto;
+    height: 24px;
+  }
+  .tl-say {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tl-bar.is-now .tl-say {
+    font-size: 16px;
+  }
+  .clock dl {
+    margin-top: 54px;
+  }
   /* 说明那一行只有 24 高，一格写成一行 */
-  .tl-bar .tl-songs button { display: flex; gap: 5px; align-items: center; height: 26px; min-width: 0; padding: 0 7px; } .tl-songs b { font-size: 13px; }
+  .tl-bar .tl-songs button {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    height: 26px;
+    min-width: 0;
+    padding: 0 7px;
+  }
+  .tl-songs b {
+    font-size: 13px;
+  }
 }
 @container tl (max-width: 800px) {
-  .tl-bar { gap: 6px; } .tl-play, .tl-next { min-width: 0; padding: 0 14px; } .tl-song, .tl-grow, .tl-pick-more, .tl-play.is-again { padding: 0 10px; } .tl-mode button { padding: 0 8px; }
-  .tl-songs i { display: none; }
-  .tl-pick-say { overflow: hidden; text-overflow: ellipsis; } .tl-next ~ .tl-mode { display: none; }
+  .tl-bar {
+    gap: 6px;
+  }
+  .tl-play,
+  .tl-next {
+    min-width: 0;
+    padding: 0 14px;
+  }
+  .tl-song,
+  .tl-grow,
+  .tl-pick-more,
+  .tl-play.is-again {
+    padding: 0 10px;
+  }
+  .tl-mode button {
+    padding: 0 8px;
+  }
+  .tl-songs i {
+    display: none;
+  }
+  .tl-pick-say {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tl-next ~ .tl-mode {
+    display: none;
+  }
   /* 字幕长，从时刻底下写起 */
-  .tl-bar.is-now .tl-tell { left: -188px; } .tl-bar.is-now .tl-say { font-size: 15px; }
+  .tl-bar.is-now .tl-tell {
+    left: -188px;
+  }
+  .tl-bar.is-now .tl-say {
+    font-size: 15px;
+  }
 }
 /* 单子抽出来又展开运行图，地图只剩一窄条，城挪到标题底下：标题最后那行核对说明先让开，不然正压在场馆上；小字别再收窄，多折两行就碰着图例了 */
 /* 矮屏上展开运行图，标题下只剩一条缝，建议和按钮先收着，免得切掉半截 */
-@media (min-width: 861px) and (max-height: 859px) { .app:not(.is-open):has(.tl.is-tall) .head :is(.lead-do, .lead-go, .live-line, .leads, .leads *) { display: none; } }
-@media (min-width: 861px) and (max-width: 1700px) and (min-height: 501px) { .is-open:has(.tl.is-tall) .head .live-line { display: none; } .is-open:has(.tl.is-tall) .head-band { max-width: 35em; } }
+@media (min-width: 861px) and (max-height: 859px) {
+  .app:not(.is-open):has(.tl.is-tall) .head :is(.lead-do, .lead-go, .live-line, .leads, .leads *) {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1700px) and (min-height: 501px) {
+  .is-open:has(.tl.is-tall) .head .live-line {
+    display: none;
+  }
+  .is-open:has(.tl.is-tall) .head-band {
+    max-width: 35em;
+  }
+}
 /* 不认容器查询的旧浏览器：单子抽出来时地方窄，说明不写，字幕只留一行 */
-@supports not (container-type: inline-size) { .is-open .tl-say { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .is-open .tl-say.is-hint { display: none; } }
+@supports not (container-type: inline-size) {
+  .is-open .tl-say {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .is-open .tl-say.is-hint {
+    display: none;
+  }
+}
 
 @media screen and (max-width: 860px), screen and (max-height: 500px) {
-  .app .tl { grid-area: 3 / 1; padding: 12px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)); }
-  .app .tl-bar { flex-wrap: wrap; gap: 8px; height: auto; margin: 0 6px; } .app .tl-bar button, .app .tl-pick-more { height: 44px; }
-  .app .tl-bar .tl-play { flex: 1 0 44%; } .app .tl-mode { display: inline-flex; } .app .tl-mode button { padding: 0 14px; } .app .tl-bar .tl-next { order: -1; flex: 1 0 100%; }
+  .app .tl {
+    grid-area: 3 / 1;
+    padding: 12px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+  }
+  .app .tl-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    margin: 0 6px;
+  }
+  .app .tl-bar button,
+  .app .tl-pick-more {
+    height: 44px;
+  }
+  .app .tl-bar .tl-play {
+    flex: 1 0 44%;
+  }
+  .app .tl-mode {
+    display: inline-flex;
+  }
+  .app .tl-mode button {
+    padding: 0 14px;
+  }
+  .app .tl-bar .tl-next {
+    order: -1;
+    flex: 1 0 100%;
+  }
   /* 播放和返场并排在头一行，看法和运行图在第二行 */
-  .app .tl-bar .tl-song { display: block; flex: 1 0 40%; margin: 0; padding: 0 14px; } .app .tl-mode, .app .tl-bar .tl-grow { order: 1; } .app .tl-bar .tl-grow { flex: 1 0 30%; margin: 0; padding: 0 14px; }
-  .app .tl-bar.is-sung .tl-tell { order: 0; }
-  .app .tl-songs { flex: 1; scroll-margin: calc(var(--mini) + 12px) 0 calc(var(--ask) + 60px); } .app .tl-bar .tl-songs button { display: block; flex: 1 1 0; height: 44px; padding: 0 5px; } .app .tl-songs i { display: inline; } .app .tl-songs b { font-size: 14px; }
-  .app .tl-bar .tl-tell { position: static; order: 2; flex: 1 0 100%; height: auto; min-height: 44px; justify-content: space-between; } .app .tl-bar .tl-tell:has(.is-hint) { min-height: 36px; }
-  .app .tl-bar .tl-say { font-size: 15px; line-height: 1.45; white-space: normal; word-break: normal; text-wrap: pretty; } .app .tl-bar .tl-say.is-hint { font-size: 13px; }
-  .tl-pick { order: 4; flex: 1 0 100%; margin: -4px -8px 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; } .tl-pick-more { flex: none; }
-  .tl-pick-one { min-width: 42px; padding: 0 7px; background: none; } .tl-pick-one i { display: block; min-width: 26px; padding: 0 5px; color: #fff; font-size: 14px; line-height: 24px; font-weight: 600; } .tl-pick-one i.is-dark { color: var(--ink); } .tl-pick-one[aria-pressed=true] { background: var(--flap-n); }
-  .clock { position: static; width: auto; margin: 0 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-  .clock-time { font-size: 40px; line-height: 40px; } .is-whole .clock-time { font-size: 17px; }
-  .app .clock dl { margin: 0; display: flex; gap: 14px; line-height: 1.35; font-size: 12px; } .clock dl div { display: block; } .clock dt { white-space: nowrap; } .clock dt::before { width: 8px; margin-right: 5px; } .clock dd { margin: 0; font-size: 16px; }
+  .app .tl-bar .tl-song {
+    display: block;
+    flex: 1 0 40%;
+    margin: 0;
+    padding: 0 14px;
+  }
+  .app .tl-mode,
+  .app .tl-bar .tl-grow {
+    order: 1;
+  }
+  .app .tl-bar .tl-grow {
+    flex: 1 0 30%;
+    margin: 0;
+    padding: 0 14px;
+  }
+  .app .tl-bar.is-sung .tl-tell {
+    order: 0;
+  }
+  .app .tl-songs {
+    flex: 1;
+    scroll-margin: calc(var(--mini) + 12px) 0 calc(var(--ask) + 60px);
+  }
+  .app .tl-bar .tl-songs button {
+    display: block;
+    flex: 1 1 0;
+    height: 44px;
+    padding: 0 5px;
+  }
+  .app .tl-songs i {
+    display: inline;
+  }
+  .app .tl-songs b {
+    font-size: 14px;
+  }
+  .app .tl-bar .tl-tell {
+    position: static;
+    order: 2;
+    flex: 1 0 100%;
+    height: auto;
+    min-height: 44px;
+    justify-content: space-between;
+  }
+  .app .tl-bar .tl-tell:has(.is-hint) {
+    min-height: 36px;
+  }
+  .app .tl-bar .tl-say {
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: normal;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+  .app .tl-bar .tl-say.is-hint {
+    font-size: 13px;
+  }
+  .tl-pick {
+    order: 4;
+    flex: 1 0 100%;
+    margin: -4px -8px 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tl-pick-more {
+    flex: none;
+  }
+  .tl-pick-one {
+    min-width: 42px;
+    padding: 0 7px;
+    background: none;
+  }
+  .tl-pick-one i {
+    display: block;
+    min-width: 26px;
+    padding: 0 5px;
+    color: #fff;
+    font-size: 14px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .tl-pick-one i.is-dark {
+    color: var(--ink);
+  }
+  .tl-pick-one[aria-pressed='true'] {
+    background: var(--flap-n);
+  }
+  .clock {
+    position: static;
+    width: auto;
+    margin: 0 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .clock-time {
+    font-size: 40px;
+    line-height: 40px;
+  }
+  .is-whole .clock-time {
+    font-size: 17px;
+  }
+  .app .clock dl {
+    margin: 0;
+    display: flex;
+    gap: 14px;
+    line-height: 1.35;
+    font-size: 12px;
+  }
+  .clock dl div {
+    display: block;
+  }
+  .clock dt {
+    white-space: nowrap;
+  }
+  .clock dt::before {
+    width: 8px;
+    margin-right: 5px;
+  }
+  .clock dd {
+    margin: 0;
+    font-size: 16px;
+  }
   /* 派了车有四样，一行放不下「整夜合计」：底下亮着的「整夜」已经说了 */
-  @media (max-width: 374px) { .clock:not(.is-four) .clock-time { font-size: 32px; } .clock.is-whole .clock-time { font-size: 15px; } .app .clock dl { gap: 9px; min-width: 0; } }
-  .clock.is-four .clock-time { display: none; } .app .clock.is-four dl { width: 100%; justify-content: space-between; line-height: 1.35; } .clock.is-four dd { font-size: 16px; }
-  .tl-box { margin: 24px 6px 0; scroll-margin: calc(var(--mini) + 30px) 0 calc(var(--ask) + 60px); } .tl-row { font-size: 13px; }
-  .tl-flag { padding: 6px 9px; top: -22px; } .tl-flag::before { content: ""; position: absolute; inset: -10px -8px; }
-  .tl-head::before { inset: 0 -15px -12px; }
+  @media (max-width: 374px) {
+    .clock:not(.is-four) .clock-time {
+      font-size: 32px;
+    }
+    .clock.is-whole .clock-time {
+      font-size: 15px;
+    }
+    .app .clock dl {
+      gap: 9px;
+      min-width: 0;
+    }
+  }
+  .clock.is-four .clock-time {
+    display: none;
+  }
+  .app .clock.is-four dl {
+    width: 100%;
+    justify-content: space-between;
+    line-height: 1.35;
+  }
+  .clock.is-four dd {
+    font-size: 16px;
+  }
+  .tl-box {
+    margin: 24px 6px 0;
+    scroll-margin: calc(var(--mini) + 30px) 0 calc(var(--ask) + 60px);
+  }
+  .tl-row {
+    font-size: 13px;
+  }
+  .tl-flag {
+    padding: 6px 9px;
+    top: -22px;
+  }
+  .tl-flag::before {
+    content: '';
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .tl-head::before {
+    inset: 0 -15px -12px;
+  }
 }
 /* 手机竖着拿：读数挪到按钮下面，第一屏露得出播放和返场 */
 @media screen and (max-width: 860px) and (min-height: 501px) and (max-height: 900px) {
-  .app .tl { display: flex; flex-direction: column; } .app .tl-bar { order: -1; margin-bottom: 12px; }
+  .app .tl {
+    display: flex;
+    flex-direction: column;
+  }
+  .app .tl-bar {
+    order: -1;
+    margin-bottom: 12px;
+  }
 }
 @media screen and (max-height: 500px) and (orientation: landscape) and (min-width: 560px) {
-  .app .tl-songs { scroll-margin-bottom: 60px; } .app .tl-bar .tl-play { flex: 1 0 auto; } .app .tl-bar .tl-song, .app .tl-bar .tl-grow { order: 0; flex: none; } .tl-box { margin-left: 46px; }
+  .app .tl-songs {
+    scroll-margin-bottom: 60px;
+  }
+  .app .tl-bar .tl-play {
+    flex: 1 0 auto;
+  }
+  .app .tl-bar .tl-song,
+  .app .tl-bar .tl-grow {
+    order: 0;
+    flex: none;
+  }
+  .tl-box {
+    margin-left: 46px;
+  }
 }
-@media (prefers-reduced-motion: reduce) { .tl-runs, .tl-rows, .tl-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tl-runs,
+  .tl-rows,
+  .tl-on {
+    animation: none;
+  }
+}
 
 /* 一排里只有「播放」是实心的，别的都是字加底线 */
 @media screen and (min-width: 861px) {
-  .tl-bar :is(.tl-song, .tl-grow, .tl-mode button) { height: 30px; padding: 0 2px; background: none; color: var(--night-2); box-shadow: inset 0 -1px #46555b; } .tl-bar :is(.tl-song, .tl-grow, .tl-mode button):not(:disabled):hover { background: none; color: var(--night-ink); box-shadow: inset 0 -1px var(--night-ink); }
-  .tl-mode { gap: 14px; margin-left: 6px; } .tl-bar .tl-mode button { box-shadow: none; } .tl-bar .tl-mode [aria-pressed=true] { background: none; color: var(--night-ink); font-weight: 500; box-shadow: inset 0 -2px var(--night-ink); }
+  .tl-bar :is(.tl-song, .tl-grow, .tl-mode button) {
+    height: 30px;
+    padding: 0 2px;
+    background: none;
+    color: var(--night-2);
+    box-shadow: inset 0 -1px #46555b;
+  }
+  .tl-bar :is(.tl-song, .tl-grow, .tl-mode button):not(:disabled):hover {
+    background: none;
+    color: var(--night-ink);
+    box-shadow: inset 0 -1px var(--night-ink);
+  }
+  .tl-mode {
+    gap: 14px;
+    margin-left: 6px;
+  }
+  .tl-bar .tl-mode button {
+    box-shadow: none;
+  }
+  .tl-bar .tl-mode [aria-pressed='true'] {
+    background: none;
+    color: var(--night-ink);
+    font-weight: 500;
+    box-shadow: inset 0 -2px var(--night-ink);
+  }
 }

@@ -129,6 +129,43 @@ export function leaving(h: Hall, pts: Pt[]): Pt[] {
 }
 /** 没有真实的走法时，照北京横平竖直的街走：先走短的那一边，再沿长的那一边 */
 export const corner = (to: Pt): Pt[] => [[0, 0], Math.abs(to[0]) < Math.abs(to[1]) ? [to[0], 0] : [0, to[1]], to]
+/** 真实的走法里有上天桥、绕花坛打的转，抹成弧线就是一圈圈的弹簧：先抽稀，再把绕回原地的那一截剪掉。
+ *  剪完还是转来转去的，返回 null，照街道另猜一条。只管画法，走几分钟不动 */
+export function tidy(pts: Pt[]): Pt[] | null {
+  const apart = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+    thin: Pt[] = []
+  // 每 15 米取一个点，长的直线中间也补上，才看得出哪儿绕回来了
+  for (const p of pts) {
+    const q = thin[thin.length - 1]
+    if (!q) {
+      thin.push(p)
+      continue
+    }
+    const d = apart(p, q),
+      n = Math.floor(d / 15)
+    for (let k = 1; k <= n; k++) thin.push([q[0] + ((p[0] - q[0]) * k * 15) / d, q[1] + ((p[1] - q[1]) * k * 15) / d])
+  }
+  const end = pts[pts.length - 1]
+  if (apart(thin[thin.length - 1], end) > 1) thin.push(end)
+  else thin[thin.length - 1] = end
+  const out: Pt[] = []
+  for (let i = 0; i < thin.length; i++) {
+    out.push(thin[i])
+    // 后面隔了 60 米以上又回到 25 米以内的，最远的那一个直接接上
+    for (let j = thin.length - 1; j > i + 4; j--)
+      if (apart(thin[i], thin[j]) < 25) {
+        i = j - 1
+        break
+      }
+  }
+  let turn = 0
+  for (let i = 2; i < out.length; i++) {
+    const a = Math.atan2(out[i - 1][1] - out[i - 2][1], out[i - 1][0] - out[i - 2][0]),
+      b = Math.atan2(out[i][1] - out[i - 1][1], out[i][0] - out[i - 1][0])
+    turn += Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)))
+  }
+  return turn > 4 * Math.PI ? null : out
+}
 export function wayOf(pts: Pt[]): Way {
   const walk = (ps: Pt[]) => {
     const cum = [0]

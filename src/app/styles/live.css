@@ -1,77 +1,491 @@
 /* 高德一节和首屏那一行 */
-.caps small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
-.caps i { font-style: normal; }
-.recheck { margin-top: 14px; font-size: 14px; line-height: 1.6; } .recheck b { font-weight: 500; }
-.recheck-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .recheck-do .quiet, .recheck > .quiet { margin-top: 0; }
-.live-line b { text-wrap: pretty; }
+.caps small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.caps i {
+  font-style: normal;
+}
+.recheck {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.recheck b {
+  font-weight: 500;
+}
+.recheck-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.recheck-do .quiet,
+.recheck > .quiet {
+  margin-top: 0;
+}
+.live-line b {
+  text-wrap: pretty;
+}
 /* 电脑上接了高德：刚查了什么、查到什么，摆在按钮底下 */
-.asked { width: fit-content; max-width: 520px; padding: 12px 16px 13px; background: var(--deck); color: var(--night-ink); }
-.asked-h { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; } .head .live-line .asked-h b { font-size: 14px; font-weight: 600; } .asked-h button { font-size: 13px; color: var(--night-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.asked dl { margin: 6px 0 0; display: grid; gap: 5px; line-height: 1.6; } .asked dl div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 12px; } .asked dt { color: var(--night-2); } .asked dd { margin: 0; text-wrap: pretty; }
+.asked {
+  width: fit-content;
+  max-width: 520px;
+  padding: 12px 16px 13px;
+  background: var(--deck);
+  color: var(--night-ink);
+}
+.asked-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+}
+.head .live-line .asked-h b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.asked-h button {
+  font-size: 13px;
+  color: var(--night-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.asked dl {
+  margin: 6px 0 0;
+  display: grid;
+  gap: 5px;
+  line-height: 1.6;
+}
+.asked dl div {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 12px;
+}
+.asked dt {
+  color: var(--night-2);
+}
+.asked dd {
+  margin: 0;
+  text-wrap: pretty;
+}
 /* 矮屏放不下两排，去处先收起来 */
-@media (min-width: 861px) and (max-height: 799px) { .head:has(.asked) .lead-go { display: none; } }
+@media (min-width: 861px) and (max-height: 799px) {
+  .head:has(.asked) .lead-go {
+    display: none;
+  }
+}
 /* 矮屏：收紧一点，左下角高德的标志不能遮 */
-@media (min-width: 861px) and (min-height: 561px) and (max-height: 799px) { .app:not(.is-open) .has-leads .lead-do { margin-top: 10px; } .app:not(.is-open) .has-leads > .asked { margin-top: 10px; padding-block: 8px; } .asked dl { margin-top: 3px; gap: 2px; } }
-@media (min-width: 861px) and (max-height: 719px) { .app:not(.is-open) .has-leads > .asked { margin-top: 6px; } }
+@media (min-width: 861px) and (min-height: 561px) and (max-height: 799px) {
+  .app:not(.is-open) .has-leads .lead-do {
+    margin-top: 10px;
+  }
+  .app:not(.is-open) .has-leads > .asked {
+    margin-top: 10px;
+    padding-block: 8px;
+  }
+  .asked dl {
+    margin-top: 3px;
+    gap: 2px;
+  }
+}
+@media (min-width: 861px) and (max-height: 719px) {
+  .app:not(.is-open) .has-leads > .asked {
+    margin-top: 6px;
+  }
+}
 /* 延时公告原文长，只留一行，全文放在提示里 */
-.asked .is-told dd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.asked .is-told dd {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 /* 依据页：用上高德和拿掉高德，同一把尺两条 */
-.wo { margin: 22px 0 28px; } .wo h3 { margin: 0 0 10px; } .wo dl { margin: 0; display: grid; gap: 10px; } .wo dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; gap: 12px; }
-.wo dt { font-size: 14px; } .wo dd { margin: 0; padding: 0 0 7px; font-size: 14px; color: var(--ink-2); background: linear-gradient(var(--lost, #c8322f), var(--lost, #c8322f)) 0 100% / calc(100% * var(--at)) 5px no-repeat; } .wo dd b { font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.wo .is-off dd { background-image: repeating-linear-gradient(90deg, var(--ink-2) 0 4px, transparent 4px 7px); } .wo p { margin: 12px 0 0; font-size: 14px; line-height: 1.7; text-wrap: pretty; }
-.log { margin: 0 0 28px; } .log h3 { margin: 0 0 6px; } .log table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; table-layout: fixed; } .log td { padding: 5px 0; border-bottom: 1px solid var(--rule); } .log td:nth-child(n + 3) { width: 5.6em; text-align: right; color: var(--ink-2); } .log td:first-child { width: 5.6em; color: var(--ink-2); } .log .is-bad td { color: var(--lost, #b3261e); } .log summary { min-height: 36px; display: flex; align-items: center; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.raw { margin: 8px 0 14px; }
-.raw summary { min-height: 36px; display: flex; align-items: center; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.raw table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
-.raw th, .raw td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: top; }
-.raw thead th { color: var(--ink-2); }
-.raw tbody th { padding-top: 10px; font-weight: 600; }
-.raw :is(th, td):nth-child(3) { white-space: nowrap; }
+.wo {
+  margin: 22px 0 28px;
+}
+.wo h3 {
+  margin: 0 0 10px;
+}
+.wo dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.wo dl div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.wo dt {
+  font-size: 14px;
+}
+.wo dd {
+  margin: 0;
+  padding: 0 0 7px;
+  font-size: 14px;
+  color: var(--ink-2);
+  background: linear-gradient(var(--lost, #c8322f), var(--lost, #c8322f)) 0 100% / calc(100% * var(--at)) 5px no-repeat;
+}
+.wo dd b {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wo .is-off dd {
+  background-image: repeating-linear-gradient(90deg, var(--ink-2) 0 4px, transparent 4px 7px);
+}
+.wo p {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.log {
+  margin: 0 0 28px;
+}
+.log h3 {
+  margin: 0 0 6px;
+}
+.log table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+}
+.log td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.log td:nth-child(n + 3) {
+  width: 5.6em;
+  text-align: right;
+  color: var(--ink-2);
+}
+.log td:first-child {
+  width: 5.6em;
+  color: var(--ink-2);
+}
+.log .is-bad td {
+  color: var(--lost, #b3261e);
+}
+.log summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.raw {
+  margin: 8px 0 14px;
+}
+.raw summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.raw table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.raw th,
+.raw td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: top;
+}
+.raw thead th {
+  color: var(--ink-2);
+}
+.raw tbody th {
+  padding-top: 10px;
+  font-weight: 600;
+}
+.raw :is(th, td):nth-child(3) {
+  white-space: nowrap;
+}
 /* 依据页：不照千舆，会派错几辆车 */
-.wc { margin: 22px 0 0; } .wc h3 { margin: 0 0 6px; } .wc p { margin: 0; font-size: 14px; line-height: 1.7; text-wrap: pretty; } .wc dl { margin: 10px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .wc dl div { padding: 2px 0 2px 12px; border-left: 3px solid var(--ink); } .wc .is-off { border-left-color: var(--rule); }
-.wc dt { font-size: 14px; color: var(--ink-2); } .wc dd { margin: 0; font-size: 14px; color: var(--ink-2); } .wc dd b { display: block; font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.wc {
+  margin: 22px 0 0;
+}
+.wc h3 {
+  margin: 0 0 6px;
+}
+.wc p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.wc dl {
+  margin: 10px 0 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.wc dl div {
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--ink);
+}
+.wc .is-off {
+  border-left-color: var(--rule);
+}
+.wc dt {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.wc dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.wc dd b {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+}
 /* 矮屏上标题占三行的场次（跨年夜有公告）：字小一档，高德查到的那块才放得下 */
-@media screen and (min-width: 1181px) and (max-height: 799px) { .app:not(.is-open) .head:has(.asked) .head-answer { margin-top: 10px; font-size: 32px; } .app:not(.is-open) .head:has(.asked) .head-other { display: none; } }
-.head .live-line .live-go { pointer-events: auto; font-size: 13px; color: var(--night-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; white-space: nowrap; }
-.head .live-line .live-go:hover { color: var(--night-1, #fff); }
+@media screen and (min-width: 1181px) and (max-height: 799px) {
+  .app:not(.is-open) .head:has(.asked) .head-answer {
+    margin-top: 10px;
+    font-size: 32px;
+  }
+  .app:not(.is-open) .head:has(.asked) .head-other {
+    display: none;
+  }
+}
+.head .live-line .live-go {
+  pointer-events: auto;
+  font-size: 13px;
+  color: var(--night-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  white-space: nowrap;
+}
+.head .live-line .live-go:hover {
+  color: var(--night-1, #fff);
+}
 /* 首屏第一句：点了就在时间条上一首一首加 */
-.ten-song { pointer-events: auto; font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
-.ten-song .bit { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 5px; text-decoration-thickness: 1px; }
-.ten-song:hover .bit { text-decoration-color: currentColor; }
-.head-until { display: block; font-size: 15px; line-height: 1.5; font-weight: 400; letter-spacing: 0; margin-top: 6px; color: var(--night-2); }
-.lead-go button[data-id='case'] { color: var(--night-ink); }
-@media (max-width: 860px) { .head-until { font-size: 13px; } }
-@media (max-width: 860px) { .head .live-line .live-go { display: none; } }
+.ten-song {
+  pointer-events: auto;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.ten-song .bit {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.ten-song:hover .bit {
+  text-decoration-color: currentColor;
+}
+.head-until {
+  display: block;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-top: 6px;
+  color: var(--night-2);
+}
+.lead-go button[data-id='case'] {
+  color: var(--night-ink);
+}
+@media (max-width: 860px) {
+  .head-until {
+    font-size: 13px;
+  }
+}
+@media (max-width: 860px) {
+  .head .live-line .live-go {
+    display: none;
+  }
+}
+@media (min-width: 861px) {
+  .map.is-near ~ .head :is(.head-set, .head-ten, .head-band, .live-line, .lead-go) {
+    text-shadow:
+      0 0 3px var(--land),
+      0 0 8px var(--land);
+  }
+}
 /* 立体近景：左上只留结论和一句怎么办，高德那一行挪到左下角，中间让给场馆 */
 @media screen and (min-width: 861px) and (min-height: 501px) {
-  .app:not(.is-open) .map.is-near ~ .head :is(.lead-go, .live-go) { display: none; }
-  .app:not(.is-open) .map.is-near ~ .head .live-line { position: absolute; margin: 0; left: 0; top: calc(100 * var(--svh, 1vh) - var(--tl-h, 230px) - 34px); transform: translateY(-100%); width: max-content; max-width: 620px; }
-  .app:not(.is-open) .night:has(.legend.has-amap) .map.is-near ~ .head .live-line { top: calc(100 * var(--svh, 1vh) - var(--tl-h, 230px) - 64px); }
+  .app:not(.is-open) .map.is-near ~ .head :is(.lead-go button:not([data-id='case']), .live-go) {
+    display: none;
+  }
+  .app:not(.is-open) .map.is-near ~ .head .live-line {
+    position: absolute;
+    margin: 0;
+    left: 0;
+    top: calc(100 * var(--svh, 1vh) - var(--tl-h, 230px) - 34px);
+    transform: translateY(-100%);
+    width: max-content;
+    max-width: 620px;
+  }
+  .app:not(.is-open) .night:has(.legend.has-amap) .map.is-near ~ .head .live-line {
+    top: calc(100 * var(--svh, 1vh) - var(--tl-h, 230px) - 64px);
+  }
 }
-@media screen and (max-width: 860px), screen and (max-height: 500px) { .map.is-near ~ .head .live-line { display: none; } }
+/* 手机近景：停着时，怎么办底下留一行，写高德查到什么；播放时收起。矮手机和横屏放不下 */
+@media screen and (max-width: 860px) and (max-height: 700px), screen and (max-height: 500px) {
+  .map.is-near ~ .head .live-line {
+    display: none;
+  }
+}
+@media (max-width: 860px) and (min-height: 701px) {
+  .app .is-now.is-rest.has-leads > :is(.head-ten, .head-song, .head-band, .head-auto) {
+    display: none;
+  }
+  .app .is-now.is-rest.has-leads > .leads {
+    position: static;
+  }
+  .app .is-now.is-rest > .live-line {
+    visibility: visible;
+    margin: 0;
+  }
+  .app .is-now.is-rest > .live-line button {
+    margin-block: -2px 0;
+    background: none;
+    font-size: 13px;
+    text-align: left;
+  }
+}
 @media screen and (min-width: 861px) and (min-height: 800px) {
-  .app:not(.is-open) .map.is-near ~ .head .leads { display: flex; align-items: center; gap: 18px; width: max-content; margin-top: 14px; }
-  .app:not(.is-open) .map.is-near ~ .head :is(.lead-do, .lead-act) { margin: 0; }
+  .app:not(.is-open) .map.is-near ~ .head .leads {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: max-content;
+    margin-top: 14px;
+  }
+  .app:not(.is-open) .map.is-near ~ .head :is(.lead-do, .lead-act) {
+    margin: 0;
+  }
 }
-@media screen and (min-width: 861px) and (max-height: 799px) { .app:not(.is-open) .map.is-near ~ .head .lead-do { margin-top: 12px; } }
+@media screen and (min-width: 861px) and (max-height: 799px) {
+  .app:not(.is-open) .map.is-near ~ .head .lead-do {
+    margin-top: 12px;
+  }
+}
 /* 矮手机和横屏：近景里只写几点，不写那两行字，别压着场馆 */
-@media (max-width: 860px) and (max-height: 700px), (max-height: 500px) { .map.is-near ~ .head .head-now span { display: none; } .map.is-near ~ .head .head-now time { font-size: 26px; line-height: 30px; } }
+@media (max-width: 860px) and (max-height: 700px), (max-height: 500px) {
+  .map.is-near ~ .head .head-now span {
+    display: none;
+  }
+  .map.is-near ~ .head .head-now time {
+    font-size: 26px;
+    line-height: 30px;
+  }
+}
 /* 标题里只有一个大数字，前后的话小一半：两步以外先看见数 */
 @media screen and (min-width: 1181px) and (min-height: 561px) {
-  .head-answer:has(.big) { margin-top: 8px; font-size: 26px; line-height: 1.2; } .head-answer .big { margin: 0 3px; font-size: 64px; line-height: 1.12; letter-spacing: -.015em; vertical-align: -3px; font-variant-numeric: tabular-nums; }
-  .is-open .head-answer:has(.big) { font-size: 24px; } .is-open .head-answer .big { font-size: 56px; }
+  .head-answer:has(.big) {
+    margin-top: 8px;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .head-answer .big {
+    margin: 0 3px;
+    font-size: 64px;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    vertical-align: -3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-open .head-answer:has(.big) {
+    font-size: 24px;
+  }
+  .is-open .head-answer .big {
+    font-size: 56px;
+  }
 }
-@media screen and (min-width: 1181px) and (max-height: 799px) { .head-answer .big, .is-open .head-answer .big { font-size: 52px; } }
-@media screen and (max-width: 860px) { .head-answer:has(.big) { font-size: 20px; line-height: 1.2; margin-top: 8px; } .head-answer .big { margin: 0 2px; font-size: 40px; vertical-align: -2px; } }
+@media screen and (min-width: 1181px) and (max-height: 799px) {
+  .head-answer .big,
+  .is-open .head-answer .big {
+    font-size: 52px;
+  }
+}
+@media screen and (max-width: 860px) {
+  .head-answer:has(.big) {
+    font-size: 20px;
+    line-height: 1.2;
+    margin-top: 8px;
+  }
+  .head-answer .big {
+    margin: 0 2px;
+    font-size: 40px;
+    vertical-align: -2px;
+  }
+}
 /* 单子抽出来时，标题底下只留一行；图例照旧缩在地图右下角，不横过来 */
-@media screen and (min-width: 861px) { .is-open .live-line .live-go { display: none; } .is-open .head .live-line button { flex-wrap: nowrap; white-space: nowrap; max-width: none; } }
+@media screen and (min-width: 861px) {
+  .is-open .live-line .live-go {
+    display: none;
+  }
+  .is-open .head .live-line button {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    max-width: none;
+  }
+}
 @media screen and (min-width: 1181px) {
-  .is-open .map.is-near ~ .legend { left: auto; right: calc(var(--sheet-w) + 24px); width: auto; max-width: 300px; display: block; }
-  .is-open .map.is-near ~ .legend ul { display: block; } .is-open .map.is-near ~ .legend .lg-note span { display: block; }
+  .is-open .map.is-near ~ .legend {
+    left: auto;
+    right: calc(var(--sheet-w) + 24px);
+    width: auto;
+    max-width: 300px;
+    display: block;
+  }
+  .is-open .map.is-near ~ .legend ul {
+    display: block;
+  }
+  .is-open .map.is-near ~ .legend .lg-note span {
+    display: block;
+  }
 }
 /* 手机上停在近景、没在播放：标题底下说怎么办，不重复钟点 */
 @media (max-width: 860px) and (min-height: 501px) {
-  .head-brand span { display: none; }
-  .is-now.is-rest > .head-now { display: none; } .is-now.is-rest.has-leads > .leads { visibility: visible; position: absolute; margin-top: 4px; padding-right: var(--r); } .is-now.is-rest > .leads :is(.lead-act, .lead-go) { display: none; }
+  .head-brand span {
+    display: none;
+  }
+  .is-now.is-rest > .head-now {
+    display: none;
+  }
+  .is-now.is-rest.has-leads > .leads {
+    visibility: visible;
+    position: absolute;
+    margin-top: 4px;
+    padding-right: var(--r);
+  }
+  .is-now.is-rest > .leads :is(.lead-act, .lead-go) {
+    display: none;
+  }
 }

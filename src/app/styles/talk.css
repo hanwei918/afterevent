@@ -1,15 +1,131 @@
 /* 助手真答的一遍：一份记录，不是聊天框。问和答是正文，中间谁查了什么缩进、调小 */
-.talk { margin-top: 14px; border-block: 1px solid var(--ink); }
-.talk > summary { padding-block: 11px; } .talk > summary b { display: block; font-size: 15px; line-height: 1.5; font-weight: 500; } .talk > summary span { display: block; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
-.talk ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.talk li { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 5px 0; } .talk li p { margin: 0; }
-.talk li > b { font-size: 13px; line-height: 1.6; font-weight: 500; color: var(--ink-2); }
-.talk .is-user { padding-top: 16px; } .talk .is-user + .is-tool { margin-top: 4px; } .talk .is-user:not(:first-child) { margin-top: 12px; border-top: 1px solid var(--rule); }
-.talk :is(.is-user, .is-assistant) > b { line-height: 1.7; color: var(--ink); } .talk :is(.is-user, .is-assistant) p { font-size: 15px; line-height: 1.6; text-wrap: pretty; } .talk .is-user p { font-weight: 500; } .talk .is-assistant { padding: 8px 0 12px; }
+.talk {
+  margin-top: 14px;
+  border-block: 1px solid var(--ink);
+}
+.talk > summary {
+  padding-block: 11px;
+}
+.talk > summary b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.talk > summary span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.talk ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.talk li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 5px 0;
+}
+.talk li p {
+  margin: 0;
+}
+.talk li > b {
+  font-size: 13px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.talk .is-user {
+  padding-top: 16px;
+}
+.talk .is-user + .is-tool {
+  margin-top: 4px;
+}
+.talk .is-user:not(:first-child) {
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.talk :is(.is-user, .is-assistant) > b {
+  line-height: 1.7;
+  color: var(--ink);
+}
+.talk :is(.is-user, .is-assistant) p {
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.talk .is-user p {
+  font-weight: 500;
+}
+.talk .is-assistant {
+  padding: 8px 0 12px;
+}
 /* 高德是灰的，我们是黑的，和上面千舆那张对照图同一套 */
-.talk .is-tool > b { position: relative; padding-left: 11px; } .talk .is-tool > b::before { content: ""; position: absolute; left: 0; top: .55em; bottom: -10px; width: 4px; background: var(--mark); } .talk .is-ours > b::before { background: var(--ink); } .talk .is-ours > b { color: var(--ink); }
-.talk .is-tool p { font-size: 13px; line-height: 1.55; } .talk .is-tool small { margin-left: 8px; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; } .talk .is-tool span { display: block; color: var(--ink-3); text-wrap: pretty; }
-.talk > .note { margin: 4px 0 14px; }
+.talk .is-tool > b {
+  position: relative;
+  padding-left: 11px;
+}
+.talk .is-tool > b::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  bottom: -10px;
+  width: 4px;
+  background: var(--mark);
+}
+.talk .is-ours > b::before {
+  background: var(--ink);
+}
+.talk .is-ours > b {
+  color: var(--ink);
+}
+.talk .is-tool p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.talk .is-tool small {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.talk .is-tool span {
+  display: block;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.talk > .note {
+  margin: 4px 0 14px;
+}
 
-.talk-who { margin: 0 0 14px; border-top: 1px solid var(--ink); } .talk-who div { display: grid; grid-template-columns: 8em minmax(0, 1fr); padding: 7px 0; border-bottom: 1px solid var(--rule); } .talk-who dt { font-size: 15px; font-weight: 500; } .talk-who dd { margin: 0; font-size: 15px; color: var(--ink-3); }
-.ask-eg .ask-real { margin-top: 4px; padding-top: 10px; border-top: 1px solid #3b484d; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.talk-who {
+  margin: 0 0 14px;
+  border-top: 1px solid var(--ink);
+}
+.talk-who div {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.talk-who dt {
+  font-size: 15px;
+  font-weight: 500;
+}
+.talk-who dd {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.ask-eg .ask-real {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #3b484d;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

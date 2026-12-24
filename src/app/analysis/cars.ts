@@ -30,6 +30,8 @@ export const CARS_FIRST: Cars = {
 }
 /** 打开网页的那一场换 n 组假设，不照千舆会少派车的有几组。算一遍要三四分钟，2026-12-24 算的 */
 export const CARS_SWAY = { n: 48, less: 9 }
+/** 同样这 48 组，不照千舆会少算 50 人以上的有几组，最多少算多少人；只有一组反过来，多算 45 人 */
+export const LESS_SWAY = { n: 48, less: 21, most: 1950 }
 /** 少派几辆；派到 60 辆也不够时，至少少派这么多 */
 export const short = (c: Cars): number => (c.need?.buses ?? MOST) - c.buses
 /** 附近照千舆定过的站口，换回一般车站的速度 */

@@ -76,6 +76,8 @@ export interface Scenario {
   gateFactor: number
   /** 其余站口的进站速度，1 = 默认。两样分开，是因为闸机全开往往只在一个站 */
   gateRest: number
+  /** 照自己那场的客流定过的站口：站名 → 平时每分钟放多少人，换掉我们估的。见 analysis/tune.ts */
+  gateAs?: Record<string, number>
   /** 散场时请地铁把站口放开：站名 → 每分钟放进多少人。开闸、免检、多开口都行，写的是要达到的速度 */
   gateTo?: Record<string, number>
   /** 站口给赶末班的人单开一条通道：照排就会没车的人里，有多少会走它。0 是没开 */
@@ -295,8 +297,19 @@ export const typical = (
   v: Venue,
 ): Pick<
   Scenario,
-  'attendance' | 'end' | 'usual' | 'rush' | 'tickets' | 'visitorShare' | 'walks' | 'pickup' | 'closed' | 'date'
+  | 'attendance'
+  | 'end'
+  | 'usual'
+  | 'rush'
+  | 'tickets'
+  | 'visitorShare'
+  | 'walks'
+  | 'pickup'
+  | 'closed'
+  | 'date'
+  | 'gateAs'
 > => ({
+  gateAs: undefined,
   walks: undefined,
   pickup: undefined,
   closed: undefined,
@@ -590,23 +603,28 @@ export class Model {
   }
 
   /** 当晚能进的车站；全封了就当没填 */
-  gates(s: Pick<Scenario, 'venue' | 'closed'>): Venue['access'] {
-    const all = this.venue(s.venue).access,
+  gates(s: Pick<Scenario, 'venue' | 'closed' | 'gateAs'>): Venue['access'] {
+    const as = s.gateAs,
+      own = this.venue(s.venue).access,
+      all = as ? own.map((a) => ({ ...a, gatePerMin: as[a.station] ?? a.gatePerMin })) : own,
       open = all.filter((a) => !s.closed?.includes(a.station))
     return open.length ? open : all
   }
   /** 主要站口：当晚能进的站里放行最快的那个，一样快就取离场馆近的 */
-  mainGate(s: Pick<Scenario, 'venue' | 'closed'>): Venue['access'][number] {
+  mainGate(s: Pick<Scenario, 'venue' | 'closed' | 'gateAs'>): Venue['access'][number] {
     return this.gates(s).reduce((a, b) => (b.gatePerMin > a.gatePerMin ? b : a))
   }
   access(s: Scenario): Access[] {
-    const main = this.mainGate(s)
+    const main = this.mainGate(s).station
     return this.gates(s).map((a) => ({
       station: this.stationId(s.service, a.station),
       // 站内这几分钟加在走路上：队伍整个往后挪几分钟，到站台的时刻和进了闸机再走几乎一样
       walk: Math.max(1, Math.round((s.walks?.[a.station] ?? a.meters) / s.pace)) + (s.inside ?? 0),
       // 说定了要放到多快的站照说定的算；本来就更快的不会变慢
-      gatePerMin: Math.max(a.gatePerMin * (a === main ? s.gateFactor : (s.gateRest ?? 1)), s.gateTo?.[a.station] ?? 0),
+      gatePerMin: Math.max(
+        a.gatePerMin * (a.station === main ? s.gateFactor : (s.gateRest ?? 1)),
+        s.gateTo?.[a.station] ?? 0,
+      ),
     }))
   }
   planTable(s: Scenario): PlanTable {

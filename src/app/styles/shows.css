@@ -1,55 +1,438 @@
 /* 我的场次：和夜城同一块台面，盖在推演那一页上面 */
-.mine { display: none; }
+.mine {
+  display: none;
+}
 @media screen {
-  .mine { --saved: #e0b875; --lost: var(--lost-n); --ink: var(--night-ink); --ink-2: #9eabae; --rule: #29343a; --rule-2: #46545a; --flap: #263137; --flap-over: #324047; --on: #11181b; --on-2: #46545a; --ink-over: #fff; --link: var(--night-ink); --off: #2b373d; --off-2: #9eabae;
-    position: absolute; z-index: 8; inset: 0 var(--spine-w) 0 0; display: block; overflow: auto; overscroll-behavior: contain; padding: 20px 40px 40px 24px; color: var(--ink); background: var(--land); color-scheme: dark; scrollbar-width: thin; scrollbar-color: #48555a transparent; }
-  .mine > * { max-width: 1240px; }
-  .mine-head .head-top { margin-bottom: 22px; } .mine-head h1 { font-size: 34px; line-height: 1.28; } .mine-head > p:last-child { margin-top: 6px; color: var(--ink-2); }
+  .mine {
+    --saved: #e0b875;
+    --lost: var(--lost-n);
+    --ink: var(--night-ink);
+    --ink-2: #9eabae;
+    --rule: #29343a;
+    --rule-2: #46545a;
+    --flap: #263137;
+    --flap-over: #324047;
+    --on: #11181b;
+    --on-2: #46545a;
+    --ink-over: #fff;
+    --link: var(--night-ink);
+    --off: #2b373d;
+    --off-2: #9eabae;
+    position: absolute;
+    z-index: 8;
+    inset: 0 var(--spine-w) 0 0;
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 20px 40px 40px 24px;
+    color: var(--ink);
+    background: var(--land);
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: #48555a transparent;
+  }
+  .mine > * {
+    max-width: 1240px;
+  }
+  .mine-head .head-top {
+    margin-bottom: 22px;
+  }
+  .mine-head h1 {
+    font-size: 34px;
+    line-height: 1.28;
+  }
+  .mine-head > p:last-child {
+    margin-top: 6px;
+    color: var(--ink-2);
+  }
 
   /* 填一场：五格一排，底下是当场算出来的数 */
-  .mine-now { margin-top: 26px; background: #141b1f; }
-  .mine-form { display: grid; grid-template-columns: 1.7fr 1fr 1.25fr .8fr .7fr; }
-  .mine-form label { min-width: 0; padding: 14px 18px 12px; box-shadow: inset -1px 0 var(--rule); } .mine-form label:last-child { box-shadow: none; }
-  .mine-form span { display: block; font-size: 13px; color: var(--ink-2); }
-  .mine-form :is(input, select) { width: 100%; height: 38px; padding: 0; border: 0; outline: 0; background: none; font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; } .mine-form option { background: #141b1f; font-size: 15px; }
-  .is-day { position: relative; } .is-day b { display: block; height: 38px; line-height: 38px; font-size: 20px; white-space: nowrap; overflow: hidden; } .mine-form .is-day input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; } .is-day input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-  .mine-form ::placeholder { color: #6d7a7e; font-weight: 400; opacity: 1; }
-  .mine-form label:focus-within { box-shadow: inset 0 -2px var(--ink); } .mine-form label:hover { background: #1b2429; }
-  .mine-sum { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--rule); } .mine-sum p { flex: 1; font-size: 15px; color: var(--ink-2); } .mine-sum p b { color: var(--lost); font-size: 20px; margin-right: 6px; } .mine-sum p span { display: block; color: var(--ink); font-size: 14px; }
-  .mine-sum button { margin: 0; min-height: 40px; min-width: 112px; } .mine-sum .primary:disabled { background: var(--off); color: var(--off-2); cursor: default; }
+  .mine-now {
+    margin-top: 26px;
+    background: #141b1f;
+  }
+  .mine-form {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr 1.25fr 0.8fr 0.7fr;
+  }
+  .mine-form label {
+    min-width: 0;
+    padding: 14px 18px 12px;
+    box-shadow: inset -1px 0 var(--rule);
+  }
+  .mine-form label:last-child {
+    box-shadow: none;
+  }
+  .mine-form span {
+    display: block;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .mine-form :is(input, select) {
+    width: 100%;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font-size: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .mine-form option {
+    background: #141b1f;
+    font-size: 15px;
+  }
+  .is-day {
+    position: relative;
+  }
+  .is-day b {
+    display: block;
+    height: 38px;
+    line-height: 38px;
+    font-size: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mine-form .is-day input {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .is-day input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .mine-form ::placeholder {
+    color: #6d7a7e;
+    font-weight: 400;
+    opacity: 1;
+  }
+  .mine-form label:focus-within {
+    box-shadow: inset 0 -2px var(--ink);
+  }
+  .mine-form label:hover {
+    background: #1b2429;
+  }
+  .mine-sum {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--rule);
+  }
+  .mine-sum p {
+    flex: 1;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .mine-sum p b {
+    color: var(--lost);
+    font-size: 20px;
+    margin-right: 6px;
+  }
+  .mine-sum p span {
+    display: block;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .mine-sum button {
+    margin: 0;
+    min-height: 40px;
+    min-width: 112px;
+  }
+  .mine-sum .primary:disabled {
+    background: var(--off);
+    color: var(--off-2);
+    cursor: default;
+  }
 
   /* 贴一整月 */
-  .mine-paste { margin-top: 2px; padding: 0 18px; background: #141b1f; } .mine-paste summary { padding: 11px 0; font-size: 15px; } .mine-paste summary span { margin-left: 16px; font-size: 14px; color: var(--ink-2); }
-  .mine-paste p { font-size: 14px; color: var(--ink-2); } .mine-paste textarea { display: block; width: 100%; margin: 10px 0; padding: 12px 14px; border: 1px solid var(--rule-2); background: var(--land); font-size: 15px; line-height: 1.7; resize: vertical; } .mine-paste textarea::placeholder { color: #7d8a8e; opacity: 1; }
-  .mine-paste ul { font-size: 14px; color: var(--lamp); } .mine-paste .primary { margin: 6px 0 18px; } .mine-paste .primary:disabled { background: var(--off); color: var(--off-2); cursor: default; }
+  .mine-paste {
+    margin-top: 2px;
+    padding: 0 18px;
+    background: #141b1f;
+  }
+  .mine-paste summary {
+    padding: 11px 0;
+    font-size: 15px;
+  }
+  .mine-paste summary span {
+    margin-left: 16px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .mine-paste p {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .mine-paste textarea {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--rule-2);
+    background: var(--land);
+    font-size: 15px;
+    line-height: 1.7;
+    resize: vertical;
+  }
+  .mine-paste textarea::placeholder {
+    color: #7d8a8e;
+    opacity: 1;
+  }
+  .mine-paste ul {
+    font-size: 14px;
+    color: var(--lamp);
+  }
+  .mine-paste .primary {
+    margin: 6px 0 18px;
+  }
+  .mine-paste .primary:disabled {
+    background: var(--off);
+    color: var(--off-2);
+    cursor: default;
+  }
 
-  .show { margin-top: 44px; }
+  .show {
+    margin-top: 44px;
+  }
   /* 三场以上，一场收成一行，点开才并排 */
-  .show-sum { grid-column: 2; display: grid; grid-template-columns: 12.5em 9.5em 14px; align-items: baseline; gap: 0 14px; padding: 0; border: 0; background: none; font-size: 14px; color: var(--ink-2); text-align: right; } .show-sum > span:only-of-type { grid-column: 1 / 3; }
-  .show-sum b { font-size: 24px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; } .show-sum .is-red { color: var(--lost); }
-  .show-sum i { align-self: center; width: 8px; height: 8px; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); } .show-sum[aria-expanded=true] i { transform: translateY(2px) rotate(225deg); } .show-sum:hover i { border-color: var(--ink); }
-  .is-row { margin-top: 0; } .mine-list .is-row:first-child { margin-top: 32px; } .show.is-row > header { padding: 14px 0 12px; border-color: var(--rule); } .is-row h2 { font-size: 18px; } .is-row + .show:not(.is-row) { margin-top: 20px; }
-  .show > header p small { display: block; font-size: 13px; color: var(--lamp); }
-  .show > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 24px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
-  .show h2 { font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; } .show > header p { grid-row: 2; font-size: 14px; color: var(--ink-2); }
-  .show-do { grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
-  .show-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-  .show-plans > li { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; padding: 16px 24px 4px 0; } .show-plans > li + li { padding-left: 24px; box-shadow: inset 1px 0 var(--rule); }
-  .show-plans h3 { font-size: 15px; line-height: 1.45; text-wrap: balance; } .show-n { font-size: 14px; color: var(--ink-2); white-space: nowrap; } .show-n b { font-size: 40px; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .show-s { margin: 8px 0 12px; font-size: 13px; color: var(--ink-2); } .show-plans li > div { display: flex; align-items: center; gap: 16px; font-size: 14px; } .show-plans .quiet { margin: 0; min-height: 36px; min-width: 76px; }
-  .show-plans > .is-add { display: block; } .show-plans .is-add p { margin-bottom: 12px; font-size: 14px; line-height: 1.7; color: var(--ink-2); }
-  .show .dots-key { margin-top: 14px; }
-  .show-plans .dots { grid-area: auto; }
-  .is-sample .dots rect:not(.is-red) { fill: var(--rule); }
-  .mine-none { margin-top: 40px; color: var(--ink-2); } .mine-foot { margin-top: 48px; font-size: 13px; color: var(--ink-2); }
+  .show-sum {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: 12.5em 9.5em 14px;
+    align-items: baseline;
+    gap: 0 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    color: var(--ink-2);
+    text-align: right;
+  }
+  .show-sum > span:only-of-type {
+    grid-column: 1 / 3;
+  }
+  .show-sum b {
+    font-size: 24px;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .show-sum .is-red {
+    color: var(--lost);
+  }
+  .show-sum i {
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    border: solid var(--ink-2);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .show-sum[aria-expanded='true'] i {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .show-sum:hover i {
+    border-color: var(--ink);
+  }
+  .is-row {
+    margin-top: 0;
+  }
+  .mine-list .is-row:first-child {
+    margin-top: 32px;
+  }
+  .show.is-row > header {
+    padding: 14px 0 12px;
+    border-color: var(--rule);
+  }
+  .is-row h2 {
+    font-size: 18px;
+  }
+  .is-row + .show:not(.is-row) {
+    margin-top: 20px;
+  }
+  .show > header p small {
+    display: block;
+    font-size: 13px;
+    color: var(--lamp);
+  }
+  .show > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .show h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .show > header p {
+    grid-row: 2;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .show-do {
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 14px;
+  }
+  .show-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .show-plans > li {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    align-content: start;
+    padding: 16px 24px 4px 0;
+  }
+  .show-plans > li + li {
+    padding-left: 24px;
+    box-shadow: inset 1px 0 var(--rule);
+  }
+  .show-plans h3 {
+    font-size: 15px;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .show-n {
+    font-size: 14px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .show-n b {
+    font-size: 40px;
+    line-height: 1.15;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .show-s {
+    margin: 8px 0 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .show-plans li > div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .show-plans .quiet {
+    margin: 0;
+    min-height: 36px;
+    min-width: 76px;
+  }
+  .show-plans > .is-add {
+    display: block;
+  }
+  .show-plans .is-add p {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .show .dots-key {
+    margin-top: 14px;
+  }
+  .show-plans .dots {
+    grid-area: auto;
+  }
+  .is-sample .dots rect:not(.is-red) {
+    fill: var(--rule);
+  }
+  .mine-none {
+    margin-top: 40px;
+    color: var(--ink-2);
+  }
+  .mine-foot {
+    margin-top: 48px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
 }
-@media screen and (max-width: 1080px) { .mine-form { grid-template-columns: 1fr 1fr 1fr; } .mine-form .is-name { grid-column: 1 / -1; } .mine-form label { border-bottom: 1px solid var(--rule); } }
+@media screen and (max-width: 1080px) {
+  .mine-form {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .mine-form .is-name {
+    grid-column: 1 / -1;
+  }
+  .mine-form label {
+    border-bottom: 1px solid var(--rule);
+  }
+}
 @media screen and (max-width: 860px), screen and (max-height: 500px) {
-  .mine { position: fixed; inset: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) var(--r) calc(32px + env(safe-area-inset-bottom, 0px)) var(--l); }
-  .mine-head h1 { font-size: 26px; } .mine-form { grid-template-columns: 1fr 1fr; } .mine-form label { padding-inline: 14px; }
-  .mine-sum { flex-wrap: wrap; } .mine-sum p { flex: 1 0 100%; } .mine-sum button { flex: 1; min-height: 44px; }
-  .show > header { grid-template-columns: 1fr; } .show > header p, .show-do { grid-row: auto; } .show-do button, .show-plans button { min-height: 44px; }
-  .show-sum { grid-column: 1; grid-template-columns: auto auto 1fr; justify-content: start; min-height: 44px; } .show-sum i { justify-self: end; }
-  .show-plans { grid-template-columns: 1fr; } .show-plans > li, .show-plans > li + li { padding: 16px 0; box-shadow: none; border-bottom: 1px solid var(--rule); } 
+  .mine {
+    position: fixed;
+    inset: 0;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) var(--r) calc(32px + env(safe-area-inset-bottom, 0px)) var(--l);
+  }
+  .mine-head h1 {
+    font-size: 26px;
+  }
+  .mine-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mine-form label {
+    padding-inline: 14px;
+  }
+  .mine-sum {
+    flex-wrap: wrap;
+  }
+  .mine-sum p {
+    flex: 1 0 100%;
+  }
+  .mine-sum button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .show > header {
+    grid-template-columns: 1fr;
+  }
+  .show > header p,
+  .show-do {
+    grid-row: auto;
+  }
+  .show-do button,
+  .show-plans button {
+    min-height: 44px;
+  }
+  .show-sum {
+    grid-column: 1;
+    grid-template-columns: auto auto 1fr;
+    justify-content: start;
+    min-height: 44px;
+  }
+  .show-sum i {
+    justify-self: end;
+  }
+  .show-plans {
+    grid-template-columns: 1fr;
+  }
+  .show-plans > li,
+  .show-plans > li + li {
+    padding: 16px 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--rule);
+  }
 }
-.page-switch small { margin-left: 3px; font-size: 12px; color: var(--night-2); font-variant-numeric: tabular-nums; }
+.page-switch small {
+  margin-left: 3px;
+  font-size: 12px;
+  color: var(--night-2);
+  font-variant-numeric: tabular-nums;
+}

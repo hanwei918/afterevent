@@ -3,7 +3,17 @@
 import { bandOf, draws } from './doubt.ts'
 import { extMax } from './recommend.ts'
 import { withoutDense } from './dense.ts'
-import { bareOf, busFee, endEarly, lineBar, planned, sooner, withLine, type Model, type Scenario } from '../state/scenario.ts'
+import {
+  bareOf,
+  busFee,
+  endEarly,
+  lineBar,
+  planned,
+  sooner,
+  withLine,
+  type Model,
+  type Scenario,
+} from '../state/scenario.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { about, gap, lessOf } from '../text/text.ts'
 

@@ -4,7 +4,17 @@ import { withoutDense } from './dense.ts'
 import { bandOf, draws } from './doubt.ts'
 import { EARLY, SOONEST } from './moves.ts'
 import { earlyLabel, recommend, specialLabel, type Advice, type Limits } from './recommend.ts'
-import { bareOf, BUS_LOAD, busFee, lineBar, planned, sooner, withLine, type Model, type Scenario } from '../state/scenario.ts'
+import {
+  bareOf,
+  BUS_LOAD,
+  busFee,
+  lineBar,
+  planned,
+  sooner,
+  withLine,
+  type Model,
+  type Scenario,
+} from '../state/scenario.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { about, afterText, lineText } from '../text/text.ts'
 

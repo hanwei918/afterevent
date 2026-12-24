@@ -167,29 +167,68 @@ function adopt(t: Talk) {
   talks.value = talks.peek().map((x) => (x.id === t.id ? { ...x, late: { say: '已经套用到地图。', event: null } } : x))
 }
 
-/** 答案露出来多少字；再长的收在「展开细节」里 */
-const ROOM = 260
-/** 自己算的答案，第一句就是结论，加重；后面是依据，太长就先收着 */
-function Said({ text, own }: { text: string; own: boolean }) {
+/** 结论底下先露多少字；再长的收在「展开细节」里 */
+const ROOM = 110
+/** 自己算的答案分三层：头一句结论写大；接着露两三句；其余收着。换了场次的，「已换到哪里」放到结论后面。
+ *  大模型写的话次序说不准，原样写出来 */
+export function layers(text: string): { head: string; near: string[]; more: string[] } {
   const ls = text.split('\n').filter(Boolean),
-    cut = own ? ls[0].indexOf('。') + 1 : 0
+    first = ls[0]?.match(/[^。]*。|[^。]+$/g) ?? [],
+    at = /^已/.test(first[0] ?? '') ? first.findIndex((x, i) => i < 4 && /赶不上|最晚|还剩|剩约/.test(x)) : 0,
+    k = Math.max(0, at),
+    // 「周末，鸟巢 22:00 散场，去回龙观最晚……」：哪一场上面写着，从结论写起
+    head = (first[k] ?? '').replace(/^(?:[^，。]{2,14}，)?[^，。]{2,12} \d\d:\d\d 散场(?:后)?，(?=去|最晚)/, ''),
+    cut = head.search(/，其中|，坐到|；/),
+    rest = [
+      [...first.slice(0, k), cut > 0 ? head.slice(cut + 1) : '', ...first.slice(k + 1)].filter(Boolean),
+      ...ls.slice(1).map((l) => l.match(/[^。]*。|[^。]+$/g) ?? [l]),
+    ].filter((x) => x.length)
+  const near: string[] = [],
+    more: string[] = []
   let n = 0
-  const at = ls.findIndex((l, k) => (n += l.length) > ROOM && k > 0),
-    // 带链接的要点得着，不收
-    keep = !own || at < 0 || ls.slice(at).some((l) => l.includes('http')) ? ls.length : at,
-    line = (l: string, k: number) => (
-      <p key={k}>
-        {!k && cut > 0 && <b>{links(l.slice(0, cut))}</b>}
-        {links(k ? l : l.slice(cut))}
-      </p>
+  for (const line of rest) {
+    let a = '',
+      b = ''
+    for (const x of line) {
+      // 只剩一句短的，不值得收
+      if (!b && (n === 0 || n + x.length <= ROOM)) a += x
+      else b += x
+      n += x.length
+    }
+    if (a) near.push(a)
+    if (b) more.push(b)
+  }
+  const all = more.join('').length
+  // 带链接的要点得着；剩得太少的，也直接写出来
+  return all < 24 || more.some((l) => l.includes('http'))
+    ? { head: cut > 0 ? `${head.slice(0, cut)}。` : head, near: rest.map((x) => x.join('')), more: [] }
+    : { head: cut > 0 ? `${head.slice(0, cut)}。` : head, near, more }
+}
+function Said({ text, own }: { text: string; own: boolean }) {
+  if (!own)
+    return (
+      <>
+        {text
+          .split('\n')
+          .filter(Boolean)
+          .map((l, k) => (
+            <p key={k}>{links(l)}</p>
+          ))}
+      </>
     )
+  const { head, near, more } = layers(text)
   return (
     <>
-      {ls.slice(0, keep).map(line)}
-      {keep < ls.length && (
+      <p class="ask-head">{links(head)}</p>
+      {near.map((l, k) => (
+        <p key={k}>{links(l)}</p>
+      ))}
+      {more.length > 0 && (
         <details>
           <summary>展开细节</summary>
-          {ls.slice(keep).map((l, k) => line(l, keep + k))}
+          {more.map((l, k) => (
+            <p key={k}>{links(l)}</p>
+          ))}
         </details>
       )}
     </>
@@ -289,7 +328,13 @@ export function Ask() {
                   <div class="ask-a">
                     <Said text={t.a.text} own={t.a.by !== 'llm'} />
                     <p>
-                      <small style={SMALL}>{t.a.by === 'llm' ? llmBy(t.steps) : '数字由推演引擎现算'}</small>
+                      <small style={SMALL}>
+                        {t.a.by === 'llm'
+                          ? llmBy(t.steps)
+                          : /这是照高德的末班倒推的/.test(t.a.text)
+                            ? '末班照高德现查的，其余由推演引擎现算'
+                            : '数字由推演引擎现算'}
+                      </small>
                     </p>
                   </div>
                 ) : t.error ? (

@@ -1,44 +1,346 @@
 /* 怎么办：每种安排一行，横条红的是还剩的人，绿的是送走的人 */
-.page .moves h2, .page .auto h2 { font-size: 20px; }
-.rows { margin-top: 14px; border-top: 1px solid var(--ink); }
-.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: baseline; gap: 0 16px; padding: 13px 0 14px; border-bottom: 1px solid var(--rule); }
-.row-t { font-size: 16px; line-height: 1.45; text-wrap: pretty; }
-.row-n { font-size: 13px; color: var(--ink-2); white-space: nowrap; } .row-n b { font-size: 22px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; margin: 0 1px; }
-.row-bar { grid-column: 1 / -1; position: relative; display: block; height: 8px; margin: 8px 0 7px; background: var(--bus-soft); }
-.row-bar i { position: absolute; inset: 0 auto 0 0; width: calc(100% * var(--k)); background: var(--lost); box-shadow: 2px 0 var(--paper); }
-.row-bar[style*="--g"]::after { content: ""; position: absolute; left: calc(100% * var(--g)); top: -4px; bottom: -4px; width: 2px; background: var(--ink); box-shadow: 0 0 0 1px var(--paper); }
-.row-s { grid-column: 1 / -1; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; font-size: 13px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
-.row-s .quiet { flex: none; margin-top: 0; min-width: 72px; color: var(--ink); } .rows .quiet[aria-pressed=true], .moves .quiet[aria-pressed=true] { background: var(--flap-on); color: var(--on); }
-.row-what { display: block; color: var(--ink); font-size: 14px; }
-.rows .note { grid-column: 1 / -1; margin-top: 6px; }
-.rows > .is-on { box-shadow: -28px 0 var(--spine), 28px 0 var(--spine); background: var(--spine); }
-.rows > .is-on .row-bar i, .rows > .is-on .row-bar::after { --paper: var(--spine); }
-.moves .fall b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.is-drop { margin-top: 16px; } .is-drop .primary { display: block; margin-top: 10px; }
-.verdict { margin-top: 14px; font-size: 15px; line-height: 1.7; text-wrap: pretty; }
-/* 三种办法三行：做什么、还剩多少人、谁点头 */
-.plans { margin: 14px 0 0; border-top: 1px solid var(--ink); }
-.plans > li { display: grid; grid-template: "t b" auto "n b" auto "d d" auto "s s" auto / minmax(0, 1fr) 76px; align-items: center; gap: 0 16px; padding: 15px 0 16px; border-bottom: 1px solid var(--rule); }
-.plans > li > b { grid-area: t; font-size: 15px; line-height: 1.45; text-wrap: pretty; } .plans small { grid-area: s; margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
-.plans-n { grid-area: n; font-size: 14px; color: var(--ink-2); white-space: nowrap; } .plans-n b { font-size: 38px; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.01em; margin-right: 2px; }
-.plans button, .plans i { grid-area: b; align-self: center; margin: 0; padding: 0; min-height: 40px; min-width: 0; } .plans i { font-style: normal; font-size: 13px; line-height: 40px; text-align: center; color: var(--ink-2); }
-.plans .is-wait { grid-template: "t b" auto "s s" auto / minmax(0, 1fr) 76px; } .plans .is-wait .plans-n { grid-area: b; text-align: center; }
-.dots { grid-area: d; display: block; width: 100%; margin-top: 9px; overflow: visible; } .dots rect { fill: var(--saved); } .dots .is-red { fill: var(--lost); }
-.dots-key { margin-top: 10px; font-size: 13px; color: var(--ink-2); } .dots-key i { display: inline-block; width: 8px; height: 8px; margin: 0 2px 0 8px; background: var(--saved); } .dots-key .is-red { background: var(--lost); }
-.plans > .is-on { box-shadow: -28px 0 var(--spine), 28px 0 var(--spine); background: var(--spine); }
-.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.tier-say { margin-top: 20px; font-size: 20px; line-height: 1.4; font-weight: 500; outline: none; scroll-margin-top: 16px; }
-.hand { margin-top: 40px; border-top: 1px solid var(--ink); padding-top: 12px; font-size: 15px; } .hand > summary { font-size: 20px; font-weight: 500; }
-.hand > section { margin-top: 28px; } .hand h2 { font-size: 16px; margin-bottom: 8px; }
-.lines .line-way { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; } .line-way small { font-size: 13px; color: var(--ink-2); }
-@media (max-width: 860px), (max-height: 500px) {
-  .plans > .is-on { box-shadow: -16px 0 var(--spine), 16px 0 var(--spine); } .plans button { min-height: 44px; }
-  .rows > .is-on { box-shadow: -16px 0 var(--spine), 16px 0 var(--spine); }
-  .row-s .quiet { min-height: 44px; min-width: 80px; } .link { min-height: 32px; }
+.page .moves h2,
+.page .auto h2 {
+  font-size: 20px;
 }
-.moves-who { display: block; color: var(--ink); font-size: 14px; } .moves-oft { display: block; }
-.row-bar.is-less { background: var(--track); margin-bottom: 9px; } .row-bar.is-less i { background: var(--bus); box-shadow: none; }
-.row-bar u { position: absolute; left: calc(100% * var(--a)); width: calc(100% * (var(--b) - var(--a))); top: 50%; height: 0; border-top: 1px solid var(--ink); } .row-bar u::before, .row-bar u::after { content: ""; position: absolute; top: -5px; height: 9px; width: 1px; background: var(--ink); } .row-bar u::after { right: 0; }
-.rows .quiet[aria-pressed=false] { background: none; box-shadow: inset 0 0 0 1px var(--ink); } .rows .quiet[aria-pressed=false]:hover { background: var(--ink); color: var(--on); }
-.moves + .moves { margin-top: 44px; }
-.skips { margin: 14px 0; } .skips p { margin: 0; } .skips-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 !important; } .skips .quiet { margin: 0; padding: 0 12px; min-height: 36px; }
+.rows {
+  margin-top: 14px;
+  border-top: 1px solid var(--ink);
+}
+.rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 13px 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.row-t {
+  font-size: 16px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.row-n {
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.row-n b {
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin: 0 1px;
+}
+.row-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  display: block;
+  height: 8px;
+  margin: 8px 0 7px;
+  background: var(--bus-soft);
+}
+.row-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% * var(--k));
+  background: var(--lost);
+  box-shadow: 2px 0 var(--paper);
+}
+.row-bar[style*='--g']::after {
+  content: '';
+  position: absolute;
+  left: calc(100% * var(--g));
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.row-s {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.row-s .quiet {
+  flex: none;
+  margin-top: 0;
+  min-width: 72px;
+  color: var(--ink);
+}
+.rows .quiet[aria-pressed='true'],
+.moves .quiet[aria-pressed='true'] {
+  background: var(--flap-on);
+  color: var(--on);
+}
+.row-what {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+.rows .note {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+.rows > .is-on {
+  box-shadow:
+    -28px 0 var(--spine),
+    28px 0 var(--spine);
+  background: var(--spine);
+}
+.rows > .is-on .row-bar i,
+.rows > .is-on .row-bar::after {
+  --paper: var(--spine);
+}
+.moves .fall b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.is-drop {
+  margin-top: 16px;
+}
+.is-drop .primary {
+  display: block;
+  margin-top: 10px;
+}
+.verdict {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+/* 三种办法三行：做什么、还剩多少人、谁点头 */
+.plans {
+  margin: 14px 0 0;
+  border-top: 1px solid var(--ink);
+}
+.plans > li {
+  display: grid;
+  grid-template: 't b' auto 'n b' auto 'd d' auto 's s' auto / minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 0 16px;
+  padding: 15px 0 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.plans > li > b {
+  grid-area: t;
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.plans small {
+  grid-area: s;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.plans-n {
+  grid-area: n;
+  font-size: 14px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.plans-n b {
+  font-size: 38px;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  margin-right: 2px;
+}
+.plans button,
+.plans i {
+  grid-area: b;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  min-height: 40px;
+  min-width: 0;
+}
+.plans i {
+  font-style: normal;
+  font-size: 13px;
+  line-height: 40px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.plans .is-wait {
+  grid-template: 't b' auto 's s' auto / minmax(0, 1fr) 76px;
+}
+.plans .is-wait .plans-n {
+  grid-area: b;
+  text-align: center;
+}
+.dots {
+  grid-area: d;
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  overflow: visible;
+}
+.dots rect {
+  fill: var(--saved);
+}
+.dots .is-red {
+  fill: var(--lost);
+}
+.dots-key {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dots-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px 0 8px;
+  background: var(--saved);
+}
+.dots-key .is-red {
+  background: var(--lost);
+}
+.plans > .is-on {
+  box-shadow:
+    -28px 0 var(--spine),
+    28px 0 var(--spine);
+  background: var(--spine);
+}
+.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.tier-say {
+  margin-top: 20px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 500;
+  outline: none;
+  scroll-margin-top: 16px;
+}
+.hand {
+  margin-top: 40px;
+  border-top: 1px solid var(--ink);
+  padding-top: 12px;
+  font-size: 15px;
+}
+.hand > summary {
+  font-size: 20px;
+  font-weight: 500;
+}
+.hand > section {
+  margin-top: 28px;
+}
+.hand h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.lines .line-way {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.line-way small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+@media (max-width: 860px), (max-height: 500px) {
+  .plans > .is-on {
+    box-shadow:
+      -16px 0 var(--spine),
+      16px 0 var(--spine);
+  }
+  .plans button {
+    min-height: 44px;
+  }
+  .rows > .is-on {
+    box-shadow:
+      -16px 0 var(--spine),
+      16px 0 var(--spine);
+  }
+  .row-s .quiet {
+    min-height: 44px;
+    min-width: 80px;
+  }
+  .link {
+    min-height: 32px;
+  }
+}
+.moves-who {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+.moves-oft {
+  display: block;
+}
+.row-bar.is-less {
+  background: var(--track);
+  margin-bottom: 9px;
+}
+.row-bar.is-less i {
+  background: var(--bus);
+  box-shadow: none;
+}
+.row-bar u {
+  position: absolute;
+  left: calc(100% * var(--a));
+  width: calc(100% * (var(--b) - var(--a)));
+  top: 50%;
+  height: 0;
+  border-top: 1px solid var(--ink);
+}
+.row-bar u::before,
+.row-bar u::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  height: 9px;
+  width: 1px;
+  background: var(--ink);
+}
+.row-bar u::after {
+  right: 0;
+}
+.rows .quiet[aria-pressed='false'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.rows .quiet[aria-pressed='false']:hover {
+  background: var(--ink);
+  color: var(--on);
+}
+.moves + .moves {
+  margin-top: 44px;
+}
+.skips {
+  margin: 14px 0;
+}
+.skips p {
+  margin: 0;
+}
+.skips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 !important;
+}
+.skips .quiet {
+  margin: 0;
+  padding: 0 12px;
+  min-height: 36px;
+}

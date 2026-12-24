@@ -40,6 +40,8 @@ import {
 } from '../state/city.ts'
 import { hallsNear, type Hit } from '../state/find.ts'
 import { amapRest, config } from '../live/amap.ts'
+import { LINES_SAY } from '../live/amap-used.ts'
+import { checkCity, cityChecks, citySay } from '../live/city.ts'
 import { canQuery } from '../../amap/config.ts'
 import { searchUri } from '../../amap/uri.ts'
 import { city } from '../state/page.ts'
@@ -96,6 +98,7 @@ export function City({ data }: { data: MapData }) {
       <aside class="city-sheet" aria-label="选中的站和从图里看出来的事">
         {ready ? (
           <>
+            <Asked />
             <Chosen d={ready} />
             <Facts d={ready} />
             <Rings d={ready} />
@@ -123,6 +126,47 @@ export function City({ data }: { data: MapData }) {
         {ended.value || (heard.current && now)}
       </p>
     </div>
+  )
+}
+
+/** 高德核过没有：接了高德，当场抽几个场馆核；没接，说首末站末班核过 */
+function Asked() {
+  const on = canQuery(config.value),
+    x = cityChecks.value
+  useEffect(() => (on ? checkCity() : undefined), [on])
+  return (
+    <section class="city-asked" role="status">
+      {!on ? (
+        <p>{LINES_SAY}。</p>
+      ) : !x?.rows.length ? (
+        <p>{!x || x.busy ? '正在请高德核四个场馆的末班……' : `${LINES_SAY}。高德这次没查成。`}</p>
+      ) : (
+        <>
+          <p>
+            <b>
+              高德 {clock(x.at)} 核了 {x.rows.length} 个场馆
+            </b>
+            ，各抽最难回家的一个片区：{citySay(x.rows)}。
+          </p>
+          <ul>
+            {x.rows.map((r) => (
+              <li key={r.venue}>
+                {r.venue}去{placeText(r.area)}
+                <span>
+                  {r.amap == null
+                    ? '高德没给全程坐地铁的走法'
+                    : r.ours < 0
+                      ? '散场时已经没车'
+                      : r.amap === r.ours
+                        ? '一分钟不差'
+                        : `高德${r.amap < r.ours ? '早' : '晚'} ${Math.abs(r.amap - r.ours)} 分钟`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 

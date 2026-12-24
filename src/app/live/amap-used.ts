@@ -156,7 +156,7 @@ export const AMAP_USED: AmapUse[] = [
     id: 'own',
     name: '我们自己的 MCP Server 和 Skill',
     use: '把散场这件事补给助手：最晚几点走、延哪条线、车开往哪、末班过了怎么回。',
-    found: '一共 17 个工具，不联网也能用；和高德官方 MCP 装在一起，各管各的。',
+    found: '一共 18 个工具，不联网也能用；和高德官方 MCP 装在一起，各管各的。',
     without: '助手只装官方的，停运以后照样给地铁方案，也不知道末班几点',
     day: DAY,
     local: true,

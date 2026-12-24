@@ -2,8 +2,11 @@
  *  字尽量少：每条一句结果、一句局限，怎么比的点开看 */
 import { useState } from 'preact/hooks'
 import { model, num, packs, scenario, set, shown } from '../state/store.ts'
-import { DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
+import { bareOf, DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
 import { lineText } from '../text/text.ts'
+import { FIT, parseGates, tune, type Tuned as Fit } from '../analysis/tune.ts'
+import { ask } from '../state/client.ts'
+import type { View } from '../state/view.ts'
 import { parseTickets } from '../analysis/tickets.ts'
 import { slowExtra, SLOW_PACE } from '../state/view.ts'
 import { GAPS, LAYERS, proofsOf, RULE, TUNED, type Proof } from '../analysis/proof.ts'
@@ -133,7 +136,118 @@ function Tuned() {
         </tbody>
       </table>
       <p class="note">{TUNED.note}</p>
+      <TuneOwn />
     </section>
+  )
+}
+
+/** 别的场馆照自己那场的客流定：贴上各站口占比，当场反推站口放多快 */
+function TuneOwn() {
+  const s = scenario.value,
+    gates = model.gates(s),
+    [text, setText] = useState(''),
+    [say, setSay] = useState(''),
+    [fit, setFit] = useState<Fit | null>(null),
+    pct = (x: number) => `${Math.round(x * 100)}%`
+  const go = async () => {
+    const all = model.gates({ ...s, gateAs: undefined }),
+      { got, miss } = parseGates(
+        text,
+        all.map((g) => g.station),
+      ),
+      on = all.filter((g) => got.has(g.station))
+    setFit(null)
+    if (on.length < 2 || miss.length)
+      return setSay(
+        `${miss.length ? `没认出：${miss.slice(0, 4).join('、')}。` : ''}至少写两个站。这里的站口有${all.map((g) => g.station).join('、')}。`,
+      )
+    setSay('正在一遍一遍推演，要几秒钟。')
+    try {
+      const bare = { ...bareOf(s), gateAs: undefined },
+        r = await tune(
+          on.map((g) => ({ station: g.station, rate: g.gatePerMin })),
+          on.map((g) => got.get(g.station)!),
+          async (gateAs) => {
+            const v = await ask<View>({ kind: 'solve', scenario: { ...bare, gateAs } }, 'tune')
+            return on.map((g) => v.gates[all.indexOf(g)].people)
+          },
+        )
+      setFit(r)
+      if (r.before <= FIT || !r.gateAs)
+        return setSay(
+          r.before <= FIT
+            ? '本来就对得上，差得最多的站也不到 3 个百分点，不用改。'
+            : '怎么调站口都不会更像，没有改。多半是走路远近或观众去向的事。',
+        )
+      set({ gateAs: r.gateAs })
+      setSay(`已经照它算：差得最多的站，从差 ${pct(r.before)} 降到 ${pct(r.after)}。`)
+    } catch {
+      setSay('没算完，再点一次。')
+    }
+  }
+  return (
+    <details>
+      <summary>贴上自己那场的站口占比</summary>
+      <p class="note">
+        在高德千舆里圈出场馆周边各个地铁站口，查散场后两小时的到访设备数，贴在这里。先把上面的人数和散场时刻改成那一场的。
+      </p>
+      <textarea
+        class="tickets"
+        rows={4}
+        aria-label="各站口占比，每行一个站"
+        placeholder={gates
+          .slice(0, 4)
+          .map((g, i) => `${g.station} ${[45, 24, 19, 12][i]}%`)
+          .join('\n')}
+        value={text}
+        onInput={(e) => setText(e.currentTarget.value)}
+      />
+      <div class="row">
+        <button class="quiet" onClick={() => void go()}>
+          照它定站口
+        </button>
+        {s.gateAs && (
+          <button
+            class="quiet"
+            onClick={() => {
+              set({ gateAs: undefined })
+              setFit(null)
+              setSay('')
+            }}
+          >
+            不用了
+          </button>
+        )}
+      </div>
+      {say && (
+        <p class="note" role="status">
+          {say}
+        </p>
+      )}
+      {fit && (
+        <table class="areas">
+          <thead>
+            <tr>
+              <th scope="col">站口</th>
+              <th class="n">给的</th>
+              <th class="n">推演</th>
+              <th class="n">每分钟放</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fit.rows.map((x) => (
+              <tr key={x.station}>
+                <th scope="row">{x.station}</th>
+                <td class="n">{pct(x.seen)}</td>
+                <td class="n">{pct(x.now)}</td>
+                <td class="n">{x.to === x.from ? num(x.to) : `${num(x.from)} 改成 ${num(x.to)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p class="note">占比只说得出站口之间谁快谁慢，所以放得最快的站不动。这是校准，不能再拿来验证。</p>
+    </details>
   )
 }
 

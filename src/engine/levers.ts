@@ -114,8 +114,7 @@ export function thicken(trips: Trip[], list: Dense[]): Trip[] {
       .map((b, i) => ({ from: calls[i].at, to: b.at, b, n: 0 }))
       .filter((g) => g.to - g.from >= MIN_GAP * 2 && g.to > s.from && g.from < s.to)
     const room = (g: (typeof gaps)[number]) => (g.to - g.from) / (g.n + 2) >= MIN_GAP
-    if (s.headway)
-      for (const g of gaps) while ((g.to - g.from) / (g.n + 1) > s.headway * 1.2 && room(g)) g.n++
+    if (s.headway) for (const g of gaps) while ((g.to - g.from) / (g.n + 1) > s.headway * 1.2 && room(g)) g.n++
     else
       for (let i = 0; i < (s.count ?? 0); i++) {
         // 每次都插在当时最空的那一段

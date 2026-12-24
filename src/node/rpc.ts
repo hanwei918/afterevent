@@ -35,7 +35,7 @@ export function server(c: Ctx): (line: string) => Promise<Reply | Reply[] | null
         return ok({
           protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'afterevent', title: "胡不归，散场末班车推演", version: '1.0.0' },
+          serverInfo: { name: 'afterevent', title: '胡不归，散场末班车推演', version: '1.0.0' },
           instructions: ABOUT,
         })
       case 'ping':

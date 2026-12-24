@@ -58,7 +58,14 @@ export const LOOK = {
   /** 最密隔几米一个点，决定内存 */
   step: { road: 14, near: 3, water: 8, rail: 12, mass: 34, wild: 60, eave: 2.1, post: 2.6, wall: 4.6 },
   /** 人：hide 是一米几像素时开始被楼挡、全挡 */
-  people: { tones: ['#f3f5f2', '#f0c987', '#ff4d4a', '#4fc38a'], size: 2.8, far: 0.72, soft: 0.8, halo: 0.28, hide: [0.25, 0.4] },
+  people: {
+    tones: ['#f3f5f2', '#f0c987', '#ff4d4a', '#4fc38a'],
+    size: 2.8,
+    far: 0.72,
+    soft: 0.8,
+    halo: 0.28,
+    hide: [0.25, 0.4],
+  },
   /** 省电档：线、面上的点隔开几倍，最高像素比。最多留几个街区：平时、省电 */
   lite: { line: 1.25, face: 1.8, dpr: 2 },
   keep: [3, 1],
@@ -83,7 +90,14 @@ const get = async (id: string): Promise<any> => (await SRC[id]?.().catch(() => n
 
 /** dim 整体亮度；reveal 从 origin 往外显出几米，不写全显；hot 点亮哪个场馆，own 是它自己的墙画几成；
  *  over 底下垫着高德，自己的地面褪掉几成，褪了就不画楼面 */
-export type Opt = { dim?: number; reveal?: number; origin?: [number, number]; hot?: string | null; own?: number; over?: number }
+export type Opt = {
+  dim?: number
+  reveal?: number
+  origin?: [number, number]
+  hot?: string | null
+  own?: number
+  over?: number
+}
 /** 一个人占几个数：世界坐标 x、y，离地米数，颜色号，大小倍数（0 不画） */
 export const STRIDE = 5
 
@@ -122,29 +136,44 @@ const undo = (l: number[], { origin: o, unit }: any, at = 0) => {
   return out
 }
 function cityOf(water: any, rail: any, d: any): Shapes {
-  const s: Shapes = { rivers: water?.rivers ?? [], lakes: water?.lakes ?? [], tall: [], rails: Object.values<any>(rail?.seg ?? {}).map((l) => l.flat()) }
+  const s: Shapes = {
+    rivers: water?.rivers ?? [],
+    lakes: water?.lakes ?? [],
+    tall: [],
+    rails: Object.values<any>(rail?.seg ?? {}).map((l) => l.flat()),
+  }
   if (!d) return s
   for (let i = 0; i < d.tall.length; i += 3) {
     const [x, y] = world(d.origin[0] + d.tall[i] * d.unit, d.origin[1] + d.tall[i + 1] * d.unit)
     s.tall!.push({ x, y, h: d.tall[i + 2] })
   }
-  return { ...s, mass: d.mass, roads: ['ring', 'main', 'street'].flatMap((k, c) => d.roads[k].map((l: number[]) => ({ c, p: undo(l, d) }))) }
+  return {
+    ...s,
+    mass: d.mass,
+    roads: ['ring', 'main', 'street'].flatMap((k, c) => d.roads[k].map((l: number[]) => ({ c, p: undo(l, d) }))),
+  }
 }
 const venueOf = (d: any, high?: number): Shapes => ({
-  roads: ['a', 'b', 'c', 'd'].flatMap((k, i) => d.roads[k].map((l: number[]) => ({ c: [0, 2, 3, 3][i], p: undo(l, d) }))),
+  roads: ['a', 'b', 'c', 'd'].flatMap((k, i) =>
+    d.roads[k].map((l: number[]) => ({ c: [0, 2, 3, 3][i], p: undo(l, d) })),
+  ),
   lakes: d.water.map((l: number[]) => [undo(l, d)]),
   blocks: d.buildings.map((b: number[]) => ({ p: undo(b, d, 2), h: (b[1] & 2 && high) || b[0], hot: (b[1] & 2) > 0 })),
 })
 
 /** 没有街区数据的地方：从全城那份里剪出 mid 周围 r 米。只剪不添，画出来的都是那份里有的 */
 export function around(s: Shapes, mid: [number, number], r: number): Shapes {
-  const R = r * M, near = (x: number, y: number) => hypot(x - mid[0], y - mid[1]) < R
+  const R = r * M,
+    near = (x: number, y: number) => hypot(x - mid[0], y - mid[1]) < R
   const cut = (p: Line): Line[] => {
-    const out: number[][] = [], w = flat(p)
+    const out: number[][] = [],
+      w = flat(p)
     let open: number[] | null = null
     for (let i = 0; i + 3 < p.length; i += 2) {
       // 一段路长的有几公里，离中点最近的地方在圈里就留着
-      const [ax, ay, bx, by] = [w[i], w[i + 1], w[i + 2], w[i + 3]], dx = bx - ax, dy = by - ay
+      const [ax, ay, bx, by] = [w[i], w[i + 1], w[i + 2], w[i + 3]],
+        dx = bx - ax,
+        dy = by - ay
       const f = max(0, min(1, ((mid[0] - ax) * dx + (mid[1] - ay) * dy) / (dx * dx + dy * dy || 1)))
       if (!near(ax + dx * f, ay + dy * f)) open = null
       else if (open) open.push(p[i + 2], p[i + 3])
@@ -163,18 +192,22 @@ export function around(s: Shapes, mid: [number, number], r: number): Shapes {
 }
 const area = (r: Float64Array) => {
   let a = 0
-  for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) a += (r[k] - r[0]) * (r[i + 1] - r[1]) - (r[i] - r[0]) * (r[k + 1] - r[1])
+  for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2)
+    a += (r[k] - r[0]) * (r[i + 1] - r[1]) - (r[i] - r[0]) * (r[k + 1] - r[1])
   return a
 }
 /** 屋顶剪耳朵切成三角形，l 是正向的顶点号 */
 function roof(p: Float64Array, l: number[]) {
   const out: number[] = []
-  const turn = (a: number, b: number, c: number) => (p[2 * b] - p[2 * a]) * (p[2 * c + 1] - p[2 * a + 1]) - (p[2 * b + 1] - p[2 * a + 1]) * (p[2 * c] - p[2 * a]) > 0
+  const turn = (a: number, b: number, c: number) =>
+    (p[2 * b] - p[2 * a]) * (p[2 * c + 1] - p[2 * a + 1]) - (p[2 * b + 1] - p[2 * a + 1]) * (p[2 * c] - p[2 * a]) > 0
   for (let i = 0, miss = 0; l.length > 2; ) {
-    const n = l.length, [a, b, c] = [l[i % n], l[(i + 1) % n], l[(i + 2) % n]]
-    const ear = turn(a, b, c) && !l.some((q) => q !== a && q !== b && q !== c && turn(a, b, q) && turn(b, c, q) && turn(c, a, q))
+    const n = l.length,
+      [a, b, c] = [l[i % n], l[(i + 1) % n], l[(i + 2) % n]]
+    const ear =
+      turn(a, b, c) && !l.some((q) => q !== a && q !== b && q !== c && turn(a, b, q) && turn(b, c, q) && turn(c, a, q))
     if (ear) out.push(a, b, c)
-    if (ear || miss++ > n) l.splice((i + 1) % n, 1), (miss = 0)
+    if (ear || miss++ > n) (l.splice((i + 1) % n, 1), (miss = 0))
     else i++
   }
   return out
@@ -191,7 +224,9 @@ export class Bag {
     this.T = T
   }
   id(x: number, y: number) {
-    const gx = floor(x / this.T), gy = floor(y / this.T), key = gx * 65536 + gy
+    const gx = floor(x / this.T),
+      gy = floor(y / this.T),
+      key = gx * 65536 + gy
     let c = this.ids.get(key)
     if (c === undefined) {
       this.ids.set(key, (c = this.cells.length))
@@ -206,7 +241,11 @@ export class Bag {
       ;(this.at = new Uint16Array(at.length * 2)).set(at)
       ;(this.cell = new Uint32Array(this.n * 2)).set(cell)
     }
-    const c = this.id(x, y), t = this.cells[c], k = 65535 / this.T, i = this.n * 4, { at } = this
+    const c = this.id(x, y),
+      t = this.cells[c],
+      k = 65535 / this.T,
+      i = this.n * 4,
+      { at } = this
     t.top = max(t.top, up)
     this.cell[this.n++] = c
     at[i] = round((x - t.x) * k)
@@ -216,13 +255,27 @@ export class Bag {
   }
   /** 沿线放点；two 左右交替，记在离地高度里；shut 首尾相接 */
   line(p: Float64Array, kind: number, step: number, two = true, shut = false) {
-    const n = p.length, s = step * M
-    let i = floor(hash(p[0] * 9e6 + p[1] * 7e6) * 1024), left = 0
+    const n = p.length,
+      s = step * M
+    let i = floor(hash(p[0] * 9e6 + p[1] * 7e6) * 1024),
+      left = 0
     for (let j = 2; j < n + (shut ? 2 : 0); j += 2) {
-      const x = p[j - 2], y = p[j - 1], dx = p[j % n] - x, dy = p[(j % n) + 1] - y, len = hypot(dx, dy), turn = atan2(dy, dx)
+      const x = p[j - 2],
+        y = p[j - 1],
+        dx = p[j % n] - x,
+        dy = p[(j % n) + 1] - y,
+        len = hypot(dx, dy),
+        turn = atan2(dy, dx)
       for (; left < len; left += s, i++) {
         const l = ctz(i)
-        this.dot(x + (dx * left) / len, y + (dy * left) / len, two ? 0.1 + 0.1 * ((i >> (l + 1)) & 1) : 0, kind, rank(step * 2 ** l), turn)
+        this.dot(
+          x + (dx * left) / len,
+          y + (dy * left) / len,
+          two ? 0.1 + 0.1 * ((i >> (l + 1)) & 1) : 0,
+          kind,
+          rank(step * 2 ** l),
+          turn,
+        )
       }
       left -= len
     }
@@ -230,14 +283,17 @@ export class Bag {
   /** 岸线，加里头稀稀的点；大湖更稀 */
   lake(rings: Float64Array[], step: number) {
     let a = 0
-    for (const r of rings) this.line(r, SHORE, step, false, true), (a += area(r))
-    const m = step * 1.5 * 2 ** max(0, ceil(log2(sqrt(abs(a)) / M / step / 90))), s = m * M
-    const ys = rings.flatMap((r) => [...r.filter((_, i) => i % 2)]), y1 = ys.reduce((a, b) => max(a, b))
+    for (const r of rings) (this.line(r, SHORE, step, false, true), (a += area(r)))
+    const m = step * 1.5 * 2 ** max(0, ceil(log2(sqrt(abs(a)) / M / step / 90))),
+      s = m * M
+    const ys = rings.flatMap((r) => [...r.filter((_, i) => i % 2)]),
+      y1 = ys.reduce((a, b) => max(a, b))
     for (let j = ceil(ys.reduce((a, b) => min(a, b)) / s); j * s < y1; j++) {
       const cut: number[] = []
       for (const r of rings)
         for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) {
-          const a = r[k + 1] - j * s, b = r[i + 1] - j * s
+          const a = r[k + 1] - j * s,
+            b = r[i + 1] - j * s
           if (a > 0 !== b > 0) cut.push(r[k] + ((r[i] - r[k]) * a) / (a - b))
         }
       cut.sort((a, b) => a - b)
@@ -250,30 +306,51 @@ export class Bag {
   }
   /** 按占地密度撒点，匀到邻格去，看不出格子 */
   mass({ x0, y0, cell, nx, rows }: NonNullable<Shapes['mass']>, i: number) {
-    const v = (parseInt(rows[i], 36) / 35) ** 2, size = cell * 98000, h = hash(i * 12.9898), gx = i % nx, gy = floor(i / nx)
+    const v = (parseInt(rows[i], 36) / 35) ** 2,
+      size = cell * 98000,
+      h = hash(i * 12.9898),
+      gx = i % nx,
+      gy = floor(i / nx)
     const step = hypot(x0 + gx * cell - 116.39, (y0 + gy * cell - 39.93) * 1.3) < 0.27 ? LOOK.step.mass : LOOK.step.wild
     const soft = (u: number) => 0.5 + 0.85 * (u < 0.5 ? sqrt(2 * u) - 1 : 1 - sqrt(2 - 2 * u))
     for (let j = 0; j < v * (size / step) ** 2; j++) {
-      const [x, y] = world(x0 + (gx + soft((h + j * 0.7548777) % 1)) * cell, y0 + (gy + soft((h * 7 + j * 0.5698403) % 1)) * cell)
+      const [x, y] = world(
+        x0 + (gx + soft((h + j * 0.7548777) % 1)) * cell,
+        y0 + (gy + soft((h * 7 + j * 0.5698403) % 1)) * cell,
+      )
       this.dot(x, y, 0, MASS, rank(size * sqrt(v / (j + 1))))
     }
   }
   /** 一栋楼：檐口、竖棱、墙面、墙脚的点，加挡后面的面 */
   block(r: Float64Array, h: number, hot: number) {
-    const n = r.length / 2, t = this.cells[this.id(r[0], r[1])], v0 = t.v.length / 4, k = 65535 / this.T, S = LOOK.step
+    const n = r.length / 2,
+      t = this.cells[this.id(r[0], r[1])],
+      v0 = t.v.length / 4,
+      k = 65535 / this.T,
+      S = LOOK.step
     if (n < 3) return
-    const gap = hot ? S.post : S.wall, back = area(r) < 0, at = (i: number) => (back ? n - 1 - (i % n) : i % n)
-    const X = (i: number) => r[2 * at(i)], Y = (i: number) => r[2 * at(i) + 1]
+    const gap = hot ? S.post : S.wall,
+      back = area(r) < 0,
+      at = (i: number) => (back ? n - 1 - (i % n) : i % n)
+    const X = (i: number) => r[2 * at(i)],
+      Y = (i: number) => r[2 * at(i) + 1]
     const turn = (i: number) => atan2(Y(i + 1) - Y(i), X(i + 1) - X(i))
     const sharp = (i: number) => abs(sin((turn(i) - turn(i + n - 1)) / 2)) > 0.2
     const cut = (l: number, s: number) => 2 ** max(0, round(log2(l / s)))
     t.top = max(t.top, h)
     for (let i = 0; i < n; i++) {
-      const x = (X(i) - t.x) * k, y = (Y(i) - t.y) * k, a = v0 + 2 * i, b = v0 + 2 * ((i + 1) % n)
+      const x = (X(i) - t.x) * k,
+        y = (Y(i) - t.y) * k,
+        a = v0 + 2 * i,
+        b = v0 + 2 * ((i + 1) % n)
       t.v.push(x, y, 0, 2 * hot, x, y, h, 1 + 2 * hot)
       t.i.push(a, b, a + 1, b, b + 1, a + 1)
     }
-    for (const i of roof(r, Array.from({ length: n }, (_, i) => at(i)))) t.i.push(v0 + 2 * at(i) + 1)
+    for (const i of roof(
+      r,
+      Array.from({ length: n }, (_, i) => at(i)),
+    ))
+      t.i.push(v0 + 2 * at(i) + 1)
     // 两个真拐角之间算一面墙，弯墙不会每段都立棱
     let first = 0
     while (first < n && !sharp(first)) first++
@@ -282,25 +359,42 @@ export class Bag {
       const ends = [0]
       do ends.push(ends[ends.length - 1] + hypot(X(e + 1) - X(e), Y(e + 1) - Y(e)) / M)
       while (++e < first + n && !sharp(e))
-      const len = ends[ends.length - 1], edge = sharp(i), nh = cut(h, S.post), nr = cut(h, gap)
+      const len = ends[ends.length - 1],
+        edge = sharp(i),
+        nh = cut(h, S.post),
+        nr = cut(h, gap)
       if (len < 0.2) continue
       const walk = (parts: number, to: (a: number, x: number, y: number, turn: number) => void) => {
         for (let a = 0, j = 1; a < parts; a++) {
           const d = (a / parts) * len
           while (j < ends.length - 1 && ends[j] < d) j++
-          const f = (d - ends[j - 1]) / (ends[j] - ends[j - 1] || 1), b = i + j - 1
+          const f = (d - ends[j - 1]) / (ends[j] - ends[j - 1] || 1),
+            b = i + j - 1
           to(a, X(b) + (X(b + 1) - X(b)) * f, Y(b) + (Y(b + 1) - Y(b)) * f, turn(b))
         }
       }
-      const ne = cut(len, S.eave), nc = cut(len, gap)
+      const ne = cut(len, S.eave),
+        nc = cut(len, gap)
       walk(ne, (a, x, y, t) => {
         const q = a || !edge ? rank((len / ne) * 2 ** min(ctz(a), log2(ne))) : max(8, rank(len))
         this.dot(x, y, h, EAVE, q, t, hot)
         if (a % 2 === 0) this.dot(x, y, 0, FOOT, max(0, q - 1), t, hot)
       })
-      if (edge) for (let j = 0; j < nh; j++) this.dot(X(i), Y(i), (h * j) / nh, POST, rank((h / nh) * 2 ** min(ctz(j), log2(nh))), 0, hot)
+      if (edge)
+        for (let j = 0; j < nh; j++)
+          this.dot(X(i), Y(i), (h * j) / nh, POST, rank((h / nh) * 2 ** min(ctz(j), log2(nh))), 0, hot)
       walk(nc, (a, x, y, t) => {
-        if (a) for (let j = 1; j < nr; j++) this.dot(x, y, (h * j) / nr, WALL, min(rank((len / nc) * 2 ** ctz(a)), rank((h / nr) * 2 ** ctz(j))), t - PI / 2, hot)
+        if (a)
+          for (let j = 1; j < nr; j++)
+            this.dot(
+              x,
+              y,
+              (h * j) / nr,
+              WALL,
+              min(rank((len / nc) * 2 ** ctz(a)), rank((h / nr) * 2 ** ctz(j))),
+              t - PI / 2,
+              hot,
+            )
       })
     }
   }
@@ -309,7 +403,10 @@ export class Bag {
 const head = () => {
   const { fog, air, pool, hot, road, form, dot, cap, chill, face, side, early, reveal } = LOOK
   const put = (o: Record<string, number | number[]>) =>
-    Object.entries(o).map(([k, v]) => `#define ${k} ${typeof v === 'number' ? '' : `vec${v.length}`}(${[v].flat().map((x) => x.toFixed(5))})\n`)
+    Object.entries(o).map(
+      ([k, v]) =>
+        `#define ${k} ${typeof v === 'number' ? '' : `vec${v.length}`}(${[v].flat().map((x) => x.toFixed(5))})\n`,
+    )
   return `#version 300 es
 ${put({ FOG: fog, NEAR: rgb(air.near), FAR: rgb(air.far), AIR: [air.start, air.rate], WARM: rgb(hot.color), HOT: [hot.size, hot.light, log2(hot.dense), hot.halo], EARLY: [hot.early, early - 1], FRONT: hot.front, TRAIL: road.trail, FORM: form, CAP: cap, CHILL: chill, DARK: face, SIDE: side, SPILL: pool.spill, WAVE: reveal[1], THIN: dot.thin, LIFT: dot.lift, GROW: dot.grow, DUST: LOOK.step.mass }).join('')}
 precision highp float;precision highp int;
@@ -409,7 +506,9 @@ type Layer = Pack & { id: string; mid?: [number, number]; reach?: number; box?: 
 /** 着色器程序，叫它就是设一个 uniform */
 type Prog = { (name: string, ...v: number[]): void; p: WebGLProgram }
 /** 世界坐标 → 离画面中心几像素 */
-const from = ({ x, y, k }: Camera) => (p: ArrayLike<number>) => [(p[0] - x) * k, (p[1] - y) * k]
+const from =
+  ({ x, y, k }: Camera) =>
+  (p: ArrayLike<number>) => [(p[0] - x) * k, (p[1] - y) * k]
 const turns = ({ rot, pitch }: Camera) => [rot, pitch].flatMap((a) => [Math.cos((a * PI) / 180), sin((a * PI) / 180)])
 
 export class Cloud {
@@ -455,10 +554,12 @@ export class Cloud {
     if (this.ok) this.onReady?.()
   }
   private start() {
-    const gl = this.gl!, top = head()
+    const gl = this.gl!,
+      top = head()
     if (this.dead || gl.isContextLost()) return
     const make = (...src: string[]): Prog => {
-      const p = gl.createProgram()!, seen: Record<string, WebGLUniformLocation | null> = {}
+      const p = gl.createProgram()!,
+        seen: Record<string, WebGLUniformLocation | null> = {}
       src.forEach((s, i) => {
         const o = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)!
         gl.shaderSource(o, top + s)
@@ -467,12 +568,20 @@ export class Cloud {
         gl.deleteShader(o)
       })
       gl.linkProgram(p)
-      return Object.assign((name: string, ...v: number[]) => (gl as any)[`uniform${v.length}f`]((seen[name] ??= gl.getUniformLocation(p, name)), ...v), { p })
+      return Object.assign(
+        (name: string, ...v: number[]) =>
+          (gl as any)[`uniform${v.length}f`]((seen[name] ??= gl.getUniformLocation(p, name)), ...v),
+        { p },
+      )
     }
     const all = { dots: make(DOTS, SPOT), face: make(FACE, FILL), folk: make(FOLK, SPOT), land: make(FULL, LAND) }
     for (const { p } of Object.values(all))
       if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-        return console.warn('点云的着色器编不过', gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p)!.map((o) => gl.getShaderInfoLog(o)))
+        return console.warn(
+          '点云的着色器编不过',
+          gl.getProgramInfoLog(p),
+          ...gl.getAttachedShaders(p)!.map((o) => gl.getShaderInfoLog(o)),
+        )
     const b = gl.createBuffer()!
     this.prog = all
     this.folk = { v: this.vao(b, [4, 1]), b, a: new Float32Array(0) }
@@ -481,7 +590,8 @@ export class Cloud {
   }
   /** size 是每个浮点属性占几格；空的是四个整数 */
   private vao(b: WebGLBuffer, size: number[], idx: WebGLBuffer | null = null) {
-    const gl = this.gl!, v = gl.createVertexArray()!
+    const gl = this.gl!,
+      v = gl.createVertexArray()!
     gl.bindVertexArray(v)
     gl.bindBuffer(gl.ARRAY_BUFFER, b)
     if (!size.length) gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_SHORT, 8, 0)
@@ -495,7 +605,8 @@ export class Cloud {
     const gl = this.gl!
     if (!this.ok || l.gl) return
     const own = [l.dots, l.verts, l.idx].map((data, i) => {
-      const b = gl.createBuffer()!, to = i > 1 ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER
+      const b = gl.createBuffer()!,
+        to = i > 1 ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER
       gl.bindBuffer(to, b)
       gl.bufferData(to, data, gl.STATIC_DRAW)
       return b
@@ -505,7 +616,9 @@ export class Cloud {
 
   /** 形状变成点，存成一层，同名的换掉。写了 mid 和 reach 就是街区 */
   async add(id: string, s: Shapes, mid?: [number, number], reach?: number) {
-    const bag = new Bag(mid ? TILE / 4 : TILE), S = LOOK.step, g = s.mass
+    const bag = new Bag(mid ? TILE / 4 : TILE),
+      S = LOOK.step,
+      g = s.mass
     // 干一小会儿让一下，不卡页面。机器忙、让出去半天才轮到，下一回就多干一会儿，不然总也铺不完
     let due = performance.now() + SLICE
     const each = async <A>(list: A[] | undefined, put: (a: A, i: number) => void) => {
@@ -535,11 +648,13 @@ export class Cloud {
     this.drop(id)
     const l: Layer = { id, ...pack(bag), mid, reach }
     if (g) {
-      const a = world(g.x0, g.y0), b = world(g.x0 + g.nx * g.cell, g.y0 + (g.rows.length / g.nx) * g.cell)
+      const a = world(g.x0, g.y0),
+        b = world(g.x0 + g.nx * g.cell, g.y0 + (g.rows.length / g.nx) * g.cell)
       l.box = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / 2, (a[1] - b[1]) / 2]
     }
     // 街区留够了丢最早的，正看着的不动
-    const near = this.layers.filter((o) => o.reach), over = near.length + 1 - LOOK.keep[+this.lite]
+    const near = this.layers.filter((o) => o.reach),
+      over = near.length + 1 - LOOK.keep[+this.lite]
     if (reach)
       for (const o of near.filter((o) => o.id !== this.now).slice(0, max(0, over))) {
         this.drop(o.id)
@@ -593,13 +708,16 @@ export class Cloud {
 
   resize(w: number, h: number, dpr: number) {
     this.dpr = this.lite ? min(dpr, LOOK.lite.dpr) : dpr
-    const W = max(1, round(w * this.dpr)), H = max(1, round(h * this.dpr))
+    const W = max(1, round(w * this.dpr)),
+      H = max(1, round(h * this.dpr))
     if (this.canvas.width !== W) this.canvas.width = W
     if (this.canvas.height !== H) this.canvas.height = H
   }
 
   private use(g: Prog, c: Camera, reveal = -1, o = [c.x, c.y]) {
-    const { pool } = LOOK, m = M * c.k, R = reveal < 0 ? -1 : reveal * m
+    const { pool } = LOOK,
+      m = M * c.k,
+      R = reveal < 0 ? -1 : reveal * m
     this.gl!.useProgram(g.p)
     g('uCam', ...turns(c))
     g('uView', c.dist, c.w, c.h, this.dpr)
@@ -608,12 +726,16 @@ export class Cloud {
   }
   /** 这一格在画面里就回最近处放大几倍 */
   private sees(c: Camera, { p, top, size }: Cell, [cr, sr, cp, sp]: number[]) {
-    let near = Infinity, out = 15
+    let near = Infinity,
+      out = 15
     for (let i = 0; i < 8; i++) {
       // 楼会伸出格子一点
       const [dx, dy] = from(c)([p[0] + size * (i & 1 ? 1.08 : -0.08), p[1] + size * (i & 2 ? 1.08 : -0.08)])
-      const X = (dx * cr - dy * sr) * c.dist * 2, Y = dx * sr + dy * cr, Z = i & 4 ? top * M * c.k : 0
-      const n = c.dist - Y * sp - Z * cp, V = (Y * cp - Z * sp) * c.dist * 2
+      const X = (dx * cr - dy * sr) * c.dist * 2,
+        Y = dx * sr + dy * cr,
+        Z = i & 4 ? top * M * c.k : 0
+      const n = c.dist - Y * sp - Z * cp,
+        V = (Y * cp - Z * sp) * c.dist * 2
       near = min(near, n)
       out &= +(X < -n * c.w) | (+(X > n * c.w) << 1) | (+(V < -n * c.h) << 2) | (+(V > n * c.h) << 3)
     }
@@ -626,8 +748,11 @@ export class Cloud {
     this.cam = c
     this.hot = hot
     if (!gl || !this.ok || !P) return
-    const { road, dot, lite, edge, swap: W } = LOOK, cs = turns(c), m = M * c.k
-    const mix = ramp(m, W[0], W[1]), feather = edge[0] + (edge[1] - edge[0]) * ramp(m, 0.1, 0.5)
+    const { road, dot, lite, edge, swap: W } = LOOK,
+      cs = turns(c),
+      m = M * c.k
+    const mix = ramp(m, W[0], W[1]),
+      feather = edge[0] + (edge[1] - edge[0]) * ramp(m, 0.1, 0.5)
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.depthMask(true)
     gl.clearColor(0, 0, 0, 0)
@@ -636,7 +761,8 @@ export class Cloud {
     gl.depthFunc(gl.LEQUAL)
     // 叠着的街区只画点亮的或最近的
     const gap = (l: Layer, p: number[]) => hypot(l.mid![0] - p[0], l.mid![1] - p[1])
-    const off = (l: Layer) => (l.id === hot ? -1 : gap(l, [c.x, c.y])), near: Layer[] = []
+    const off = (l: Layer) => (l.id === hot ? -1 : gap(l, [c.x, c.y])),
+      near: Layer[] = []
     for (const l of this.layers.filter((l) => l.reach).sort((a, b) => off(a) - off(b)))
       if (near.length < 3 && near.every((o) => gap(o, l.mid!) > o.reach! + l.reach!)) near.push(l)
     const seen: [Layer, Cell, number][] = []
@@ -648,7 +774,8 @@ export class Cloud {
         }
     this.now = near[0]?.id ?? ''
     const mid = near.find((l) => l.id === hot)?.mid
-    const bare = !!mid && !SRC[hot!], B = LOOK.bare
+    const bare = !!mid && !SRC[hot!],
+      B = LOOK.bare
     this.glow = mid ? [...mid, LOOK.pool.light * dim * (bare ? B.pool : 1)] : [c.x, c.y, 0]
     gl.disable(gl.DEPTH_TEST)
     if (over < 1) {
@@ -690,8 +817,10 @@ export class Cloud {
     this.use(g, c, reveal, origin ?? near[0]?.mid)
     TONE.forEach(([col, size, every, light, a, b, vary, halo, fog], i) => {
       const thin = !this.lite ? 1 : i === LAKE || i === MASS || i === WALL ? lite.face : lite.line
-      const up = bare ? ramp(m, W[2], W[3]) : 0, line = i < SHORE
-      const quiet = (i < SHORE ? road.city + (1 - road.city) * ramp(log2(m), -5.6, -3.4) : 1) * (line ? 1 + (B.light - 1) * up : 1)
+      const up = bare ? ramp(m, W[2], W[3]) : 0,
+        line = i < SHORE
+      const quiet =
+        (i < SHORE ? road.city + (1 - road.city) * ramp(log2(m), -5.6, -3.4) : 1) * (line ? 1 + (B.light - 1) * up : 1)
       g(`uA[${i}]`, (size / 2) * (line ? 1 + (B.size - 1) * up : 1), log2(every * thin), light * dim * quiet, vary)
       g(`uB[${i}]`, ...rgb(col), halo)
       g(`uE[${i}]`, a, b, road.wide[i] ?? 0, fog)
@@ -708,7 +837,8 @@ export class Cloud {
       const n = t.upto[max(0, floor(2 * log2(least / (m * f * max(1, f) * 1.3)) - 2))] ?? 0
       if (!n) continue
       if (l !== last) {
-        const on = l.reach || l.box ? 1 : 0, b = l.box ?? [0, 0, 0, 0]
+        const on = l.reach || l.box ? 1 : 0,
+          b = l.box ?? [0, 0, 0, 0]
         gl.bindVertexArray(l.gl!.pts)
         g('uLit', +(l.id === hot))
         g('uStep', l.reach ? LOOK.step.near : LOOK.step.road)
@@ -726,9 +856,13 @@ export class Cloud {
   }
   /** 紧接着 draw() 画人，同一个镜头。街区里被楼挡，拉远不挡 */
   people(buf: ArrayLike<number>, n: number) {
-    const { gl, cam: c, folk: F, prog: P } = this, L = LOOK.people, N = n * STRIDE
+    const { gl, cam: c, folk: F, prog: P } = this,
+      L = LOOK.people,
+      N = n * STRIDE
     if (!gl || !this.ok || !c || !F || !P || n < 1) return
-    const m = M * c.k, g = P.folk, hide = ramp(log2(m), log2(L.hide[0]), log2(L.hide[1]))
+    const m = M * c.k,
+      g = P.folk,
+      hide = ramp(log2(m), log2(L.hide[0]), log2(L.hide[1]))
     if (F.a.length < N) F.a = new Float32Array(ceil(N * 1.25))
     // 双精度里减去镜头，再交给显卡
     for (let i = 0; i < N; i++) F.a[i] = i % STRIDE > 1 ? buf[i] : (buf[i] - (i % STRIDE ? c.y : c.x)) * c.k
@@ -741,7 +875,12 @@ export class Cloud {
     gl.bindBuffer(gl.ARRAY_BUFFER, F.b)
     gl.bufferData(gl.ARRAY_BUFFER, F.a.subarray(0, N), gl.STREAM_DRAW)
     // 没挡的照画，挡住的按远近淡掉
-    for (const [test, l] of hide ? [[gl.LEQUAL, 1], [gl.GREATER, 1 - hide]] : [[gl.ALWAYS, 1]]) {
+    for (const [test, l] of hide
+      ? [
+          [gl.LEQUAL, 1],
+          [gl.GREATER, 1 - hide],
+        ]
+      : [[gl.ALWAYS, 1]]) {
       if (!l) continue
       gl.depthFunc(test)
       g('uSet', (L.size / 2) * this.dpr * max(L.far, min(1.6, 1 + 0.2 * log2(m))), l, L.soft, 0)
@@ -767,7 +906,8 @@ export class Cloud {
 }
 /** 按格、按疏密号排好，一格只画前几个；本来就稀的几类往后排 */
 export function pack(b: Bag): Pack {
-  const count = new Uint32Array(b.cells.length * 32 + 1), dots = new Uint16Array(b.n * 4)
+  const count = new Uint32Array(b.cells.length * 32 + 1),
+    dots = new Uint16Array(b.n * 4)
   const late = TONE.flatMap((t) => [1, LOOK.hot.dense].map((k) => floor(2 * log2(t[2] / k / TIGHT))))
   const slot = (i: number) => {
     const w = b.at[i * 4 + 3]
@@ -775,15 +915,26 @@ export function pack(b: Bag): Pack {
   }
   for (let i = 0; i < b.n; i++) count[slot(i) + 1]++
   for (let i = 1; i < count.length; i++) count[i] += count[i - 1]
-  const start = count.slice(), verts = new Float32Array(b.cells.reduce((n, c) => n + c.v.length, 0)), idx: number[] = []
+  const start = count.slice(),
+    verts = new Float32Array(b.cells.reduce((n, c) => n + c.v.length, 0)),
+    idx: number[] = []
   for (let i = 0; i < b.n; i++) for (let j = start[slot(i)]++ * 4, k = 0; k < 4; k++) dots[j + k] = b.at[i * 4 + k]
   let v = 0
   const cells = b.cells.map((c, k): Cell => {
-    const at = count[k * 32], tri = idx.length
+    const at = count[k * 32],
+      tri = idx.length
     verts.set(c.v, v)
     for (const i of c.i) idx.push(i + v / 4)
     v += c.v.length
-    return { p: [c.x, c.y], size: b.T, top: c.top, at, upto: Uint32Array.from({ length: 32 }, (_, q) => count[k * 32 + 32 - q] - at), tri, tris: c.i.length }
+    return {
+      p: [c.x, c.y],
+      size: b.T,
+      top: c.top,
+      at,
+      upto: Uint32Array.from({ length: 32 }, (_, q) => count[k * 32 + 32 - q] - at),
+      tri,
+      tris: c.i.length,
+    }
   })
   return { cells, dots, verts, idx: Uint32Array.from(idx) }
 }

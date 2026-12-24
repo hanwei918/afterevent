@@ -97,7 +97,7 @@ export function MapView({ data }: { data: MapData }) {
           words.selectNodeContents(x)
           return box(words.getBoundingClientRect(), 6)
         }),
-        ...boxes('.legend, .area, .ask-bar, .map-reset'),
+        ...boxes('.legend, .area, .ask-bar, .ask-list, .map-reset'),
         ...st.marks,
       ]
     }
@@ -370,6 +370,9 @@ export function MapView({ data }: { data: MapData }) {
     const title = document.querySelector('.head')
     let tallest = 0
     const ho = new ResizeObserver(() => {
+      // 标题底下后来才算出来的那几行、答案框，牌子都要让开
+      redraw()
+      if (landed.peek()) again(false)
       const now = title!.getBoundingClientRect().height
       if (bare.peek() || Math.abs(now - tallest) < 24 || title!.querySelector('.head-find')) return
       tallest = now
@@ -377,6 +380,7 @@ export function MapView({ data }: { data: MapData }) {
         refit(st.moving ? Math.max(420, until - performance.now()) : 420)
     })
     if (title) ho.observe(title)
+    if (asks) ho.observe(asks)
     void document.fonts?.ready.then(ask)
 
     // 高德底图：有 Key 才加载；没有或加载失败就用自带底图

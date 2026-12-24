@@ -11,7 +11,15 @@ import {
   type Trouble,
   type Via,
 } from '../../amap/rest.ts'
-import { canMcp, canQuery, givenConfig, loadConfig, mergeConfig, saveConfig, type AppConfig } from '../../amap/config.ts'
+import {
+  canMcp,
+  canQuery,
+  givenConfig,
+  loadConfig,
+  mergeConfig,
+  saveConfig,
+  type AppConfig,
+} from '../../amap/config.ts'
 import { takePass } from '../../amap/pass.ts'
 import { McpClient } from '../../amap/mcp.ts'
 import { jsTransport } from '../../amap/jsapi.ts'

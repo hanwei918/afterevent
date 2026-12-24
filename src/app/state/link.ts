@@ -50,10 +50,10 @@ const NUMS: [string, keyof Scenario, number, number, boolean][] = [
   ['stops', 'busStops', 1, 8, true],
   ['lane', 'lane', 0, 1, false],
 ]
-const start = (v: Venue): Scenario =>
+export const showAt = (v: Venue): Scenario =>
   ({ ...DEFAULTS, venue: v.id, ...typical(v), oneWay: undefined, notice: undefined, noStop: undefined }) as Scenario
 /** 网址空着时看的那一场 */
-export const firstShow = (packs: Packs): Scenario => start(packs.venues[0])
+export const firstShow = (packs: Packs): Scenario => showAt(packs.venues[0])
 /** 场馆在网址里怎么写：高德找到的点只写「~名字」，坐标是高德的，不存；别的都写编号 */
 const atOf = (id: string) => (id[0] === '~' ? `~${id.split(',').slice(2).join(',')}` : id)
 const venueAt = (packs: Packs, at: string): Venue | undefined =>
@@ -78,7 +78,7 @@ function lateText(s: Scenario, lines: string[]): string {
 export function toHash(s: Scenario, venues: Venue[], nets?: Packs['networks']): string {
   const v = venues.find((x) => x.id === s.venue)!,
     k = CASES.find((c) => isCase(c, s))
-  const from = k ? ({ ...caseScenario(k) } as Scenario) : start(v),
+  const from = k ? ({ ...caseScenario(k) } as Scenario) : showAt(v),
     out: string[] = k ? [k.id] : []
   const put = (name: string, x: string) => out.push(`${name}=${encodeURIComponent(x)}`)
   if (!k && v.id !== venues[0].id) put('at', atOf(v.id))
@@ -91,6 +91,13 @@ export function toHash(s: Scenario, venues: Venue[], nets?: Packs['networks']): 
   if (late) put('extend', late)
   const wide = Object.entries(s.gateTo ?? {}).filter(([, x]) => x > 0)
   if (wide.length) put('gates', wide.map(([a, x]) => `${a}-${x}`).join(','))
+  if (s.gateAs)
+    put(
+      'rate',
+      Object.entries(s.gateAs)
+        .map(([a, x]) => `${a}-${x}`)
+        .join(','),
+    )
   if (!same(s.notice, from.notice))
     put(
       'notice',
@@ -142,7 +149,7 @@ export function fromHash(hash: string, packs: Packs): Partial<Scenario> | undefi
   if (!parts.length) return undefined
   const v = venueAt(packs, k ? k.set.venue! : (q.get('at') ?? packs.venues[0].id))
   if (!v || (!k && !q.size)) return undefined
-  const s = (k ? { ...caseScenario(k) } : start(v)) as Scenario
+  const s = (k ? { ...caseScenario(k) } : showAt(v)) as Scenario
   // 零点以后的，写 00:30 或 24:30 都认：手写网址的人多半写前一种
   const time = (x: string | undefined, lo: number, hi: number) => {
     const m = /^(\d{2}):([0-5]\d)$/.exec(x ?? ''),
@@ -189,6 +196,10 @@ export function fromHash(hash: string, packs: Packs): Partial<Scenario> | undefi
     .map((x) => /^(.+)-(\d+)$/.exec(x))
     .filter((m) => m && v.access.some((a) => a.station === m[1]) && +m[2] > 0 && +m[2] <= 1000)
   if (wide.length) s.gateTo = Object.fromEntries(wide.map((m) => [m![1], +m![2]]))
+  const rate = list('rate')
+    .map((x) => /^(.+)-(\d+)$/.exec(x))
+    .filter((m) => m && v.access.some((a) => a.station === m[1]) && +m[2] >= 20 && +m[2] <= 600)
+  if (rate.length) s.gateAs = Object.fromEntries(rate.map((m) => [m![1], +m![2]]))
   if (q.has('notice')) {
     const ns = list('notice')
       .map((x) => x.split('-'))
