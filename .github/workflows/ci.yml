@@ -22,4 +22,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run build:single
+      - run: npm run mcp:check
       - run: npm test

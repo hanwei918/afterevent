@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "afterevent": {
+      "command": "node",
+      "args": ["skill/after-event/scripts/afterevent-mcp.mjs"]
+    },
+    "amap": {
+      "url": "https://mcp.amap.com/mcp?key=YOUR_AMAP_WEB_KEY"
+    }
+  }
+}

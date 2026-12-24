@@ -15,6 +15,9 @@
     "serve": "node server.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run",
+    "mcp": "node skill/after-event/scripts/afterevent-mcp.mjs",
+    "mcp:check": "node mcp/check.mjs",
+    "cli": "node skill/after-event/scripts/afterevent.mjs",
     "skill": "tsx tools/bundle.ts"
   },
   "keywords": [
