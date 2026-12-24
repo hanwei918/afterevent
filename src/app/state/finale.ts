@@ -53,6 +53,15 @@ export const finale = computed<'end' | 'home' | null>(() => {
   return done.value ? 'end' : null
 })
 
+/** 放完了还停在站口，就自己拉到全城：没坐上地铁的人住在哪，一眼看全。关掉动效的不自己动 */
+effect(() => {
+  if (finale.value === 'end' && down.peek() && !calm())
+    batch(() => {
+      touring.value = false
+      near.value = false
+    })
+})
+
 /** 提前算好的那一份 */
 let early: View | null = null
 const solve = async (s: Scenario): Promise<View | null> =>

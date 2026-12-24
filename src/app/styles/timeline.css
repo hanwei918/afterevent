@@ -98,7 +98,7 @@
 }
 .tl-say {
   min-width: 0;
-  font-size: clamp(15px, 1.16cqi, 18px);
+  font-size: 16px;
   line-height: 1.35;
   font-weight: 500;
   text-wrap: balance;
@@ -109,12 +109,12 @@
   color: var(--lost-n);
 }
 .tl-say.is-hint {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--night-2);
 }
 .tl-say.is-sung {
-  font-size: 15px;
+  font-size: 16px;
 }
 .tl-back {
   background: none;
@@ -141,7 +141,7 @@
   background: none;
   box-shadow: inset 0 0 0 1px #3b484d;
   color: var(--night-2);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 16px;
   text-align: left;
 }
@@ -202,7 +202,7 @@
 .clock-time {
   display: block;
   height: 40px;
-  font-size: 46px;
+  font-size: 52px;
   line-height: 44px;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -215,7 +215,7 @@
 .clock dl {
   margin-top: 22px;
   display: grid;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--night-2);
 }
@@ -252,13 +252,13 @@
 }
 .clock dd {
   margin-left: auto;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--night-ink);
 }
 .clock dd small {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--night-2);
 }
@@ -296,7 +296,7 @@
 }
 .tl-tick {
   fill: var(--night-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 .tl-exit {
   fill: none;
@@ -313,7 +313,7 @@
 /* 收起时的四行：一根竖条一班车 */
 .tl-tag {
   fill: #fff;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 .tl-tag.is-dark {
@@ -321,7 +321,7 @@
 }
 .tl-row {
   fill: var(--night-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 .tl-rail {
   stroke: #4a575b;
@@ -344,7 +344,7 @@
 }
 .tl-last {
   fill: var(--night-ink);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* 从几点起过半坐不到家：曲线上一个红点，引到上头那一行写字 */
@@ -354,7 +354,7 @@
   height: 0;
   pointer-events: none;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 15px;
 }
 .tl-half > * {
@@ -405,7 +405,7 @@
   background: var(--night-ink);
   color: var(--ink);
   border: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1;
   padding: 4px 8px;
@@ -425,7 +425,7 @@
 .tl-was span {
   position: absolute;
   top: -17px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 15px;
   color: var(--night-2);
   white-space: nowrap;
@@ -572,7 +572,7 @@
 }
 .tl-name {
   fill: var(--night-2);
-  font-size: 12px;
+  font-size: 14px;
 }
 .tl-name.is-key {
   fill: var(--night-ink);
@@ -592,14 +592,14 @@
 }
 .tl-head-n {
   fill: var(--night-2);
-  font-size: 12px;
+  font-size: 14px;
 }
 .tl-head-n.is-bus {
   fill: var(--bus-n);
 }
 .tl-n {
   fill: var(--lost-n);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -612,12 +612,12 @@
 }
 .tl-cap {
   fill: var(--night-ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 .tl-cap.is-old {
   fill: #d5dcda;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
 }
 /* 压着线的字描一圈边：平时用底色，行程图用黑的，和白线两边一样 */
@@ -691,7 +691,7 @@
 }
 .tl-aim-t {
   fill: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 .tl-picked {
@@ -708,7 +708,7 @@
   padding: 7px 11px 8px;
   background: var(--night-ink);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .tl-tip b {
@@ -726,7 +726,7 @@
   padding: 0 4px;
   border: 0;
   color: #fff;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 18px;
   font-weight: 600;
   text-align: center;
@@ -785,7 +785,7 @@ button.tl-chip:hover,
     padding: 0 7px;
   }
   .tl-songs b {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 @container tl (max-width: 800px) {
@@ -821,7 +821,7 @@ button.tl-chip:hover,
     left: -188px;
   }
   .tl-bar.is-now .tl-say {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 /* 单子抽出来又展开运行图，地图只剩一窄条，城挪到标题底下：标题最后那行核对说明先让开，不然正压在场馆上；小字别再收窄，多折两行就碰着图例了 */
@@ -926,14 +926,14 @@ button.tl-chip:hover,
     min-height: 36px;
   }
   .app .tl-bar .tl-say {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.45;
     white-space: normal;
     word-break: normal;
     text-wrap: pretty;
   }
   .app .tl-bar .tl-say.is-hint {
-    font-size: 13px;
+    font-size: 14px;
   }
   .tl-pick {
     order: 4;
@@ -977,18 +977,18 @@ button.tl-chip:hover,
     gap: 14px;
   }
   .clock-time {
-    font-size: 40px;
+    font-size: 34px;
     line-height: 40px;
   }
   .is-whole .clock-time {
-    font-size: 17px;
+    font-size: 16px;
   }
   .app .clock dl {
     margin: 0;
     display: flex;
     gap: 14px;
     line-height: 1.35;
-    font-size: 12px;
+    font-size: 14px;
   }
   .clock dl div {
     display: block;
@@ -1007,10 +1007,10 @@ button.tl-chip:hover,
   /* 派了车有四样，一行放不下「整夜合计」：底下亮着的「整夜」已经说了 */
   @media (max-width: 374px) {
     .clock:not(.is-four) .clock-time {
-      font-size: 32px;
+      font-size: 34px;
     }
     .clock.is-whole .clock-time {
-      font-size: 15px;
+      font-size: 16px;
     }
     .app .clock dl {
       gap: 9px;
@@ -1033,7 +1033,7 @@ button.tl-chip:hover,
     scroll-margin: calc(var(--mini) + 30px) 0 calc(var(--ask) + 60px);
   }
   .tl-row {
-    font-size: 13px;
+    font-size: 14px;
   }
   .tl-flag {
     padding: 6px 9px;

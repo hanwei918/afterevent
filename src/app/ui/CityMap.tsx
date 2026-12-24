@@ -25,6 +25,8 @@ import {
   type Grid,
   type Mark,
 } from '../map/atlas.ts'
+import { underCity } from '../map/amap.ts'
+import { config } from '../live/live.ts'
 import { unworld, world, type Pt } from '../map/geo.ts'
 import { railPaths, type Box, type Frame } from '../map/rails.ts'
 import type { MapData } from '../map/stage.ts'
@@ -76,6 +78,7 @@ export const showPick = () =>
 export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPick: (name: string) => void }) {
   const box = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
+    base = useRef<HTMLDivElement>(null),
     pick = useRef(onPick),
     act = useRef({ reset: () => {}, zoom: (_: number) => {} })
   const net = packs.value!.networks.weekend
@@ -101,7 +104,9 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
       home = 1,
       moved = false,
       frame = 0,
-      grid: Grid | null = null
+      grid: Grid | null = null,
+      onAmap = false,
+      amapUnder: ReturnType<typeof underCity> | null = null
     // 每个站的灯：从什么颜色，变到什么颜色，什么时候开始变
     const n = net.stations.length,
       from = Array<string>(n).fill(DARK),
@@ -142,7 +147,11 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
       const project = ([x, y]: Pt): Pt => [x * k + tx, y * k + ty],
         f: Frame = { g, project, z, w, h }
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      drawGround(f, ground)
+      if (onAmap) {
+        // 底下是高德：地面让给它，灯透一点，路从灯底下看得见
+        g.clearRect(0, 0, w, h)
+        g.globalAlpha = 0.9
+      } else drawGround(f, ground)
       const step = Math.round((small.peek() ? 4 : z > 2.4 ? 6 : 5) * dpr)
       grid ??= gridOf(
         cells,
@@ -157,6 +166,7 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
         const u = Math.min(1, Math.max(0, (now - since[i] - wave * LAG) / FADE))
         return u >= 1 ? to[i] : u <= 0 ? from[i] : mix(from[i], to[i], Math.round(u * 6) / 6)
       })
+      g.globalAlpha = 1
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       drawLines(f, rails)
       const at = tip.peek()?.station,
@@ -174,10 +184,10 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
         keep = [
           ...document.querySelectorAll(
             small.peek()
-              ? '.city-zoom'
+              ? '.city-zoom, .city-amap.is-on .amap-logo, .city-amap.is-on .amap-copyright'
               : strayed.peek()
-                ? '.city-head, .city-key, .city-zoom'
-                : '.city-head > :not(.city-set), .city-set > *, .city-key, .city-zoom',
+                ? '.city-head, .city-key, .city-zoom, .city-amap.is-on > [class^=amap-]:not(.amap-maps)'
+                : '.city-head > :not(.city-set), .city-set > *, .city-key, .city-zoom, .city-amap.is-on > [class^=amap-]:not(.amap-maps)',
           ),
         ].flatMap((x): Box[] => {
           const r = x.getBoundingClientRect()
@@ -207,6 +217,7 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
       const r = (x: number) => Math.round(x * dpr) / dpr
       vp = { ...v, tx: r(v.tx), ty: r(v.ty) }
       grid = null
+      amapUnder?.follow()
       ask()
     }
     const fit = () => {
@@ -374,10 +385,28 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
       paint()
     })
     ro.observe(el)
+    // 等画布量好尺寸再请高德，免得它先画一张错的
+    const unhook = effect(() => {
+      const c = config.value
+      amapUnder?.stop()
+      onAmap = false
+      amapUnder = underCity(
+        base.current!,
+        c,
+        () => ({ k: vp.k, x: (vp.w / 2 - vp.tx) / vp.k, y: (vp.h / 2 - vp.ty) / vp.k }),
+        () => {
+          onAmap = true
+          amapUnder?.follow()
+          ask()
+        },
+      )
+    })
     void document.fonts?.ready.then(ask)
     const stops = [effect(relight), effect(() => (tip.value, city.value.stations, ask()))]
     return () => {
       stops.forEach((f) => f())
+      unhook()
+      amapUnder?.stop()
       ro.disconnect()
       cancelAnimationFrame(frame)
       clearTimeout(gone)
@@ -398,6 +427,7 @@ export function CityMap({ data, d, onPick }: { data: MapData; d: AtlasData; onPi
       role="application"
       aria-label="全城散场时刻图。方向键移动，加减号放大缩小；要看某个站，用旁边的「找一个站」"
     >
+      <div class="city-amap" ref={base} />
       <canvas ref={canvas} />
       <div class="city-zoom">
         {strayed.value && (

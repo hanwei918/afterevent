@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks'
 import { about, eventKey, hasLevers, movesOf, scenario } from '../state/store.ts'
 import { BUSES, EARLY, FEW, type Moves } from '../analysis/moves.ts'
 import { adopt } from './Moves.tsx'
+import { fallsShort, findEnough } from './enough.ts'
 
 const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `${BUSES} 辆车` }
 /** 「早 10 分钟散、20 辆车」。没有值得做的是空的 */
@@ -29,7 +30,18 @@ export function Lead() {
         >
           先把{what}排进去（剩约 {about(m.own)} 人）
         </button>
-        <p class="note">现在这张单还没有安排。点一下，车去哪、几点发、牌子怎么写都会排好，随时能退回。</p>
+        <p class="note">
+          {fallsShort(s, m) ? (
+            <>
+              排进去还剩不少人。
+              <button class="link" onClick={findEnough}>
+                先找一套够的
+              </button>
+            </>
+          ) : (
+            '现在这张单还没有安排。点一下，车去哪、几点发、牌子怎么写都会排好，随时能退回。'
+          )}
+        </p>
       </div>
     )
   return did === of ? (

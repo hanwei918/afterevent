@@ -85,6 +85,18 @@
   line-height: 1.417;
   color: #3b4646;
 }
+/* 还没定的事：框起来，定一项少一项，都定了就没有这一条 */
+.a4-todo {
+  margin: 2.2mm 0 0 !important;
+  padding: 1mm 2.4mm;
+  border: 0.3mm solid #1a2324;
+  font-size: calc(10pt * var(--k));
+  line-height: 1.35;
+  font-weight: 500;
+}
+.a4-b td.is-again {
+  color: transparent;
+}
 .a4-scale {
   position: relative;
   font-size: 8.5pt;
@@ -436,7 +448,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 0;
-  font-size: 15px;
+  font-size: 16px;
   list-style: none;
   cursor: pointer;
   background: var(--flap);
@@ -475,14 +487,14 @@
   padding: 0 14px;
   border: 0;
   background: none;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink);
 }
 .doc-copy > div button:hover {
   background: var(--flap-over, var(--rule));
 }
 .doc-copy > div span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -503,7 +515,7 @@
 }
 .doc-list button {
   display: grid;
-  grid-template-columns: 58px 6em 1fr;
+  grid-template-columns: 72px 6em 1fr;
   align-items: baseline;
   width: calc(100% + 20px);
   margin-left: -10px;
@@ -514,12 +526,12 @@
   box-shadow: inset 0 -1px var(--rule);
 }
 .doc-list i {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .doc-list span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .doc-list button:hover {
@@ -672,7 +684,7 @@
     padding: 0;
     background: none;
     color: var(--ink);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.6;
   }
   .a4 span {
@@ -685,7 +697,7 @@
     display: block;
     height: auto;
     white-space: normal;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.55;
   }
   .a4-top span + span {
@@ -703,19 +715,28 @@
   .a4-end {
     font-size: 34px;
   }
+  .a4-b td.is-again {
+    color: inherit;
+  }
+  .a4-todo {
+    margin-top: 12px !important;
+    padding: 8px 10px;
+    border-width: 1px;
+    font-size: 16px;
+  }
   .a4-lead {
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.5;
   }
   .a4-small,
   .a4-note {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
   }
   .a4-scale {
     margin-top: 16px;
     padding-bottom: 0;
-    font-size: 13px;
+    font-size: 14px;
   }
   .sc b {
     font-size: 14px;
@@ -759,7 +780,7 @@
     margin-top: 28px;
     padding-bottom: 6px;
     border-width: 1px;
-    font-size: 17px;
+    font-size: 16px;
   }
   .a4-b:not(.is-grid) :is(table, tbody) {
     display: block;
@@ -790,7 +811,7 @@
   }
   .a4-b.is-grid table {
     table-layout: auto;
-    font-size: 13px;
+    font-size: 14px;
   }
   .a4-b.is-grid td,
   .a4-b.is-grid th {
@@ -806,7 +827,7 @@
     white-space: nowrap;
   }
   .a4-b.is-grid thead th {
-    font-size: 13px;
+    font-size: 14px;
     vertical-align: bottom;
   }
   .sc.is-check p {
@@ -828,7 +849,7 @@
     display: block;
     position: absolute;
     top: 14px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
     color: var(--ink-2);
     white-space: nowrap;
@@ -851,7 +872,7 @@
   .a4-foot {
     margin-top: 20px !important;
     padding: 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
   }
 }
@@ -972,11 +993,11 @@
     border: 0 !important;
   }
   .card-top {
-    font-size: 13px;
+    font-size: 14px;
     border-width: 2px;
   }
   .doc .card h3 {
-    font-size: 22px;
+    font-size: 20px;
     margin: 10px 0;
   }
   .card dl div {
@@ -987,6 +1008,6 @@
   .card dd,
   .card-say p,
   .card-top span + span {
-    font-size: 15px;
+    font-size: 16px;
   }
 }

@@ -4,8 +4,8 @@
 }
 .bs .bs-rule {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.7;
+  font-size: 16px;
+  line-height: 1.75;
   font-weight: 500;
   text-wrap: pretty;
 }
@@ -84,14 +84,14 @@
 }
 .bs-item summary b {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   font-weight: 500;
   text-wrap: pretty;
 }
 .bs-item summary span {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--ink-2);
   text-wrap: pretty;
@@ -112,7 +112,7 @@
   flex-wrap: wrap;
   gap: 2px 14px;
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .bs-src a {
@@ -121,7 +121,7 @@
   text-decoration-thickness: 1px;
 }
 .bs .bs-day {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -176,7 +176,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
@@ -198,12 +198,12 @@
   margin-top: 16px;
   padding: 12px 0;
   border-block: 1px solid var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .bs-draws small {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .bs-draws .n {
@@ -263,7 +263,7 @@
 .bs-knobs {
   margin: 0;
   border-bottom: 1px solid var(--rule);
-  font-size: 15px;
+  font-size: 16px;
 }
 .bs .doubt + .bs-knobs {
   border-bottom: 0;
@@ -279,7 +279,7 @@
 }
 .bs-knobs > summary {
   padding-block: 11px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 .bs-knobs[open] {
@@ -331,7 +331,7 @@
   position: relative;
 }
 .knob > label {
-  font-size: 15px;
+  font-size: 16px;
 }
 .bs .knob output {
   text-align: right;
@@ -354,7 +354,7 @@
   order: 4;
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -383,4 +383,96 @@
   .bs summary::after {
     transition: none;
   }
+}
+
+/* 页首三个结论，点了翻到那一节 */
+.bs-gist {
+  display: grid;
+  border-top: 1px solid var(--ink);
+}
+.bs-gist button {
+  display: grid;
+  gap: 2px;
+  padding: 12px 28px 12px 0;
+  position: relative;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  cursor: pointer;
+}
+.bs-gist button::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+.bs-gist button:hover::after {
+  border-color: var(--ink);
+}
+.bs-gist b {
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.bs-gist span {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.bs-gist + section {
+  margin-top: 36px;
+}
+
+/* 收着的一节：标题加一句结论，一节一行线 */
+.bs > .bs-fold {
+  border-top: 1px solid var(--rule);
+}
+.bs > section + .bs-fold {
+  margin-top: 0;
+}
+.bs > section:not(.bs-fold) + .bs-fold {
+  margin-top: 44px;
+}
+.bs-fold > details > summary {
+  padding-block: 16px;
+  cursor: pointer;
+}
+.bs-fold > details > summary h2 {
+  margin: 0;
+}
+.bs-fold > details > summary p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.bs-fold > details > summary::before,
+.bs-fold > details > summary::after {
+  top: 30px;
+}
+.bs-fold > details[open] {
+  padding-bottom: 32px;
+}
+/* 高德的每一处：平时一行，点开看查出了什么 */
+.bs .caps summary {
+  padding-block: 0;
+  cursor: pointer;
+}
+.bs .caps summary b {
+  font-size: 16px;
+}
+.bs .caps summary::before,
+.bs .caps summary::after {
+  top: 0.9em;
+}
+.bs .caps details[open] > summary {
+  margin-bottom: 6px;
 }

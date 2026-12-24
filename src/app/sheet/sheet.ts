@@ -58,6 +58,8 @@ export interface Sheet {
   lead: string
   /** 紧跟着的小字 */
   small?: string
+  /** 定稿前还差哪几项：单独一条，框起来 */
+  todo?: string
   scale?: Scale
   blocks: Block[]
   /** 纸底的说明 */
@@ -161,7 +163,7 @@ export function heightOf(x: Sheet): number {
       (x.small ? linesIn(x.small, w, NOTE * k) * 4.75 * k + 0.8 : 0),
     head = x.post ? 15.3 + say : x.scale ? Math.max(25 + say, x.scale.plan ? (x.scale.check ? 47 : 38) : 27) : say
   // 并排的两块，高的那块算数
-  let all = 0,
+  let all = x.todo ? 9 * k : 0,
     last = 0
   for (const b of x.blocks) {
     const h = blockHeight(b, k, x.dense)
@@ -288,6 +290,7 @@ export const sheetText = (x: Sheet): string =>
     x.facts,
     ...(x.lead ? [x.lead] : []),
     ...(x.small ? [x.small] : []),
+    ...(x.todo ? [x.todo] : []),
     ...(x.cards ?? []).flatMap((c) => ['', cardText(c)]),
     ...x.blocks.flatMap((b) => [
       '',

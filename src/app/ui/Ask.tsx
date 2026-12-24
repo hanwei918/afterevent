@@ -9,7 +9,7 @@ import type { Scenario } from '../state/scenario.ts'
 import { ask } from '../state/client.ts'
 import { about, base, clock, hm, model, movesOf, same, scenario, selected } from '../state/store.ts'
 import { dateText } from '../text/text.ts'
-import { amapFor } from '../live/earlier.ts'
+import { amapFor, moreAll } from '../live/earlier.ts'
 import { down, open as sheet, small } from '../state/layout.ts'
 import { playing } from '../state/playback.ts'
 import { look } from './Gate.tsx'
@@ -19,6 +19,8 @@ interface Talk {
   id: number
   q: string
   a: Answer | null
+  /** 答完是几点 */
+  at?: string
   steps: Step[]
   error?: string
   /** 正在做什么 */
@@ -77,6 +79,12 @@ export async function say(q: string) {
     panel: () => movesOf.peek()?.m,
     rest,
     // 问到哪个片区，就请高德把哪个片区的末班倒推一遍；这一场核过的不重问
+    heeded: (v) => {
+      const ds = [...checked.value].filter(([, x]) => !x.error).map(([d]) => d)
+      return ds.length
+        ? { places: ds.length, early: ds.filter((d) => amapFor(v, d) != null).length, more: moreAll(v) ?? 0 }
+        : null
+    },
     earlier: async (d, v) => {
       if (rest && !checked.peek().has(d) && checkKey(v.scenario) === checkKey(scenario.peek())) {
         ctx.log?.('高德 Web 服务', 'direction/transit/integrated', {
@@ -144,6 +152,7 @@ export async function say(q: string) {
       }
     } else if (lit >= 0 && selected.peek() === lit) selected.value = lit = -1
     put({
+      at: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }),
       a: late.late ? { ...a, text: a.text.replace(/已把/g, '先把') } : a,
       steps: a.steps,
       on: showOf(ctx.event),
@@ -333,12 +342,9 @@ export function Ask() {
                   <div class="ask-a">
                     <Said text={t.a.text} own={t.a.by !== 'llm'} />
                     <p>
-                      <small style={SMALL}>
-                        {t.a.by === 'llm'
-                          ? llmBy(t.steps)
-                          : /这是照高德的末班倒推的/.test(t.a.text)
-                            ? '末班照高德现查的，其余由推演引擎现算'
-                            : '数字由推演引擎现算'}
+                      {/* 答话里一个数都没有的，不提推演 */}
+                      <small style={SMALL} hidden={t.a.by !== 'llm' && !/\d/.test(t.a.text)}>
+                        {t.a.by === 'llm' ? llmBy(t.steps) : localBy(t.steps, t.a.text, t.at)}
                       </small>
                     </p>
                   </div>
@@ -386,7 +392,7 @@ export function Ask() {
       >
         <input
           aria-label="用一句话提问或下指令"
-          placeholder="住回龙观，最晚几点走？"
+          placeholder="返场多唱两首，多少人回不了家？"
           value={draft}
           onInput={(e) => setDraft(e.currentTarget.value)}
           onFocus={() => {
@@ -408,7 +414,7 @@ function examples(): string[] {
       ? [first.replace('2,000', about(n / 2)), ...rest.slice(0, 3)]
       : rest
 }
-const SMALL = { color: 'var(--ink-2)', fontSize: '12px' }
+const SMALL = { color: 'var(--ink-2)', fontSize: '14px' }
 const LINK = {
   border: 0,
   background: 'none',
@@ -420,6 +426,16 @@ const LINK = {
 }
 
 /** 大模型的话是它自己写的，只能说清这一次用了什么，不替它担保数字 */
+/** 只是替人去问高德的工具：答话里没有推演的数 */
+const PASS = ['weather']
+/** 不接大模型时，答话的数从哪来：全是高德给的、高德给一部分、全是推演的 */
+function localBy(steps: Step[], text: string, at?: string) {
+  const amap = steps.some((s) => s.who.startsWith('高德')),
+    own = steps.some((s) => !s.who.startsWith('高德') && !PASS.includes(s.what))
+  if (amap && !own) return `高德 ${at ?? ''} 现查`
+  if (/这是照高德的末班倒推的/.test(text)) return '末班照高德现查的，其余由推演引擎现算'
+  return amap ? `高德 ${at ?? ''} 现查的路程和班次，其余由推演引擎现算` : '数字由推演引擎现算'
+}
 function llmBy(steps: Step[]) {
   const amap = steps.some((s) => s.who.startsWith('高德')),
     own = steps.some((s) => !s.who.startsWith('高德'))

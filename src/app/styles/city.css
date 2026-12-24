@@ -37,7 +37,41 @@
 .city-map:focus-visible {
   outline-offset: -3px;
 }
-.city-map canvas {
+.city-amap {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.city-amap.is-on {
+  visibility: visible;
+  background: var(--land) !important;
+}
+.city-amap .amap-maps {
+  opacity: 0.5;
+  filter: contrast(1.35) brightness(1.55);
+}
+@media (min-width: 861px) {
+  /* 左边是标题和图例，底图往那头暗下去；图例给高德的标志让出一行 */
+  .city-amap .amap-maps {
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / 30%) 18%, #000 42%);
+  }
+  .city-map:has(.city-amap.is-on) ~ .city-key {
+    margin-bottom: 30px;
+  }
+}
+/* 标志和版权行要在画布上面，灯不能盖住它 */
+.city-amap ~ canvas {
+  z-index: 0;
+}
+.city-map .amap-logo {
+  padding-right: 5px;
+  background: #f2f4f1;
+}
+.city-map .amap-copyright {
+  color: var(--night-ink) !important;
+}
+.city-map > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -98,8 +132,18 @@
 .city-head .head-top {
   margin-left: -12px;
 }
-.city-head .head-brand {
-  padding-left: 0;
+@media screen and (min-width: 861px) and (min-height: 501px) {
+  .city-head .head-brand,
+  .mine-head .head-brand {
+    display: none;
+  }
+}
+@media screen and (min-width: 861px) and (max-width: 1360px) {
+  .city-head h1 {
+    max-width: 260px;
+    white-space: normal !important;
+    text-wrap: balance;
+  }
 }
 .is-strayed .city-head,
 .is-strayed .city-key {
@@ -107,7 +151,7 @@
   pointer-events: auto;
 }
 .city-head h1 {
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.28;
   letter-spacing: 0.005em;
   white-space: nowrap;
@@ -115,7 +159,7 @@
 .city-sub {
   margin-top: 12px;
   max-width: 350px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--night-2);
   text-wrap: balance;
@@ -159,7 +203,7 @@
 }
 .city-late small {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .city-late:disabled {
   cursor: default;
@@ -179,12 +223,12 @@
   z-index: 2;
   padding: 12px 24px 18px;
   width: 232px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--night-2);
 }
 .city-key h2 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   margin-bottom: 4px;
 }
@@ -198,7 +242,7 @@
   border: 0;
   background: none;
   color: var(--night-ink);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   text-align: left;
   font-variant-numeric: tabular-nums;
@@ -219,7 +263,7 @@
 }
 .city-key p {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .city-deck {
@@ -245,7 +289,7 @@
 .city-read b {
   display: block;
   height: 48px;
-  font-size: 46px;
+  font-size: 52px;
   line-height: 44px;
   letter-spacing: -0.01em;
   color: var(--night-ink);
@@ -259,12 +303,12 @@
 }
 .city-read b:not(.is-all) + span {
   color: var(--night-ink);
-  font-size: 15px;
+  font-size: 16px;
 }
 .city-read span small {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 14px;
   text-wrap: balance;
   color: var(--night-2);
 }
@@ -345,7 +389,7 @@
   bottom: 100%;
   background: var(--night-ink);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1;
   padding: 4px 8px;
@@ -362,7 +406,7 @@
 .city-ticks {
   position: relative;
   height: 22px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--night-2);
   font-variant-numeric: tabular-nums;
 }
@@ -448,11 +492,11 @@
   display: block;
 }
 .city-halls li b {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 .city-halls li small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .city-halls li button {
@@ -495,7 +539,7 @@
   --name: 6.5em;
   margin: 14px 0 10px;
   padding-right: 1.4em;
-  font-size: 13px;
+  font-size: 14px;
 }
 .city-ruler > div {
   display: flex;
@@ -539,7 +583,7 @@
   position: relative;
   height: 20px;
   margin-left: var(--name);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -570,7 +614,7 @@
 }
 .city-facts small {
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -608,7 +652,7 @@
 }
 .city-rings thead th {
   padding: 4px 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
   border-color: var(--ink);
 }
@@ -709,7 +753,7 @@
   }
   .city-key.is-bands button small {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--night-2);
   }
   .is-bands button b {
@@ -736,7 +780,7 @@
     width: 33px;
   }
   .city-key.is-bands button small {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 
@@ -766,7 +810,7 @@
     background: none;
   }
   .city-head h1 {
-    font-size: 24px;
+    font-size: 26px;
   }
   .city-sub {
     max-width: none;
@@ -780,7 +824,7 @@
   .city-late {
     height: 44px;
     padding: 0 12px;
-    font-size: 15px;
+    font-size: 16px;
   }
   .city-map {
     grid-area: auto;
@@ -848,11 +892,11 @@
     font-size: 16px;
   }
   .city-read b.is-all {
-    font-size: 17px;
+    font-size: 16px;
     flex: none;
   }
   .city-read span {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
   }
   .city-bar {
@@ -864,7 +908,7 @@
   }
   .city-all {
     flex: 1;
-    font-size: 15px;
+    font-size: 16px;
   }
   .city-plot {
     margin: 0;
@@ -941,7 +985,7 @@
 }
 @media screen and (max-width: 380px) {
   .city-head h1 {
-    font-size: 22px;
+    font-size: 20px;
   }
   .city-seg button {
     padding: 0 10px;
@@ -1050,7 +1094,7 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
 }
 .city-asked li {
   display: flex;

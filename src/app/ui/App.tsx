@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { effect, signal } from '@preact/signals'
 import {
   about,
@@ -52,7 +52,16 @@ export function App({ data }: { data: MapData }) {
     out = small.value || open.value,
     page = useRef<HTMLDivElement>(null),
     whole = view.value !== 'show',
-    bar = useRef<HTMLElement>(null)
+    bar = useRef<HTMLElement>(null),
+    /** 手机上翻到正文了没有：还在首屏时，四个页签都不亮 */
+    [there, setThere] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver((xs) => setThere(xs[xs.length - 1].isIntersecting), {
+      rootMargin: '0px 0px -40% 0px',
+    })
+    io.observe(page.current!.parentElement!)
+    return () => io.disconnect()
+  }, [])
   // index.html 里的「正在打开」留到界面真的画出来再撤
   useLayoutEffect(() => document.querySelector('.boot')?.remove(), [])
   // 从别处翻到某一页，单子跟着抽出来；一播放就合上，把地方让给地图
@@ -90,6 +99,8 @@ export function App({ data }: { data: MapData }) {
     }
   }, [])
   const go = (k: Tab) => {
+    // 问答收起时整页会变短，边滚边变会停过头，这时直接到位
+    const talked = talking.peek()
     view.value = 'show'
     foldTalk()
     open.value = true
@@ -112,7 +123,7 @@ export function App({ data }: { data: MapData }) {
       // 手机上整页滚动，新一页总从头看起
       now.scrollIntoView({
         block: 'start',
-        behavior: far && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
+        behavior: far && !talked && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
       })
       leaf.style.minHeight = ''
     })
@@ -158,7 +169,7 @@ export function App({ data }: { data: MapData }) {
                 key={k}
                 id={`tab-${k}`}
                 role="tab"
-                aria-selected={!whole && out && t === k}
+                aria-selected={!whole && out && t === k && (!small.value || there)}
                 aria-controls="page"
                 tabIndex={t === k ? 0 : -1}
                 onClick={() => go(k)}
@@ -273,7 +284,7 @@ function Legend() {
             </li>
             <li>
               <i class="lg-lost" />
-              赶不上的人，看台和家各画一次
+              赶不上：圆盘里是座位，外面是家
             </li>
             {bus && (
               <li>

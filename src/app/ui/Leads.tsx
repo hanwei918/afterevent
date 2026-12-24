@@ -2,16 +2,25 @@
  *  自己配了对策以后收起来，不和标题抢 */
 import { useEffect } from 'preact/hooks'
 import { showSongs } from '../state/home.ts'
-import { FEW, LEAST } from '../analysis/moves.ts'
-import { page } from '../state/page.ts'
+import { FEW, LEAST, type Moves } from '../analysis/moves.ts'
+import { small } from '../state/layout.ts'
 import { lead, readyOf } from '../state/ready.ts'
-import { about, hasLevers, hm, movesNow, movesOf, play, scenario } from '../state/store.ts'
+import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
 import { toPage } from './Finale.tsx'
+import { elsewhere, fallsShort, findEnough } from './enough.ts'
 import { adopt, mineText } from './Moves.tsx'
-import { landOn } from './PageSwitch.tsx'
 
 const SONGS = '还能听几首返场'
 
+/** 眼下这一场配好的几招 */
+const now = () => movesOf.peek()?.m ?? readyOf(scenario.peek())?.moves
+const helps = (m?: Moves | null) => !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST
+/** 先把自己能定的排进去，再翻到协调会单；一套不够的，不替他采用 */
+export function goSheet() {
+  const m = now()
+  if (helps(m) && !fallsShort(scenario.peek(), m!)) adopt(m!, 'both')
+  toPage('sheet')
+}
 export function Leads() {
   const s = scenario.value,
     r = readyOf(s),
@@ -23,19 +32,13 @@ export function Leads() {
     return () => clearTimeout(t)
   }, [s, !m])
   if (hasLevers(s)) return null
-  const can = !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST,
+  const can = helps(m),
+    /** 做了还剩很多人：直说不够，按钮换成去配一套够的 */
+    short = can && fallsShort(s, m!),
     /** 几个去处，各写一句短的；点进去才讲全 */
     more: [string, string, () => void][] = []
   more.push([SONGS, '住在哪一站，稳妥还能听几首返场', () => showSongs()])
-  more.push([
-    '全城哪里还来得及',
-    `1 万人的场，过了 ${hm(lead.top)} 散，全城哪个站都来不及`,
-    () => {
-      play(false)
-      page.value = 'city'
-      landOn('city')
-    },
-  ])
+  more.push(['全城哪里还来得及', `1 万人的场，过了 ${hm(lead.top)} 散，全城哪个站都来不及`, elsewhere])
   return (
     <div class="leads">
       {!can && (
@@ -51,25 +54,27 @@ export function Leads() {
         <p class="lead-do">
           <span class="bit">{mineText(m!)}，</span>
           <span class="bit">
-            能降到约 <b>{about(m!.own)}</b> 人
+            {short ? '还剩约 ' : '能降到约 '}
+            <b>{about(m!.own)}</b> 人{short && '，不够'}
           </span>
         </p>
       )}
-      {
+      {/* 手机上地图底下已经有同一个按钮，这里不再放一个 */}
+      {(short || !small.value) && (
         <p class="lead-act">
           <button
             type="button"
             class="lead-main"
             disabled={!m}
             onClick={() => {
-              if (can) adopt(m!, 'both')
-              toPage('sheet')
+              if (short) findEnough()
+              else goSheet()
             }}
           >
-            排协调会单
+            {short ? '找一套够的' : '排协调会单'}
           </button>
         </p>
-      }
+      )}
       <div class="lead-go">
         {more.map(([what, say, act]) => (
           <button type="button" key={what} title={say} data-id={what === SONGS ? 'songs' : undefined} onClick={act}>

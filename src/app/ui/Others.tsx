@@ -1,4 +1,5 @@
 /** 和已有做法差在哪：每一段都有人做过，强在哪照实写。原页 2026-12-24 都打开核过 */
+import { Fold } from './Fold.tsx'
 import '../styles/ahead.css'
 
 interface Other {
@@ -49,9 +50,8 @@ export const OTHERS: Other[] = [
 
 export function Others() {
   return (
-    <section>
-      <h2>和已有做法差在哪</h2>
-      <p>散场和末班车，都早就有人在做。粗字是他们做的，灰字是我们管的那一段。</p>
+    <Fold title="和已有做法差在哪" say="散场和末班车都早就有人在做，这里写清各管哪一段。">
+      <p>粗字是他们做的，灰字是我们管的那一段。</p>
       <div class="ah-list">
         {OTHERS.map((x) => (
           <details key={x.id} class="bs-item">
@@ -85,6 +85,6 @@ export function Others() {
           </details>
         ))}
       </div>
-    </section>
+    </Fold>
   )
 }

@@ -3,6 +3,7 @@
 import { batch, computed, effect, signal } from '@preact/signals'
 import { CASES, endsOf } from '../analysis/cases.ts'
 import { ask } from './client.ts'
+import { near } from './layout.ts'
 import { DEFAULTS, planned, roomOf, typical, type Scenario, type Venue } from './scenario.ts'
 import { venueIn } from './spot.ts'
 import type { Job } from './worker.ts'
@@ -38,6 +39,8 @@ const CARRY = [
   'near',
 ] as const
 export type Carried = (typeof CARRY)[number]
+/** 带过去的人数超过那里平时的这么多倍，多半不是同一场，先按平时的算 */
+const CROWD = 1.5
 const usualOf = (v: Venue) => ({ ...DEFAULTS, ...typical(v) })
 /** 请主办方早散几分钟是对策，不带走；原定几点散才是这一场的 */
 const own = (s: Scenario): Scenario => ({ ...s, end: planned(s) })
@@ -56,7 +59,7 @@ export const handmade = (x: Scenario, v: Venue): Carried[] => {
         : (k === 'attendance' ? here : told).some((c) => c.set[k] === s[k])),
   )
 }
-/** 换过来时带上了哪几项，标题下面要说一声。full 是坐不下、没带过来的人数 */
+/** 换过来时带上了哪几项，标题下面要说一声。full 是坐不下，或者比那里平时多得多，没带过来的人数 */
 export const carried = signal<{ venue: string; keys: Carried[]; full?: number } | null>(null)
 /** 带过来的里面，现在还和默认值不一样的几项。后来在「依据」里改回去的，就不再说 */
 export const kept = computed<Carried[]>(() => {
@@ -74,6 +77,13 @@ export const tooMany = computed<number | null>(() => {
     v = x?.full && x.venue === s.venue && packs.value ? venueIn(packs.value, x.venue) : null
   return v && s.attendance === usualOf(v).attendance ? x!.full! : null
 })
+/** 坐得下，只是比这里平时多得多：点一下仍按原来的人数算 */
+export const canKeep = computed(() => {
+  const n = tooMany.value,
+    v = n && venueIn(packs.value!, scenario.value.venue)
+  return !!v && n! <= roomOf(v)
+})
+export const keepCrowd = () => set({ attendance: tooMany.peek()! })
 /** 带过来的几项改回这个场馆的默认值 */
 export function dropCarried() {
   const usual = usualOf(venueIn(packs.peek()!, scenario.peek().venue)!),
@@ -126,8 +136,11 @@ export function moveTo(id: string, patch: Partial<Scenario> = {}): boolean {
   if (!v) return false
   const s = own(scenario.peek()),
     hand = handmade(s, venueIn(all, s.venue)!),
-    // 人数超过这里坐得下的，就不带
-    full = hand.includes('attendance') && s.attendance > roomOf(v) && !('attendance' in patch),
+    // 人数超过这里坐得下的，或者是这里平时的一倍半以上，就先不带
+    full =
+      hand.includes('attendance') &&
+      s.attendance > Math.min(roomOf(v), usualOf(v).attendance * CROWD) &&
+      !('attendance' in patch),
     keys = full ? hand.filter((k) => k !== 'attendance') : hand,
     // 从默认值重新拼一场，不在旧的上面改：延时、空车、接驳车、封站、上客点，都不会漏带
     next: Scenario = {
@@ -145,6 +158,8 @@ export function moveTo(id: string, patch: Partial<Scenario> = {}): boolean {
     scenario.value = next
     clock.value = next.end
     selected.value = -1
+    // 没有街区数据的地方，近处什么也看不见，先看全城
+    if (v.auto) near.value = false
     const usual = usualOf(v),
       left = keys.filter((k) => next[k] !== usual[k] && !(k in patch))
     carried.value = left.length || full ? { venue: v.id, keys: left, ...(full && { full: s.attendance }) } : null

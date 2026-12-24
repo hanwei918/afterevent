@@ -59,7 +59,7 @@
 }
 .road-links small {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .road.area {
@@ -121,7 +121,7 @@
     font-size: 14px;
   }
   .road .area-big b {
-    font-size: 17px;
+    font-size: 16px;
   }
   .road-late {
     font-size: 14px;
@@ -158,7 +158,7 @@
   top: 1.45em;
 }
 /* 标题下那一行：接驳方案的复核。比别的小字大一号，右边直接重排 */
-.head .check {
+:is(.head, .moves) .check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -177,9 +177,9 @@
   color: var(--lost-n);
 }
 .check.is-busy .check-say {
-  font-size: 13px;
+  font-size: 14px;
 }
-.head .check .check-do {
+:is(.head, .moves) .check .check-do {
   position: relative;
   display: block;
   flex: none;
@@ -193,7 +193,7 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.head .check .check-do:hover:enabled {
+:is(.head, .moves) .check .check-do:hover:enabled {
   background: var(--field);
 }
 .head .check .check-do:disabled {
@@ -206,12 +206,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--night-2);
 }
-.head .check .check-more button {
+:is(.head, .moves) .check .check-more button {
   display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   min-height: 0;
   margin: 0;
   max-width: none;
@@ -223,6 +227,24 @@
 .is-open .check-say b,
 .is-open .check-more > * {
   background: var(--land);
+}
+/* 「怎么办」里：摆在几套方案上头 */
+.moves .check {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  background: var(--deck);
+}
+.moves .check-say {
+  flex: 1 1 200px;
+}
+.moves .check .check-do {
+  background: var(--night-ink);
+  color: var(--land);
+  border: 0;
+}
+.moves .check-say b,
+.moves .check-more > * {
+  background: none !important;
 }
 /* 小屏笔记本翻开单子时，别的小字都收着，这一行要留着；图例少一行，给它腾地方 */
 @media (min-width: 861px) and (max-height: 680px) {
@@ -253,7 +275,7 @@
     gap: 2px 8px;
   }
   .check-say {
-    font-size: 13px;
+    font-size: 14px;
   }
   .check-say b,
   .check-more > * {
@@ -262,7 +284,7 @@
   .head .check .check-do {
     height: 34px;
     padding: 0 8px;
-    font-size: 13px;
+    font-size: 14px;
   }
   .head .check .check-do::after {
     content: '';

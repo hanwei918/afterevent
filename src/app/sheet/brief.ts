@@ -59,6 +59,8 @@ export interface Brief {
   say: string
   /** 八成情形；误差范围没算完时是空的 */
   range: string
+  /** 定稿前还没定的事 */
+  todo: string[]
   /** 同样两个数，画成一把尺子 */
   none: Mark
   plan?: Mark
@@ -462,7 +464,7 @@ function asksOf(r: Runsheet): Ask[] {
 export function checkSay(c: Pick<Core, 'check'>): string {
   const x = c.check
   if (!x) return '还没用高德的路况复核。定稿前，按当晚同一时段查一次'
-  return `${x.redone ? `高德路况：${hm(x.at)} 查，发车表已经按这个路况重排，剩${people(x.left)}` : `高德路况复核：${hm(x.at)} 查，发车表不改，剩${people(x.left)}，${x.runs} 班${x.late ? `里 ${x.late} 班接不上末班` : '都接得上末班'}`}${x.from ? `，从${x.from}起步` : ''}${x.off ? '。查的不是散场那个时段，定稿前按当晚同一时段再查一次' : ''}`
+  return `${x.redone ? `高德路况：${hm(x.at)} 查，发车表已经按这个路况重排，剩${people(x.left)}` : `高德路况复核：${hm(x.at)} 查，发车表不改，剩${people(x.left)}，${x.runs} 班${x.late ? `里 ${x.late} 班接不上末班` : '都能把人送到家'}`}${x.from ? `，从${x.from}起步` : ''}${x.off ? '。查的不是散场那个时段，定稿前按当晚同一时段再查一次' : ''}`
 }
 
 /** 站外队伍排得最长的那个站 */
@@ -492,6 +494,9 @@ function tonightOf(r: Runsheet): Brief['tonight'] {
       c.end - 30,
       '车队、引导员',
       `${c.buses} 辆车到${c.pickup ?? '上客点'}，按方向排好；${hm(c.end - 15)} 引导员到位，方向牌立好`,
+      {
+        short: `${c.buses} 辆车到${c.pickup ?? '上客点'}，按方向排好；${hm(c.end - 15)} 引导员到位${r.stops.length ? `；${hm(Math.min(...r.stops.map((x) => x.first)))} 发首班车` : '，方向牌立好'}`,
+      },
     )
   else add(c.end - 15, '引导员', '到位，方向牌立好')
   add(
@@ -593,9 +598,14 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
         check: {
           name: '按高德路况',
           n: c.check.left,
-          note: `${hm(c.check.at)} 查，${c.check.late ? `${c.check.late} 班接不上` : '班班接得上'}`,
+          note: `${hm(c.check.at)} 查，${c.check.late ? `${c.check.late} 班接不上` : '班班都能把人送到家'}`,
         },
       }),
+    todo: [
+      ...(c.date ? [] : ['活动日期']),
+      ...(c.buses && !c.pickup ? ['接驳车上客点'] : []),
+      ...(c.buses && !c.yuan.own ? ['包车报价'] : []),
+    ],
     asks: asksOf(r),
     tonight: tonightOf(r),
     buses: r.stops.length
@@ -686,6 +696,8 @@ function scaleOf(b: Brief): Scale {
 }
 
 const WHICH = '哪一班接得上哪趟地铁，看车队那一页。'
+/** 表里写着钟点的，过了这个点再发的车，坐的是哪些人 */
+const AFTER = '过了「能换地铁到」那个点再发的车，只坐家在下车站附近的人，下车就近回家。'
 /** 接驳车方向太多、一张纸放不下时，只列班次最多的几个 */
 const BUS_ROWS = 4
 /** 一页单的几块。岗位页也用其中几块。放不下时，tight 1 换成短句，别处已经写了的先省掉；
@@ -729,7 +741,7 @@ export function blocksOf(
     },
     buses: b.buses && {
       title: '接驳车',
-      head: ['导航到', '到站换', '广播里叫', '首班', '末班', '接得上地铁的末班', '几班', '几辆', '单程'],
+      head: ['导航到', '到站换', '广播里叫', '首班', '末班', '能换地铁到', '几班', '几辆', '单程'],
       cols: [25, 31, 27, 15, 15, 26, 11, 16, 20],
       rows: rows.map((x) => [
         x.stop,
@@ -742,7 +754,7 @@ export function blocksOf(
         x.cars ? `${x.cars}` : '跑回来的',
         `约 ${x.drive} 分钟`,
       ]),
-      note: `${rest.length ? `另外 ${rest.length} 个方向在车队那一页：${list(rest.map((x) => x.stop))}。` : ''}${tight > 2 ? '' : b.buses.why}${tight > 1 ? b.buses.note.replace(WHICH, '') : b.buses.note}。`,
+      note: `${tight < 2 && rows.some((x) => /\d:/.test(x.until)) ? AFTER : ''}${rest.length ? `另外 ${rest.length} 个方向在车队那一页：${list(rest.map((x) => x.stop))}。` : ''}${tight > 2 ? '' : b.buses.why}${tight > 1 ? b.buses.note.replace(WHICH, '') : b.buses.note}。`,
       grid: true,
     },
     late:
@@ -782,7 +794,7 @@ const five = (n: number): number => (n < 20 ? n : Math.round(n / 5) * 5)
 const OFTEN = /，(八成情形[^。]*)(?=。$)/
 /** 排成一张 A4。签字那一栏空着 */
 export function briefSheet(b: Brief): Sheet {
-  const page = (k: 0 | 1 | 2 | 3, more = false): Sheet => {
+  const page = (k: 0 | 1 | 2 | 3, more = false, todo = b.todo.length > 0): Sheet => {
     const { asks, tonight, buses, late, cost, ways } = blocksOf(b, k)
     return {
       title: b.title,
@@ -791,13 +803,27 @@ export function briefSheet(b: Brief): Sheet {
       // 挤到最后一档：八成情形挪到小字里，大字少占一行
       lead: k > 2 ? b.say.replace(OFTEN, '') : b.say,
       small: k > 2 ? (OFTEN.exec(b.say)?.[1] ?? b.range) : b.range,
+      ...(todo && {
+        todo: `定稿前还差 ${b.todo.length} 项：${list(b.todo)}。定了再重出一张。`,
+      }),
       scale: scaleOf(b),
       blocks: [asks, tonight, buses, late, cost, more ? ways : null].flatMap((y) => y ?? []),
       foot: `${b.law}\n${k ? b.tail : b.foot}`,
     }
   }
   // 纸底有地方才写还能怎么办，不为它把别的挤短
-  return [page(0, true), page(0), page(1), squeeze(page(2))].find(fits) ?? squeeze(page(3))
+  // 事情多、纸紧时先不框「还差哪几项」：日期、上客点、报价在各自那一行都写着待定
+  return (
+    [
+      page(0, true),
+      ...(b.ways ? [page(0, true, false)] : []),
+      page(0),
+      page(1),
+      page(0, false, false),
+      page(1, false, false),
+      squeeze(page(2, false, false)),
+    ].find(fits) ?? squeeze(page(3, false, false))
+  )
 }
 
 /** 复制到微信群里的文字版 */
@@ -807,6 +833,7 @@ export function briefText(b: Brief): string {
       b.title,
       b.facts,
       b.say + b.range,
+      ...(b.todo.length ? [`定稿前还差：${list(b.todo)}。`] : []),
       '',
       '要当场拍板的',
       ...b.asks.map(

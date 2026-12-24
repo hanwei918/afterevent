@@ -8,13 +8,13 @@
 }
 .talk > summary b {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   font-weight: 500;
 }
 .talk > summary span {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--ink-2);
 }
@@ -33,7 +33,7 @@
   margin: 0;
 }
 .talk li > b {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   font-weight: 500;
   color: var(--ink-2);
@@ -53,7 +53,7 @@
   color: var(--ink);
 }
 .talk :is(.is-user, .is-assistant) p {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   text-wrap: pretty;
 }
@@ -84,12 +84,12 @@
   color: var(--ink);
 }
 .talk .is-tool p {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
 }
 .talk .is-tool small {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
@@ -113,12 +113,12 @@
   border-bottom: 1px solid var(--rule);
 }
 .talk-who dt {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 .talk-who dd {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 .ask-eg .ask-real {

@@ -4,9 +4,10 @@ import { bringHome, easy, easyText, finale } from '../state/finale.ts'
 import { open, small } from '../state/layout.ts'
 import { FEW } from '../analysis/moves.ts'
 import { play, whole } from '../state/playback.ts'
-import { after, bare, base, selected, shown, tab, type Tab } from '../state/store.ts'
+import { after, bare, base, movesOf, scenario, selected, shown, tab, type Tab } from '../state/store.ts'
 import { about, gap } from '../text/text.ts'
 import { bring } from './unfold.ts'
+import { fallsShort, findEnough } from './enough.ts'
 
 /** 右边的单子抽出来翻到哪一页；手机上翻到下面那一页 */
 export function toPage(k: Tab) {
@@ -57,7 +58,9 @@ export function Finale() {
     // 按着的时候 shown 是原来那一场，这里仍要做了安排的那一份
     now = (at === 'home' ? after : shown).value!,
     row = useRef<HTMLParagraphElement>(null),
-    todo = easy.value
+    todo = easy.value,
+    own = movesOf.value?.m,
+    short = !!todo && !!own && fallsShort(scenario.value, own)
   // 手机上这一行在地图底下，放完了露到眼前
   useEffect(() => {
     if (small.peek()) row.current!.closest('.tl-bar')!.scrollIntoView({ block: 'nearest' })
@@ -79,10 +82,13 @@ export function Finale() {
       </p>
       {at === 'end' && todo && (
         <>
-          <button class="tl-next" onClick={() => void bringHome()}>
-            让他们回家
+          <button class="tl-next" onClick={() => (short ? findEnough() : void bringHome())}>
+            {short ? '找一套够的' : '让他们回家'}
           </button>
-          <span class="fin-how">{easyText(todo)}</span>
+          <span class="fin-how">
+            {easyText(todo)}
+            {short && `，还剩约 ${about(own!.own)} 人`}
+          </span>
         </>
       )}
       {at === 'end' && !todo && lost >= 20 && !(open.value && tab.value === 'how') && (

@@ -10,7 +10,13 @@ export function toBasis(id: string) {
   tab.value = 'basis'
   open.value = true
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })),
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id)
+      // 那一节收着就先翻开
+      const fold = el?.querySelector<HTMLDetailsElement>(':scope > details') ?? el?.closest('details')
+      if (fold) fold.open = true
+      el?.scrollIntoView({ block: 'start' })
+    }),
   )
 }
 /** 要接入高德才有的功能，没接时说一声，点了去接。一页最多放一处 */

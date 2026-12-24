@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { goSheet } from './Leads.tsx'
 import {
   about,
   bare,
@@ -244,7 +245,7 @@ function Bar({ v }: { v: View | null }) {
             </button>
           </div>
           {small.value && !playing.value && !x && !hasLevers(scenario.value) ? (
-            <button class="tl-song" onClick={() => toPage('sheet')}>
+            <button class="tl-song" onClick={goSheet}>
               排协调会单
             </button>
           ) : (

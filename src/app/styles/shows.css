@@ -34,7 +34,9 @@
   .mine > * {
     max-width: 1400px;
   }
+  /* 和全城那一页同一个起点，来回切时不跳 */
   .mine-head .head-top {
+    margin-left: -12px;
     margin-bottom: 22px;
   }
   .mine-head h1 {
@@ -65,7 +67,7 @@
   }
   .mine-form span {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
   .mine-form :is(input, select) {
@@ -81,7 +83,7 @@
   }
   .mine-form option {
     background: #141b1f;
-    font-size: 15px;
+    font-size: 16px;
   }
   .is-day {
     position: relative;
@@ -128,7 +130,7 @@
   }
   .mine-sum p {
     flex: 1;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--ink-2);
   }
   .mine-sum p b {
@@ -160,7 +162,7 @@
   }
   .mine-paste summary {
     padding: 11px 0;
-    font-size: 15px;
+    font-size: 16px;
   }
   .mine-paste summary span {
     margin-left: 16px;
@@ -178,7 +180,7 @@
     padding: 12px 14px;
     border: 1px solid var(--rule-2);
     background: var(--land);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.7;
     resize: vertical;
   }
@@ -220,7 +222,7 @@
     grid-column: 1 / 3;
   }
   .show-sum b {
-    font-size: 24px;
+    font-size: 26px;
     line-height: 1.2;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -266,7 +268,7 @@
     display: inline-block;
     margin-left: 10px;
     padding: 0 7px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 22px;
     font-style: normal;
     font-weight: 400;
@@ -321,14 +323,14 @@
     border-color: var(--rule);
   }
   .is-row h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
   .is-row + .show:not(.is-row) {
     margin-top: 20px;
   }
   .show > header p small {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--lamp);
   }
   .show > header {
@@ -340,7 +342,7 @@
     border-bottom: 1px solid var(--ink);
   }
   .show h2 {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
@@ -372,7 +374,7 @@
     box-shadow: inset 1px 0 var(--rule);
   }
   .show-plans h3 {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.45;
     text-wrap: balance;
   }
@@ -382,7 +384,7 @@
     white-space: nowrap;
   }
   .show-n b {
-    font-size: 40px;
+    font-size: 34px;
     line-height: 1.15;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -390,7 +392,7 @@
   }
   .show-s {
     margin: 8px 0 12px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
   .show-plans li > div {
@@ -428,7 +430,7 @@
   }
   .mine-foot {
     margin-top: 48px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 }
@@ -483,7 +485,7 @@
     display: block;
   }
   .season h2 {
-    font-size: 21px;
+    font-size: 20px;
   }
   .season > div {
     margin-top: 12px;
@@ -517,7 +519,7 @@
 }
 .page-switch small {
   margin-left: 3px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--night-2);
   font-variant-numeric: tabular-nums;
 }

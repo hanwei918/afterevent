@@ -98,10 +98,12 @@ export function City({ data }: { data: MapData }) {
       <aside class="city-sheet" aria-label="选中的站和从图里看出来的事">
         {ready ? (
           <>
-            <Asked />
-            <Chosen d={ready} />
-            <Facts d={ready} />
+            {/* 没点站时先说从图里看出来的事，点了站就把那一站放在最前 */}
+            {!pickedIn(ready) && <Facts d={ready} />}
+            <Chosen d={ready} key="chosen" />
+            {pickedIn(ready) && <Facts d={ready} />}
             <Rings d={ready} />
+            <Asked />
             <p class="note">{noteOf(ready)}</p>
           </>
         ) : d === 'lost' ? (
@@ -178,7 +180,10 @@ function Head({ d }: { d: AtlasData | null }) {
   return (
     <header class="city-head">
       <TopLine />
-      <h1>同一场演出，办在哪能散得更晚</h1>
+      <h1>
+        <span class="bit">同一场演出，</span>
+        <span class="bit">办在哪能散得更晚</span>
+      </h1>
       <div class="city-set">
         <div class="city-seg" role="group" aria-label="哪张时刻表">
           {(['weekend', 'weekday'] as const).map((s) => (
@@ -490,6 +495,8 @@ function aloud(d: AtlasData): string {
 }
 
 /** 选中的一处或两处，和按名字找站 */
+/** 自己点了站没有 */
+const pickedIn = (d: AtlasData): boolean => compare(d).at.length > 0 && !isQuoted(d)
 function Chosen({ d }: { d: AtlasData }) {
   const c = city.value,
     { at, row, vs } = compare(d),

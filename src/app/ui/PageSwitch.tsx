@@ -49,7 +49,9 @@ export function TopLine() {
     <div class="head-top">
       <p class="head-brand">
         <b>胡不归</b>
-        <span>散场末班车推演，给场馆和主办方</span>
+        <span>
+          <i>散场末班车推演，</i>给场馆和主办方
+        </span>
       </p>
       <PageSwitch />
     </div>

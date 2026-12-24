@@ -19,6 +19,8 @@ import { about, gap, lessOf } from '../text/text.ts'
 
 export const EARLY = 10,
   BUSES = 20
+/** 剩下的人不到坐地铁人数的这么多，这一套才算够用。和「定个目标」一开始的那个一样 */
+export const ENOUGH = 0.05
 /** 再求地铁能多送这么多人，才算值得开口 */
 export const WORTH = 500
 /** 换几组假设 */

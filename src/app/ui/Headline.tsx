@@ -27,7 +27,7 @@ import { DOUBTS } from '../analysis/doubt.ts'
 import { cut, dateText, gap, lineText, RAIN, tenShort, tenText, worse } from '../text/text.ts'
 import { onDate, serviceOf } from '../state/event.ts'
 import { small } from '../state/layout.ts'
-import { dropCarried, kept, moveTo, tooMany, type Carried } from '../state/move.ts'
+import { canKeep, dropCarried, keepCrowd, kept, moveTo, tooMany, type Carried } from '../state/move.ts'
 import { autoNote, shortName } from '../state/spot.ts'
 import { Finder } from './Finder.tsx'
 import { Leads } from './Leads.tsx'
@@ -42,6 +42,7 @@ import { atCrest, tourText } from './Timeline.tsx'
 import { landOn, TopLine } from './PageSwitch.tsx'
 import { keep, keptNow } from '../state/shows.ts'
 import { page } from '../state/page.ts'
+import { dryNow } from '../state/rain.ts'
 
 const TIMES = Array.from({ length: 41 }, (_, i) => 21 * 60 + i * 5)
 /** 同一场馆改数字，这么久还没算完，才把旧数换成「正在算」；再短就是闪一下 */
@@ -96,6 +97,8 @@ export function Headline() {
     /** 按着看原来那一场时，下面两行小字先藏起来，位置留着 */
     calm = bare.value,
     ten = ok ? nextTen.value : null,
+    /** 下雨比不下雨多几个人 */
+    wet = ok && now && same(dryNow.value?.of, s) ? now.now - dryNow.value!.dry : 0,
     d = ok ? denseNow.value : null,
     /** 再晚 10 分钟、加密不跟着往后撑，多几个人 */
     held = d && matters(d) ? gap(d.now, d.hold) : null,
@@ -268,13 +271,15 @@ export function Headline() {
       <p class={`head-ten${sung || finale.value === 'home' ? ' is-off' : ''}`}>
         {sung
           ? null
-          : !ok || ten === undefined
-            ? ' '
-            : ten == null
-              ? '再晚 10 分钟会怎样，正在算……'
-              : small.value
-                ? tenShort(ten, s.buses > 0, nextTwenty.value, held)
-                : cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)}
+          : wet >= 50
+            ? `比不下雨多约 ${about(wet)} 人：走得慢，按每分钟 ${RAIN} 米算`
+            : !ok || ten === undefined
+              ? ' '
+              : ten == null
+                ? ' '
+                : small.value
+                  ? tenShort(ten, s.buses > 0, nextTwenty.value, held)
+                  : cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)}
       </p>
       <p class="head-song">{!songsOn.value && <SongsRow find={() => setFind('home')} />}</p>
       <p class="head-band">{t ? <Why t={t} ok={ok} /> : ' '}</p>
@@ -283,8 +288,15 @@ export function Headline() {
         <p class="head-auto is-kept">
           {tooMany.value != null && (
             <span>
-              {v.name}坐不下 {tooMany.value.toLocaleString('zh-CN')} 人，先按这里平时的人数算
+              {canKeep.value
+                ? '人数换成了这里平时的'
+                : `${v.name}坐不下 ${tooMany.value.toLocaleString('zh-CN')} 人，先按这里平时的人数算`}
             </span>
+          )}
+          {canKeep.value && (
+            <button type="button" onClick={keepCrowd}>
+              仍按 {tooMany.value!.toLocaleString('zh-CN')} 人算
+            </button>
           )}
           {kept.value.length > 0 && (
             <span>
@@ -317,7 +329,7 @@ function NowBig() {
   )
 }
 
-/** 「1 号线、4 号线延到 01:00」：公告里的线都要写上 */
+/** 「地铁延到 01:00」；各线钟点不一样的，一条条写清 */
 function until(ns: Notice[]): string {
   const by = new Map<number, string[]>()
   for (const n of ns) {
@@ -325,6 +337,8 @@ function until(ns: Notice[]): string {
       had = by.get(n.until) ?? []
     if (!had.includes(l)) by.set(n.until, [...had, l])
   }
+  // 几条线延到同一个钟点，不用一条条念，线名在「依据」里
+  if (by.size === 1) return `地铁延到 ${hm([...by.keys()][0])}`
   return [...by].map(([t, ls]) => `${ls.join('、')}延到 ${hm(t)}`).join('，')
 }
 
@@ -353,7 +367,9 @@ function Answer({ t }: { t: Told }) {
     return (
       <>
         <span class="bit">延时以后，</span>
-        <span class="bit">仍有约 {about(now)} 人没地铁到家</span>
+        <span class="bit">
+          仍有约 <b class="big">{about(now)}</b> 人没地铁到家
+        </span>
         <small class="head-until">
           {until(s.notice)}，约 {about(demand - now)} 人能坐地铁到家
         </small>

@@ -322,7 +322,7 @@ function Paste() {
       </p>
       <textarea
         aria-label="排期，一行一场"
-        rows={6}
+        rows={bad.length ? Math.min(6, bad.length + 1) : 6}
         value={text}
         placeholder={
           '2027-05-15　鸟巢　6万　22:00　某某巡演北京首场\n2027-05-16　鸟巢　6万　22:15　某某巡演北京次场\n5月22日　工体　5.5万　22:00　联赛第十二轮'

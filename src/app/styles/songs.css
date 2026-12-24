@@ -38,7 +38,7 @@ button.song-home {
 }
 .head-song {
   margin-top: 5px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
 }
 /* 电脑上首屏不放这一行，从「还能听几首返场」进去 */
@@ -82,7 +82,7 @@ button.song-home {
 }
 .songs p {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
 }
 .songs-do {
@@ -96,7 +96,7 @@ button.song-home {
   min-height: 40px;
   border: 0;
   padding: 0 16px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .songs-save {
   background: var(--night-ink);
@@ -117,7 +117,7 @@ button.song-home {
   background: var(--flap-n-over);
 }
 .songs .songs-note {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--night-2);
 }
 
@@ -180,7 +180,7 @@ button.song-home {
     background: var(--land);
   }
   .head-band .head-range {
-    font-size: 13px;
+    font-size: 14px;
   }
   .head-band small {
     font-size: inherit;

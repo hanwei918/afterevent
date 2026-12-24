@@ -105,7 +105,7 @@ function WrongCars() {
       },
     ]
   return (
-    <div class="wc">
+    <div class="wc" id="cars">
       <h3>
         不照高德千舆，会少派{c.need ? '' : '至少'} {short(c)} 辆接驳车
       </h3>
@@ -288,17 +288,21 @@ function Uses() {
                 key={x.id}
                 class={x.helper ? 'is-help' : x.local || n?.is === 'ok' ? 'is-on' : n?.is === 'bad' ? 'is-bad' : ''}
               >
-                <b>{x.name}</b>
-                <i>{x.use}</i>
-                <span>
-                  {x.found}
-                  {x.doc && (
-                    <a href={x.doc[1]} target="_blank" rel="noreferrer">
-                      {x.doc[0]}
-                    </a>
-                  )}
-                </span>
-                <span class="caps-not">去掉它，{x.without}。</span>
+                <details>
+                  <summary>
+                    <b>{x.name}</b>
+                    <span>{x.use}</span>
+                  </summary>
+                  <span>
+                    {x.found}
+                    {x.doc && (
+                      <a href={x.doc[1]} target="_blank" rel="noreferrer">
+                        {x.doc[0]}
+                      </a>
+                    )}
+                  </span>
+                  <span class="caps-not">去掉它，{x.without}。</span>
+                </details>
                 {n && <small>这一页：{n.say}。</small>}
               </li>
             )

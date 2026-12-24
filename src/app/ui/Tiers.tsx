@@ -22,6 +22,7 @@ import {
 import { wanOf } from '../analysis/moves.ts'
 import { bestOf, titleOf, type Tier } from '../analysis/tiers.ts'
 import { Row } from './Row.tsx'
+import { elsewhere } from './enough.ts'
 
 const STAGE = { own: '不另求地铁', one: '只求地铁一件事', all: '能求的都求' }
 const bareRev = (s: Scenario) => ({ ...s, rev: 0 })
@@ -92,6 +93,14 @@ export function Tiers() {
       {x && !tiering.value && (
         <p class="tier-say" ref={out} tabIndex={-1}>
           {x.tiers.length ? lead(x.tiers, x.base) : x.notes[0]}
+        </p>
+      )}
+      {x && !tiering.value && x.base > x.target && !x.tiers.some((t) => t.reached) && (
+        <p class="note">
+          这个时刻、这么多人，光靠排车和延时不够，要改早散场、减人数，或者换个地方办。{' '}
+          <button class="link" onClick={elsewhere}>
+            看全城哪里还来得及
+          </button>
         </p>
       )}
       {x && x.tiers.length > 0 && (

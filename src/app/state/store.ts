@@ -171,11 +171,25 @@ export const told = computed<Told | null>(() => {
   }
   if (b && v && same(b.scenario, plain(s)) && same(v.scenario, lev ? s : plain(s)))
     return { before: b.totals.strandedAll, now: v.totals.strandedAll, demand: b.totals.demand, lev, s }
-  if (!same(anyEnd(plain(s)), curveOf.value)) return null
+  // 刚采用的那一套，卡片上早就写着剩多少人：先用它，不退回「正在算」
+  const known = lev && !bare.value ? leftOf(s) : null
+  if (known) return { ...known, demand: s.attendance * s.metroShare, lev, s }
   const before = valueAt(curveBase.value, planned(s)),
     now = lev ? valueAt(curveNow.value, s.end) : before
-  return before == null || now == null ? null : { before, now, demand: s.attendance * s.metroShare, lev, s }
+  return before == null || now == null || !same(anyEnd(plain(s)), curveOf.value)
+    ? null
+    : { before, now, demand: s.attendance * s.metroShare, lev, s }
 })
+/** 比三招、配方案时已经算过的那几套：做之前、做之后各剩多少人 */
+function leftOf(s: Scenario): { before: number; now: number } | null {
+  const it = { ...s, rev: undefined },
+    m = moving.value,
+    t = tiers.value
+  if (m && m.of === eventKey(s) && same({ ...patched(m.s, ownPatch(m.s, m.m)), rev: undefined }, it))
+    return { before: m.m.base, now: m.m.own }
+  const x = t && t.of === eventKey(s) && t.t.tiers.find((y) => same({ ...y.scenario, rev: undefined }, it))
+  return x ? { before: t!.t.base, now: x.left } : null
+}
 /** 换 48 组假设，几组能把赶不上的人压到 target 以内 */
 export const passes = (target: number): { ok: number; n: number } | null => {
   const x = spread.value

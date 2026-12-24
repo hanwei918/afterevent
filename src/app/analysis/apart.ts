@@ -195,7 +195,7 @@ export function rowsOf(a: Apart, name: (station: number) => string): { own: Row[
                 ...turn(b.now, b.slow.left),
                 say: b.slow.late
                   ? `发车表不改，${b.slow.runs} 班里有 ${b.slow.late} 班到站时会有人接不上末班，约 ${about(b.slow.lost)} 人要另叫车。`
-                  : `发车表不改，${b.slow.runs} 班到站时也都接得上末班。`,
+                  : `发车表不改，${b.slow.runs} 班也都能把人送到家。`,
               }),
             },
           ],

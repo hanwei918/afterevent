@@ -13,14 +13,14 @@
   padding-top: 11px;
 }
 .worth li > b {
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.3;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .worth li small {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   font-weight: 400;
   color: var(--ink-2);
@@ -41,7 +41,7 @@
   display: block;
   height: 100%;
   width: calc(100% * var(--k));
-  background: var(--bus);
+  background: var(--ink-2);
 }
 /* 派满也不够：条子是空心的，不和做得到的混在一起 */
 .worth .is-no .worth-n {

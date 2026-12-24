@@ -1,7 +1,7 @@
 /** 「依据」页：先说为什么要算这笔账，再说核对过什么、说明不了什么、误差多大，最后才是可以改的假设。
  *  字尽量少：每条一句结果、一句局限，怎么比的点开看 */
 import { useState } from 'preact/hooks'
-import { model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { about, denseNow, model, num, packs, scenario, set, shown } from '../state/store.ts'
 import { bareOf, DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
 import { lineText } from '../text/text.ts'
 import { FIT, parseGates, tune, type Tuned as Fit } from '../analysis/tune.ts'
@@ -14,7 +14,9 @@ import { KNOBS, type Knob } from '../state/knobs.ts'
 import { Apart } from './Apart.tsx'
 import { Ahead } from './Ahead.tsx'
 import { Connect } from './Connect.tsx'
-import { ORIGIN_SAY } from '../live/amap-used.ts'
+import { Fold } from './Fold.tsx'
+import { toBasis } from './NeedKey.tsx'
+import { AMAP_COUNT, LINES_SAY, ORIGIN_SAY } from '../live/amap-used.ts'
 import { Doubts } from './Doubts.tsx'
 import { Far, WalkAsk } from './Far.tsx'
 import { Others } from './Others.tsx'
@@ -33,6 +35,7 @@ const Links = ({ xs }: { xs: [string, string][] }) => (
 export function Basis() {
   return (
     <div class="bs">
+      <Gist />
       <section>
         <h2>为什么要算这笔账</h2>
         <blockquote class="bs-rule">{RULE.quote}</blockquote>
@@ -44,10 +47,13 @@ export function Basis() {
         </p>
         <p class="bs-gap">{RULE.gap}</p>
       </section>
-      <Talk />
       <Connect />
-      <section>
-        <h2>核对过什么</h2>
+      <Talk />
+      <Fold
+        id="checked"
+        title="核对过什么"
+        say={`${ALL} 条，分 ${LAYERS.length} 层：${LAYERS.map((x) => x.title).join('、')}。还没做到的也写在里面。`}
+      >
         <p>粗字是结果，灰字是它说明不了的。点开看怎么比的。</p>
         {LAYERS.map((x) => (
           <div key={x.id} class="bs-layer">
@@ -69,7 +75,7 @@ export function Basis() {
             ))}
           </dl>
         </div>
-      </section>
+      </Fold>
       <Tuned />
       <Ahead />
       <Doubts />
@@ -79,6 +85,28 @@ export function Basis() {
       <Others />
       <Sources />
     </div>
+  )
+}
+
+const ALL = LAYERS.reduce((n, x) => n + proofsOf(x.id).length, 0)
+/** 页首三行：每行一个结论，点了翻到那一节 */
+function Gist() {
+  const d = denseNow.value,
+    gap = d?.loose != null ? d.now - d.loose : 0,
+    list: [string, string, string][] = [
+      ['amap', `高德用在 ${AMAP_COUNT} 处`, gap >= 50 ? `拿掉它，这一场少算约 ${about(gap)} 人` : LINES_SAY],
+      ['checked', `核对过 ${ALL} 条`, gap >= 50 ? LINES_SAY : '每条都写明说明不了什么'],
+      ['ahead', '三场预测已经写下', '还没开演，写下以后不改，过了那一晚再对'],
+    ]
+  return (
+    <nav class="bs-gist" aria-label="这一页的三个结论">
+      {list.map(([id, head, say]) => (
+        <button key={id} onClick={() => toBasis(id)}>
+          <b>{head}</b>
+          <span>{say}</span>
+        </button>
+      ))}
+    </nav>
   )
 }
 
@@ -102,8 +130,7 @@ function Item({ x }: { x: Proof }) {
 function Tuned() {
   const top = Math.max(...TUNED.rows.flatMap((x) => [x.seen, x.ours]))
   return (
-    <section>
-      <h2>{TUNED.title}</h2>
+    <Fold title={TUNED.title} say={TUNED.text[0]}>
       <ul class="bs-says">
         {TUNED.text.map((x) => (
           <li key={x}>{x}</li>
@@ -137,7 +164,7 @@ function Tuned() {
       </table>
       <p class="note">{TUNED.note}</p>
       <TuneOwn />
-    </section>
+    </Fold>
   )
 }
 
@@ -277,8 +304,14 @@ function Assume() {
       ...(near ? [{ name: '观众偏向住得近', now: '已勾上', back: { near: DEFAULTS.near } }] : []),
     ]
   return (
-    <section>
-      <h2>可以改的假设</h2>
+    <Fold
+      title="可以改的假设"
+      say={
+        changed.length
+          ? `已经改了 ${changed.length} 项：${changed.map((x) => x.name).join('、')}。`
+          : `${list.length} 项，换成你场馆的数，结果马上重算。`
+      }
+    >
       <p>有公开依据的写了出处，查不到的写明是假设。换成你场馆的数，结果马上重算。</p>
       {changed.length > 0 && (
         <div class="bs-moved">
@@ -312,7 +345,7 @@ function Assume() {
         <summary>观众从哪来</summary>
         <Tickets />
       </details>
-    </section>
+    </Fold>
   )
 }
 
@@ -358,8 +391,7 @@ function Sources() {
     net = packs.value!.networks[s.service],
     slow = slowExtra(model, s).map((x) => Math.round(x))
   return (
-    <section>
-      <h2>数据从哪来，怎么算的</h2>
+    <Fold title="数据从哪来，怎么算的" say="时刻表逐班逐站；人口、酒店、道路都用公开数据。">
       <details class="bs-knobs">
         <summary>数据从哪来</summary>
         <dl class="src">
@@ -449,7 +481,7 @@ function Sources() {
         </p>
         <p class="note">接驳车送走多少人，前提是现场告诉了大家该去哪个上客点，到站后要换地铁的人也上得去车。</p>
       </details>
-    </section>
+    </Fold>
   )
 }
 

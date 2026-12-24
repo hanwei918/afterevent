@@ -8,12 +8,15 @@
   margin-bottom: 14px;
 }
 .head-top .head-brand {
-  order: 2;
-  margin: 0;
-  font-size: 13px;
+  margin: 0 6px 0 0;
+  font-size: 16px;
   line-height: 1.4;
   letter-spacing: 0;
-  color: var(--night-2);
+  white-space: nowrap;
+  color: var(--night-ink);
+}
+.head-brand i {
+  font-style: normal;
 }
 .head-brand b {
   display: none;
@@ -114,12 +117,18 @@
   font-size: 14px;
   color: var(--night-ink);
 }
+/* 手机上那一行刚好放得下误差两头，正中间的数点开看 */
+@media (max-width: 860px) {
+  .head-mid {
+    display: none;
+  }
+}
 .head-auto {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--night-ink);
 }
@@ -154,7 +163,7 @@
   visibility: hidden;
 }
 .lead-do {
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .lead-do b {
@@ -167,7 +176,7 @@
   margin-top: 10px;
 }
 .lead-act small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--night-2);
 }
 .leads button {
@@ -183,13 +192,14 @@
   flex: none;
   min-height: 40px;
   padding: 0 20px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
-  color: var(--ink);
-  background: var(--night-ink);
+  color: var(--night-ink);
+  background: var(--deck);
+  box-shadow: inset 0 0 0 1px #8b989b;
 }
 .leads .lead-main:hover {
-  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--night-ink);
 }
 .lead-go {
   display: flex;
@@ -215,7 +225,7 @@
     margin-top: 12px;
   }
   .lead-do {
-    font-size: 15px;
+    font-size: 16px;
   }
   .leads .lead-main {
     min-height: 44px;
@@ -257,13 +267,13 @@
     position: absolute;
     margin-top: 6px;
     padding-right: var(--r);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--night-ink);
   }
   .head-now time {
     display: block;
-    font-size: 40px;
+    font-size: 34px;
     line-height: 44px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -341,6 +351,15 @@
     display: none;
   }
 }
+/* 矮一点的屏幕打开单子：标题区只留结论和误差，地方让给地图 */
+@media (min-width: 861px) and (min-height: 681px) and (max-height: 840px) {
+  .is-open .head-ten,
+  .is-open .head-set .head-other,
+  .is-open .head-band .bit + .bit,
+  .is-open .head-band .joint {
+    display: none;
+  }
+}
 /* 单子抽出来、还放得下五行时：小字窄一点，别压到场馆的看台 */
 @media (min-width: 861px) and (min-height: 681px) and (max-height: 760px) {
   .is-open .head-band {
@@ -385,7 +404,7 @@
   padding: 0 12px;
   border: 1px solid var(--rule-2);
   background: var(--field);
-  font-size: 15px;
+  font-size: 16px;
 }
 .find input::placeholder {
   color: var(--hint);
@@ -429,7 +448,7 @@
 .find-list span {
   min-width: 0;
   text-align: right;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .find-list li:hover,
@@ -447,7 +466,7 @@
 }
 .find-say {
   padding: 9px 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -545,7 +564,7 @@
   padding: 6px 14px;
   border: 0;
   background: var(--deck);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   text-align: left;
   color: var(--night-2);
@@ -578,7 +597,7 @@
   align-items: center;
   gap: 0 12px;
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -611,12 +630,17 @@
   .head-top .head-brand {
     order: 0;
     display: grid;
-    font-size: 13px;
+    margin: 0;
+    font-size: 14px;
     line-height: 1.45;
+    color: var(--night-2);
+  }
+  .head-brand i {
+    display: none;
   }
   .head-brand b {
     display: block;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--night-ink);
   }
   .page-switch {
@@ -644,7 +668,7 @@
     outline: 0;
   }
   .head-orig {
-    font-size: 13px;
+    font-size: 14px;
   }
   /* 名字长的省掉「有」，一行还放得下 */
   .is-long .head-has {
@@ -654,10 +678,10 @@
     margin-right: -5px;
   }
   .head-band .head-range {
-    font-size: 13px;
+    font-size: 14px;
   }
   .head-auto {
-    font-size: 13px;
+    font-size: 14px;
   }
   .head-auto button {
     min-height: 44px;
@@ -750,7 +774,7 @@
 /* 重放跨年那种三行的标题，在矮手机上小一号；横屏上收窄，不压到城里 */
 @media screen and (max-width: 860px) and (max-height: 700px) {
   .head-answer {
-    font-size: 22px;
+    font-size: 20px;
   }
   .head-set {
     row-gap: 4px;
@@ -759,7 +783,7 @@
 @media screen and (max-height: 500px) {
   .head-answer {
     max-width: 336px;
-    font-size: 24px;
+    font-size: 26px;
     line-height: 1.24;
   }
 }
@@ -804,7 +828,7 @@
 @media (min-width: 861px) {
   .head .live-line {
     max-width: 560px;
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 /* 平板上地图离得近，去处只放前两个 */
@@ -825,7 +849,7 @@
     display: none;
   }
   .app .head-set {
-    font-size: 15px;
+    font-size: 16px;
     gap: 6px 4px;
   }
   .app .head-set:not(.is-long) .has-go > span::after {
@@ -995,7 +1019,7 @@
     visibility: visible;
     order: 3;
   }
-  .app .is-now.is-rest > .live-line:not(.has-key) {
+  .app .is-now.is-rest > .live-line:not(.has-key) :is(.live-more, .live-go) {
     display: none;
   }
 }
@@ -1006,4 +1030,14 @@
 }
 .why-box > span {
   text-wrap: wrap;
+}
+/* 最窄的手机：场次条收成一行，省出来的一行写误差 */
+@media screen and (max-width: 379px) and (min-height: 501px) {
+  .head-set:not(.is-long) :is(.head-has, .head-n > span:not(.pick)) {
+    display: none;
+  }
+  .app .is-now.is-rest.has-leads > .head-band {
+    display: block;
+    visibility: visible;
+  }
 }

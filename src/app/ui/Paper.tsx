@@ -108,7 +108,14 @@ function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
                 <td
                   key={j}
                   class={
-                    b.head?.[j] === '签字' ? 'is-sign' : /^[\d:, 约]*( 分钟| 人)?$/.test(x) ? 'is-short' : undefined
+                    b.head?.[j] === '签字'
+                      ? 'is-sign'
+                      : // 期限和上一行一样的，纸上只写一次，看着是并起来的一格
+                        b.head?.[j] === '最晚' && x === b.rows[i - 1]?.[j]
+                        ? 'is-again'
+                        : /^[\d:, 约]*( 分钟| 人)?$/.test(x)
+                          ? 'is-short'
+                          : undefined
                   }
                 >
                   {keep(x)}
@@ -205,6 +212,7 @@ export function Paper({ x, no, of, wait }: { x: Sheet; no: number; of: number; w
           </div>
         )
       )}
+      {x.todo && <p class="a4-todo">{x.todo}</p>}
       {rows.map((bs) =>
         bs.length > 1 ? (
           <div key={bs[0].title} class="a4-pair">

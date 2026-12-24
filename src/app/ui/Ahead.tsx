@@ -2,6 +2,7 @@
 import '../styles/ahead.css'
 import { asStep } from '../state/address.ts'
 import { CHECKS, layout, rowsOf, shortOf, WRITTEN, type Show, type Written } from '../analysis/ahead.ts'
+import { Fold } from './Fold.tsx'
 import { repin } from '../state/axis.ts'
 import { moveTo } from '../state/move.ts'
 
@@ -16,8 +17,7 @@ const open = (x: Show) =>
 export function Ahead({ all = WRITTEN }: { all?: Written[] }) {
   const { day, shows, later } = layout(all)
   return (
-    <section class="ah">
-      <h2>三场还没开演的预测，{day}写下</h2>
+    <Fold id="ahead" class="ah" title={`三场还没开演的预测，${day}写下`} say="数写下以后不改，等那一晚过去再对。">
       <p>这几个数写下以后不改，等那一晚过去再对。都是仿真估算。</p>
       <p>
         1 万人和散场时刻是假设。那一晚的人数、时刻不一样，不能直接拿这几个数去比，<b>要先换成真的，再算一遍</b>。
@@ -42,7 +42,7 @@ export function Ahead({ all = WRITTEN }: { all?: Written[] }) {
           </div>
         </div>
       ))}
-    </section>
+    </Fold>
   )
 }
 

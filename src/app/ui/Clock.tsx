@@ -50,7 +50,7 @@ export function Clock() {
           <dd>{about(at(v.waiting))}</dd>
         </div>
         <div>
-          <dt class="k-lost">已经赶不上</dt>
+          <dt class="k-lost">此刻已赶不上</dt>
           <dd class="c-lost">{about(at(v.strandedCum))}</dd>
         </div>
       </dl>

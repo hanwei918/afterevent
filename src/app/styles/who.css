@@ -24,7 +24,7 @@
   display: block;
 }
 .case-ends span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .case-ends [aria-pressed='true'],
@@ -40,7 +40,7 @@
 .to-amap {
   display: block;
   width: fit-content;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink-2);
   text-underline-offset: 3px;
@@ -54,7 +54,7 @@
 }
 .area .to-amap {
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* 片区表展开以后很长：收起的按钮和表头一直停在眼前。电脑上在单子里滚，要贴住单子上沿，减掉 .page 的 28 像素内边距 */

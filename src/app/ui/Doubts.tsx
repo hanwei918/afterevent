@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks'
 import { about, band, model, scenario, sense, senseNow, shown, spread, same } from '../state/store.ts'
+import { Fold } from './Fold.tsx'
 import { DOUBTS, doubtsOf, spanOf } from '../analysis/doubt.ts'
 
 /** 误差有多大，哪条假设最要紧：上面一排是一起变 48 次，下面一次只动一项，同一把尺子 */
@@ -15,10 +16,9 @@ export function Doubts() {
   }, [s])
   if (!ok)
     return (
-      <section>
-        <h2>误差有多大</h2>
+      <Fold title="误差有多大" say="正在逐项试……">
         <p class="note">正在逐项试……</p>
-      </section>
+      </Fold>
     )
   const now = shown.value?.totals.strandedAll ?? 0,
     draws = r && all && same(all.of, s) ? all.xs.map((y) => y.stranded) : []
@@ -50,8 +50,14 @@ export function Doubts() {
     </table>
   )
   return (
-    <section>
-      <h2>误差有多大</h2>
+    <Fold
+      title="误差有多大"
+      say={
+        r
+          ? `换 48 组假设，八成落在约 ${about(r.low)} 到 ${about(r.high)} 人。最要紧的是「${name(rows[0].key).name}」。`
+          : `最要紧的是「${name(rows[0].key).name}」。`
+      }
+    >
       {r && (
         <p>
           {doubtsOf(s).length} 项假设在各自的上下限里一起变，算 48 次：
@@ -86,6 +92,6 @@ export function Doubts() {
         </details>
       )}
       <p class="note">表里一次只动一项，从低到高，看赶不上的人变成多少。竖线是现在的约 {about(now)} 人。仿真估算。</p>
-    </section>
+    </Fold>
   )
 }

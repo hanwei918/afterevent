@@ -28,7 +28,7 @@ import {
 } from '../state/store.ts'
 import { long } from './Runs.tsx'
 
-/** 图的上面留两行：读数一行，放心散和底线的钟点一行，都不压在线上 */
+/** 图的上面留两行：读数一行，稳妥和底线的钟点一行，都不压在线上 */
 const H = 212,
   PAD = { l: 8, r: 8, t: 50, b: 24 },
   MARK = 36
@@ -61,7 +61,7 @@ export function Curve() {
     b = lev ? curveNow.value : []
   const from = 21 * 60,
     to = CURVE.to
-  // 带、放心散、底线都照「不做安排」算，做不做对策都是同一份
+  // 带、稳妥、底线都照「不做安排」算，做不做对策都是同一份
   const r = ribbonNow.value,
     rungs = r && r.rungs.length > 1 ? r.rungs : [],
     done48 = !!r && whole(r),
@@ -90,6 +90,8 @@ export function Curve() {
         : null,
     [r, w, max],
   )
+  // 线画到头，后面还放得下三个字，才直接标在线尾
+  const last = done48 && rungs.length && x(rungs[rungs.length - 1].end) < w - 52 ? rungs[rungs.length - 1] : null
   const st = steepest.value
   const show = at ?? s.end
   // 0:30 以后散场的，曲线没画到那里，读数取当前这一场算好的结果
@@ -112,11 +114,11 @@ export function Curve() {
     wide = long(read, 16)
   // 多数情形落在哪两个数之间。眼前这一刻用首屏那一份，两处是同一个数
   const span = !lev && show === s.end && band.value ? band.value : r && spanAt(r, show)
-  // 钟点写在线的上头：放心散往左靠，底线往右靠，挨得近也不叠在一起
+  // 钟点写在线的上头：稳妥往左靠，底线往右靠，挨得近也不叠在一起
   const marks: { t: number; text: string; left: number; wide: number }[] = [],
     inside = (t: number | null): t is number => t != null && t >= from && t <= to
   if (inside(calm)) {
-    const text = `放心散 ${hm(calm)}`,
+    const text = `稳妥 ${hm(calm)}`,
       n = long(text, 13)
     marks.push({ t: calm, text, left: Math.max(PAD.l, x(calm) - n), wide: n })
   }
@@ -192,7 +194,7 @@ export function Curve() {
             <>
               <line x1={PAD.l} x2={w - PAD.r} y1={y(tenth)} y2={y(tenth)} class="curve-tenth" />
               <text x={w - PAD.r} y={y(tenth) - 5} text-anchor="end" class="curve-tenth-name">
-                坐地铁人数的一成
+                {about(tenth)} 人，坐地铁的一成
               </text>
             </>
           )}
@@ -200,6 +202,11 @@ export function Curve() {
             <>
               <path d={pr.area} class="curve-band" />
               <path d={pr.mid} class="curve-mid" />
+              {last && (
+                <text x={x(last.end) + 5} y={y(last.mid) + 4} class="curve-mid-name">
+                  正中间
+                </text>
+              )}
             </>
           )}
           {st && <rect x={x(st.from)} width={x(st.to) - x(st.from)} y={y(0)} height={5} class="curve-steep" />}
@@ -245,33 +252,29 @@ export function Curve() {
           <i class={lev ? 'curve-key-old' : 'curve-key-now'} />
           {lev ? '不做安排' : '标题的数在这条线上'}
         </li>
-        <li>
-          <i class="curve-key-mid" />
-          48 组假设的正中间
-        </li>
       </ul>
       {/* 还没算出来的先占好位子，算好时下面的字不跳 */}
       {(marks.length > 0 || !done48) && (
         <dl class="curve-say">
           {(inside(calm) || !done48) && (
             <div>
-              <dt>放心散{inside(calm) && ` ${hm(calm)}`}</dt>
-              <dd>{inside(calm) ? '最晚到这时，九成情形里赶不上的不到一成' : '正在算最晚到几点'}</dd>
+              <dt>稳妥{inside(calm) && ` ${hm(calm)}`}</dt>
+              <dd>{inside(calm) ? `这以前散，九成情形里赶不上的少于 ${about(tenth)} 人` : '正在算最晚到几点'}</dd>
             </div>
           )}
           {(inside(limit) || !done48) && (
             <div>
               <dt>底线{inside(limit) && ` ${hm(limit)}`}</dt>
-              <dd>{inside(limit) ? '散到这时，换哪组假设都有一成以上赶不上' : '正在算从几点起'}</dd>
+              <dd>{inside(limit) ? `这以后散，每种情形都多于 ${about(tenth)} 人` : '正在算从几点起'}</dd>
             </div>
           )}
         </dl>
       )}
       <p class="note curve-note">
-        {lev && '红色那一片、放心散和底线都照「不做安排」算，没有算上现在的方案。'}
+        {lev && '红色那一片、稳妥和底线都照「不做安排」算，没有算上现在的方案。'}
         {doubtsOf(s).length} 项拿不准的假设一起变，换 48 组，八成落在红色那一片
         {done48 ? '。' : '，算好一段画一段。'}
-        {marks.length > 0 && '一成按坐地铁的人数算，是我们定的线，规定里没有写数。'}
+        {marks.length > 0 && '一成是我们定的线，规定里没有写数。'}
       </p>
       {st && st.rate >= 10 && (
         <p class="note">

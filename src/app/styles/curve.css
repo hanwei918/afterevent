@@ -1,4 +1,4 @@
-/* 「几点散场」那张图：带是换 48 组假设多数情形落在哪，粗线是首屏用的那组，两根细竖线是放心散和底线 */
+/* 「几点散场」那张图：带是换 48 组假设多数情形落在哪，粗线是首屏用的那组，两根细竖线是稳妥和底线 */
 
 /* 尾灯红在纸上的浅色，平涂 */
 .curve-band {
@@ -6,8 +6,13 @@
 }
 .curve-mid {
   fill: none;
-  stroke: var(--band-mid);
-  stroke-width: 1;
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+.curve .curve-mid-name {
+  fill: var(--ink-2);
+  font-size: 14px;
 }
 .curve-tenth {
   stroke: var(--ink-2);
@@ -16,7 +21,7 @@
 }
 .curve .curve-tenth-name {
   fill: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
 }
 .curve-mark line {
   stroke: var(--ink-2);
@@ -24,7 +29,7 @@
 }
 .curve-mark text {
   fill: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 .curve-steep,
@@ -37,7 +42,7 @@
   flex-wrap: wrap;
   gap: 4px 20px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -84,7 +89,7 @@
   grid-template-columns: 96px minmax(0, 1fr);
   padding: 8px 0;
   border-top: 1px solid var(--rule);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   text-wrap: pretty;
 }

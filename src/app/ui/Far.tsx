@@ -1,13 +1,16 @@
 import { canQuery } from '../../amap/config.ts'
 import { config, measureWalks, useWalks, walked, walkNote, walkSwap } from '../live/live.ts'
 import { about, hm, num, scenario, set } from '../state/store.ts'
+import { Fold } from './Fold.tsx'
 import { swapSay, WALKS } from '../live/walks.ts'
 
 /** 走到车站的路，换一种量法差多少，和千舆那晚对不对得上 */
 export function Far() {
   return (
-    <section>
-      <h2>{WALKS.title}</h2>
+    <Fold
+      title={WALKS.title}
+      say={`${WALKS.rows.length} 种量法，赶不上的人从约 ${about(Math.min(...WALKS.rows.map((x) => x.people)))} 到 ${about(Math.max(...WALKS.rows.map((x) => x.people)))} 人。`}
+    >
       <table class="areas bs-far">
         <thead>
           <tr>
@@ -33,7 +36,7 @@ export function Far() {
         <p key={x}>{x}</p>
       ))}
       <p class="note">{WALKS.note}</p>
-    </section>
+    </Fold>
   )
 }
 

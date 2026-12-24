@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks'
+import { seenOn } from '../state/seen.ts'
 import { effect, signal } from '@preact/signals'
 import { Stage, type MapData } from '../map/stage.ts'
 import { aim, distAt, flight, ground, pace, scaleOf, zoomOf, type Camera } from '../map/camera.ts'
@@ -20,6 +21,7 @@ import {
 import { turnOf } from '../state/finale.ts'
 import { lastOf } from '../analysis/last.ts'
 import { whole } from '../state/playback.ts'
+import { atCrest } from './Timeline.tsx'
 import { down as landed, open, SHEET, small, touring } from '../state/layout.ts'
 import { home as living, liveAt, songsOn, stays } from '../state/home.ts'
 import { songText } from '../analysis/songs.ts'
@@ -183,6 +185,27 @@ export function MapView({ data }: { data: MapData }) {
         })
         return { l: Math.min(w * 0.55, Math.max(0, ...to) - el.getBoundingClientRect().left + 20), t: 40, r: 30, b: 60 }
       }
+      // 标题底下压扁了，还不如放在大标题右边：哪边画得大放哪边
+      if (open.peek()) {
+        const box = el.getBoundingClientRect(),
+          set = document.querySelector('.head-set')?.getBoundingClientRect().bottom ?? 0,
+          l =
+            Math.max(
+              0,
+              ...[...document.querySelectorAll('.head > *')].map((x) => {
+                words.selectNodeContents(x)
+                const q = words.getBoundingClientRect()
+                return q.top >= set - 4 ? q.right : 0
+              }),
+            ) -
+            box.left +
+            24,
+          top = set - box.top + 22,
+          /** 城大约比高宽一成半 */
+          size = (sw: number, sh: number) => Math.min(sw / 1.15, sh)
+        if (size(w - l - 30, h - top - 60) > size(w - 72, h - Math.min(h * 0.4, head + 34) - 60) * 1.1)
+          return { l, t: top, r: 30, b: 60 }
+      }
       // 单子抽出来，城就挪到剩下的地方；标题在左上角，城往右让一点
       return open.peek()
         ? { l: 36, t: Math.min(h * 0.4, head + 34), r: 36, b: 60 }
@@ -319,6 +342,8 @@ export function MapView({ data }: { data: MapData }) {
     const stopClock = effect(() => {
       st.clock = clock.value
       st.whole = overview.value
+      st.hush = !st.whole && !!shown.value && atCrest(shown.value)
+      st.seen = seenOn.value
       st.hover = hover.value
       st.selected = selected.value
       const v = shown.value,

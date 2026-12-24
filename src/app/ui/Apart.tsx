@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { ask } from '../state/client.ts'
 import { busSay, howOf, rowsOf, type Apart as Four, type Row } from '../analysis/apart.ts'
 import { model, same, scenario } from '../state/store.ts'
+import { Fold } from './Fold.tsx'
 import type { Scenario } from '../state/scenario.ts'
 
 /** 算到哪儿给到哪儿；记着是哪一场的，换了场次就不再显示 */
@@ -31,7 +32,7 @@ async function apartNow() {
 /** 没放进误差范围的四条，单独算。翻到这一节才开始算，不耽误打开这一页 */
 export function Apart() {
   const s = scenario.value,
-    box = useRef<HTMLElement>(null),
+    box = useRef<HTMLDivElement>(null),
     [near, setNear] = useState(false),
     x = same(four.value?.of, s) ? four.value!.x : null
   useEffect(() => {
@@ -49,8 +50,8 @@ export function Apart() {
   const rows = x && rowsOf(x, (i) => model.packs.networks[s.service].stations[i].n),
     blank = rowsOf({ now: 0 }, () => '')
   return (
-    <section ref={box}>
-      <h2>另外四条，单独算</h2>
+    <Fold title="另外四条，单独算" say="查不到实测，没放进误差范围。一次只改一条。">
+      <div ref={box} />
       <p>查不到实测，都是假设，没放进前面的误差范围。一次只改一条，看赶不上的人变成多少。仿真估算。</p>
       <List xs={(rows ?? blank).own} bad={bad.value} />
       <p class="ap-bus">{busSay(x?.bus)}</p>
@@ -68,7 +69,7 @@ export function Apart() {
           </dl>
         </details>
       )}
-    </section>
+    </Fold>
   )
 }
 

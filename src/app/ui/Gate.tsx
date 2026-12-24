@@ -10,6 +10,7 @@ import { canQuery } from '../../amap/config.ts'
 import { config } from '../live/amap.ts'
 import { doorList, doorNote } from '../live/exits.ts'
 import { down, near, open, touring } from '../state/layout.ts'
+import { RADIUS, seenOn } from '../state/seen.ts'
 import { justStopped } from '../state/tour.ts'
 import { hm, scenario, selected, shown } from '../state/store.ts'
 import { placeText } from '../text/text.ts'
@@ -84,6 +85,13 @@ export function Gate({ at }: { at: Ref<HTMLButtonElement> }) {
 
 /** 近景图例里的一块：每个站走得最近的口，和第二近的。没接高德就没有这一块 */
 export function Exits() {
+  if (seenOn.value)
+    return (
+      <p class="lg-exits">
+        圈是站口周围 {RADIUS} 米。高德千舆数到 2026 年 11 月 7
+        日散场后到过这里的设备，写的是四个站各占多少；推演按那一场算。
+      </p>
+    )
   const x = doorList.value,
     note = doorNote.value
   if (!near.value || !canQuery(config.value)) return null

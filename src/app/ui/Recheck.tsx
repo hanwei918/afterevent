@@ -27,7 +27,9 @@ export function Recheck() {
     say = lookedSay.value,
     re = replanned.value,
     moving = !!driveNote.value,
-    up = better.value
+    up = better.value,
+    // 离散场还早，这时候的路况当不得真：重排的按钮不抢眼
+    far = !!x?.r?.far
   if (re)
     return (
       <div class="recheck" aria-live="polite">
@@ -60,10 +62,11 @@ export function Recheck() {
         {up && (
           <p>
             <b>
-              按这个路况重排，同样 {v.scenario.buses} 辆车能从约 {about(up.was)} 人降到约 {about(up.left)} 人
+              {far ? `${hm(x!.r!.at)} 的路上` : '按这个路况重排'}，同样 {v.scenario.buses} 辆车能从约 {about(up.was)}{' '}
+              人降到约 {about(up.left)} 人
               {up.add.length > 0 &&
                 `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}`}
-              。
+              。{far && '散场前再查一次，照那时的排。'}
             </b>
           </p>
         )}
@@ -85,7 +88,7 @@ export function Recheck() {
           <button class="quiet" disabled={x!.busy || moving} onClick={recheckNow}>
             {x!.busy ? '正在重新查……' : '重新查'}
           </button>
-          <button class={up ? 'primary' : 'quiet'} disabled={x!.busy || moving} onClick={() => void replan()}>
+          <button class={up && !far ? 'primary' : 'quiet'} disabled={x!.busy || moving} onClick={() => void replan()}>
             {moving ? '正在重排……' : '按这个路况重排'}
           </button>
         </p>

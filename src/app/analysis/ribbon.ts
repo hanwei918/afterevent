@@ -84,7 +84,7 @@ export async function ribbon(
   return { n, rungs }
 }
 
-/** 放心散：到这一档为止，九成的组里赶不上的都不到一成。最早一档就不行，是 null。
+/** 稳妥：到这一档为止，九成的组里赶不上的都不到一成。最早一档就不行，是 null。
  *  按组数数，48 组要有 44 组；后面偶尔又回来的一档不算 */
 export function calmOf(r: Ribbon): number | null {
   let at: number | null = null
