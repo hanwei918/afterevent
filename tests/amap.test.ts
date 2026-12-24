@@ -14,8 +14,8 @@ import { dropPass, heldPass, openPass, packPass, takePass } from '../src/amap/pa
 import { busUri, driveUri, searchUri } from '../src/amap/uri.ts'
 import { TOOLS } from '../src/agent/tools.ts'
 import { makeContext } from '../src/node/context.ts'
-import { CASES, caseScenario } from '../src/app/cases.ts'
-import type { Scenario } from '../src/app/scenario.ts'
+import { CASES, caseScenario } from '../src/app/analysis/cases.ts'
+import type { Scenario } from '../src/app/state/scenario.ts'
 import { freePort } from './port.ts'
 
 const walk = (s: number) => ({ duration: String(s) })
@@ -279,7 +279,7 @@ describe('server.mjs 的转发', () => {
 
 describe('核对结果归在哪一场', () => {
   it('打开就核对前 3 个；换了场馆只看新的，换回来不重查；站口和步行路程不点不查，也不自己套上', async () => {
-    const { model: m } = makeContext({}), store = await import('../src/app/store.ts'), live = await import('../src/app/live.ts')
+    const { model: m } = makeContext({}), store = await import('../src/app/state/store.ts'), live = await import('../src/app/live/live.ts')
     const asked: string[] = []
     vi.stubGlobal('fetch', async (u: string) => {
       const x = new URL(u); asked.push(x.pathname)

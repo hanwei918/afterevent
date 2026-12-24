@@ -1,12 +1,12 @@
 /** 近景几份测试共用：照真实数据摆好一个场馆的近景。走的路和没接高德时一样，用街区里的步道 */
 import { makeContext } from '../src/node/context.ts'
-import { makeFlow, type Flow } from '../src/app/flow.ts'
+import { makeFlow, type Flow } from '../src/app/analysis/flow.ts'
 import { loadBlocks, walkLine } from '../src/app/map/blocks.ts'
 import { corner, hallOf, leaving, M, sceneOf, wayOf, type Curb, type Way } from '../src/app/map/gate.ts'
 import { world, type Pt } from '../src/app/map/geo.ts'
 import { unitOf } from '../src/app/map/people.ts'
-import { DEFAULTS, typical, type Scenario } from '../src/app/scenario.ts'
-import { makeView, type View } from '../src/app/view.ts'
+import { DEFAULTS, typical, type Scenario } from '../src/app/state/scenario.ts'
+import { makeView, type View } from '../src/app/state/view.ts'
 
 export const model = makeContext({}).model
 export const total = (xs: ArrayLike<number>) => Array.from(xs).reduce((a, x) => a + x, 0)

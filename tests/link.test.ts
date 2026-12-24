@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fromHash, toHash } from '../src/app/link.ts'
-import { DEFAULTS, typical, withLine, type Scenario } from '../src/app/scenario.ts'
+import { fromHash, toHash } from '../src/app/state/link.ts'
+import { DEFAULTS, typical, withLine, type Scenario } from '../src/app/state/scenario.ts'
 import { makeContext } from '../src/node/context.ts'
 
 const { packs } = makeContext({}).model,

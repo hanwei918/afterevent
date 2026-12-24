@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeContext } from '../src/node/context.ts'
 import { examine, MAX_ASK, recheckMore, recheckSay, whenSay, type Recheck } from '../src/amap/recheck.ts'
 import { AmapError, type Drive } from '../src/amap/rest.ts'
-import { handle } from '../src/app/worker.ts'
+import { handle } from '../src/app/state/worker.ts'
 import type { Walked } from '../src/engine/walk.ts'
 
 const until = async (f: () => boolean) => { for (let i = 0; i < 600 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); expect(f()).toBe(true) }
@@ -18,7 +18,7 @@ const fake = async (u: string) => {
 }
 
 describe('网页里', async () => {
-  const store = await import('../src/app/store.ts'), live = await import('../src/app/live.ts')
+  const store = await import('../src/app/state/store.ts'), live = await import('../src/app/live/live.ts')
   /** 没填 Key 时该是多少 */
   const left = () => m.solve({ ...store.scenario.value, rev: undefined }).stranded
   const go = async (buses: number, extra = {}) => { store.set({ buses, ...extra }); await until(() => !store.busy.value && store.after.value?.scenario.buses === buses) }
