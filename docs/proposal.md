@@ -51,7 +51,7 @@
 | 数据 | 逐班时刻表、车站、人口和酒店、场馆 | [data](../data/README.md) |
 | 引擎 | 末班倒推、散场仿真、措施比选 | [src/engine](../src/engine) |
 | 高德 | 末班核对、接驳车路况复核、上客点搜索、地址识别、底图和导航 | [src/amap](../src/amap) |
-| 应用 | 网页、命令行、Skill 和 MCP Server，共用同一引擎 | [src/app](../src/app)、[src/node](../src/node) |
+| 应用 | 网页、命令行、Skill 和 MCP Server，共用同一引擎 | [src/app](../src/app)、[mcp](../mcp/README.md)、[cli](../cli/afterevent.ts) |
 
 推演在浏览器本地完成，不上传活动数据。高德服务不可用时，推演和方案仍可生成。
 
@@ -107,6 +107,6 @@
 | URI 导航 | `uri.amap.com/navigation` | 每条接驳线生成导航二维码 |
 | 官方 MCP Server | `mcp.amap.com/mcp` | 多条接驳线生成专属地图 |
 
-高德官方 MCP 的公交工具不支持指定出发时刻，也不返回末班时间。本项目的 [MCP Server](../skill/after-event/SKILL.md) 提供 17 个工具补充这项能力，两者可同时安装。
+高德官方 MCP 的公交工具不支持指定出发时刻，也不返回末班时间。本项目的 [MCP Server](../mcp/README.md) 提供 17 个工具补充这项能力，两者可同时安装。
 
 以上为 2026 年 12 月 24 日实测结论，不含高德返回的原始数据。
