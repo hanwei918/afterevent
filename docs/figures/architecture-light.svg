@@ -11,7 +11,7 @@
 <rect x="323" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
 <text x="337" y="62" font-size="15" fill="#14191b" font-weight="700">MCP Server</text>
 <text x="337" y="85" font-size="13" fill="#566066">stdio，JSON-RPC 2.0</text>
-<text x="337" y="105" font-size="13" fill="#566066">17 个工具，带自检</text>
+<text x="337" y="105" font-size="13" fill="#566066">18 个工具，带自检</text>
 <rect x="510" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
 <text x="524" y="62" font-size="15" fill="#14191b" font-weight="700">Agent Skill</text>
 <text x="524" y="85" font-size="13" fill="#566066">SKILL.md 工作流程</text>

@@ -15,7 +15,7 @@
 
 | 维度 | 主要内容 | 补充 |
 |---|---|---|
-| 平台熟练度 | 网页「[依据](https://hanwei918.github.io/afterevent/#tab=basis)」页：高德用在 12 处，每次查询的时刻、用时和结果 | [src/amap](../src/amap) 各接口的实现，和 [17 个工具的 MCP Server](../mcp/README.md) |
+| 平台熟练度 | 网页「[依据](https://hanwei918.github.io/afterevent/#tab=basis)」页：高德用在 12 处，每次查询的时刻、用时和结果 | [src/amap](../src/amap) 各接口的实现，和 [18 个工具的 MCP Server](../mcp/README.md) |
 | 分析深度 | [计算方法与验证](method.md)：两套程序互相重算，48 组假设 | [src/engine](../src/engine) |
 | 场景创新 | [全城散场时刻图](https://hanwei918.github.io/afterevent/#page=city)：425 个地铁站旁边，各自最晚几点散 | [同类方案对比](proposal.md#同类方案对比) |
 | 业务价值 | [一页协调会单](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20&tab=sheet)，能直接打印带去开会 | [商业价值](proposal.md#商业价值) |
