@@ -1,6 +1,6 @@
 {
  "crs": "GCJ-02",
- "source": "中心点取自 OpenStreetMap 轮廓的形心，经 Overture Maps 2026-12-16.0 取得，换算成 GCJ-02；ODbL 1.0。车站和路程由 src/app/spot.ts 自动估",
+ "source": "中心点取自 OpenStreetMap 轮廓的形心，经 Overture Maps 2026-12-16.0 取得，换算成 GCJ-02；ODbL 1.0。车站和路程由 src/app/state/spot.ts 自动估",
  "list": [
   {
    "id": "watercube",
