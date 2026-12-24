@@ -51,7 +51,8 @@
 | 周边搜索 | 查找接驳车上客点 | [parking.ts](src/amap/parking.ts) |
 | 关键词搜索、地理编码 | 识别场馆、小区和道路 | [poi.ts](src/amap/poi.ts) |
 | JS API 2.0 | 夜间底图和三维建筑 | [jsapi.ts](src/amap/jsapi.ts) |
-| 静态地图、URI API | 接驳线路图，司机扫码导航 | [still.ts](src/amap/still.ts)、[uri.ts](src/amap/uri.ts) |
+| URI API | 司机扫码导航 | [uri.ts](src/amap/uri.ts) |
+| 静态地图 | 协调会单旁的接驳线路图，需填写 Web 服务 Key | [still.ts](src/amap/still.ts) |
 | 官方 MCP Server | 生成车队专属地图 | [share.ts](src/amap/share.ts) |
 
 ## 目录结构
