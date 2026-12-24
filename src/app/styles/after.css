@@ -147,8 +147,7 @@
   }
 }
 /* 清单里装在 AI 助手里用的两条：空心的绿格 */
-.caps .is-help::before,
-.caps-key .is-help::before {
+.caps .is-help::before {
   height: 9px;
   box-sizing: border-box;
   border: 2px solid var(--bus);

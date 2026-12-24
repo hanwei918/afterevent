@@ -42,7 +42,8 @@ import {
 import { needsReload } from '../../amap/jsapi.ts'
 import { heldPass } from '../../amap/pass.ts'
 import { shortLine, tally, verdictOf } from '../../amap/verify.ts'
-import { AMAP_COUNT, AMAP_NOW, AMAP_USED, type AmapUse } from '../live/amap-used.ts'
+import { AMAP_COUNT, AMAP_GROUPS, AMAP_USED, type AmapUse } from '../live/amap-used.ts'
+import { CHAIN } from '../live/chain.ts'
 import { Recheck } from './Recheck.tsx'
 
 const FIELDS: { key: 'webKey' | 'jsKey' | 'jsCode'; name: string; use: string }[] = [
@@ -58,18 +59,15 @@ export function Connect() {
     <section id="amap">
       <h2>高德用在哪，查出了什么</h2>
       <p>
-        高德用在 {AMAP_COUNT} 处，其中 {AMAP_NOW} 处不用 Key 就在用。下面的结论都是 12 月 24 日实测的。
+        高德用在 {AMAP_COUNT} 处，{AMAP_GROUPS[0].ids.length} 处接上就现查，{AMAP_GROUPS[1].ids.length} 处是 12 月 24
+        日查过一次、拿来定标和核对的。下面的结论都是实测的。
         {can
           ? '每条后面写着这一页刚才又查了几次。现查的只留在这一页的内存里，关掉就没了。'
           : '这一页还没接高德。填上 Key，另外几处就会按此刻的路况和你选的日期现查。'}
       </p>
-      <p class="caps-key">
-        <span class="is-on">不用 Key，现在就在用</span>
-        <span class="is-help">装在 AI 助手里用</span>
-        <span>接上高德后现查</span>
-      </p>
       {can && <Recheck />}
       <WrongCars />
+      <Chain />
       <Without />
       <Log />
       <Uses />
@@ -131,6 +129,25 @@ function WrongCars() {
     </div>
   )
 }
+
+/** 千舆的数怎么走到车队手里：四步，写明用什么、哪天 */
+const Chain = () => (
+  <div class="chain">
+    <h3>千舆数到的人，怎么变成多派的车</h3>
+    <ol>
+      {CHAIN.map((x) => (
+        <li key={x.tool}>
+          <b>
+            {x.who}
+            <i>{x.tool}</i>
+          </b>
+          <span>{x.say}。</span>
+          <small>{x.day}</small>
+        </li>
+      ))}
+    </ol>
+  </div>
+)
 
 /** 拿掉高德，这一场的人数会变成多少：同一把尺两条，差的那一截就是高德给的 */
 function Without() {
@@ -240,8 +257,6 @@ function Log() {
   )
 }
 
-/** 不用 Key 就在用的几处排前面；我们自己的那一条不是高德的，留在最后 */
-const first = (x: AmapUse) => Number(!!x.local && x.id !== 'own')
 /** 每种能力一条：干什么，查出了什么，这一页查了几次、成没成 */
 function Uses() {
   const can = canQuery(config.value),
@@ -277,37 +292,44 @@ function Uses() {
   return (
     <>
       <Pair />
-      <ul class="caps">
-        {/* 打开就在用的排前面：没接高德的人第一眼看到的不能是一排横线 */}
-        {[...AMAP_USED]
-          .sort((a, b) => first(b) - first(a))
-          .map((x) => {
-            const n = now(x)
-            return (
-              <li
-                key={x.id}
-                class={x.helper ? 'is-help' : x.local || n?.is === 'ok' ? 'is-on' : n?.is === 'bad' ? 'is-bad' : ''}
-              >
-                <details>
-                  <summary>
-                    <b>{x.name}</b>
-                    <span>{x.use}</span>
-                  </summary>
-                  <span>
-                    {x.found}
-                    {x.doc && (
-                      <a href={x.doc[1]} target="_blank" rel="noreferrer">
-                        {x.doc[0]}
-                      </a>
-                    )}
-                  </span>
-                  <span class="caps-not">去掉它，{x.without}。</span>
-                </details>
-                {n && <small>这一页：{n.say}。</small>}
-              </li>
-            )
-          })}
-      </ul>
+      {[...AMAP_GROUPS, { name: '我们自己的，和官方 MCP 配着用', ids: ['own'] }].map((g) => (
+        <section key={g.name} class="caps-of">
+          <h3>
+            {g.name}
+            <i>{g.ids.length > 1 ? `${g.ids.length} 处` : ''}</i>
+          </h3>
+          <ul class="caps">
+            {g.ids
+              .map((id) => AMAP_USED.find((x) => x.id === id)!)
+              .map((x) => {
+                const n = now(x)
+                return (
+                  <li
+                    key={x.id}
+                    class={x.helper ? 'is-help' : x.local || n?.is === 'ok' ? 'is-on' : n?.is === 'bad' ? 'is-bad' : ''}
+                  >
+                    <details>
+                      <summary>
+                        <b>{x.name}</b>
+                        <span>{x.use}</span>
+                      </summary>
+                      <span>
+                        {x.found}
+                        {x.doc && (
+                          <a href={x.doc[1]} target="_blank" rel="noreferrer">
+                            {x.doc[0]}
+                          </a>
+                        )}
+                      </span>
+                      <span class="caps-not">去掉它，{x.without}。</span>
+                    </details>
+                    {n && <small>这一页：{n.say}。</small>}
+                  </li>
+                )
+              })}
+          </ul>
+        </section>
+      ))}
     </>
   )
 }

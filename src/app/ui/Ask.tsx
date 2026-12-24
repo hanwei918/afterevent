@@ -95,10 +95,10 @@ export async function say(q: string) {
       return amapFor(v, d)
     },
     refine: rest
-      ? async (s, c) => {
+      ? async (s, c, full) => {
           const n = () => used.peek().drive?.n ?? 0,
             had = n(),
-            note = await refineFor(s)
+            note = await refineFor(s, full)
           if (n() > had) c.log?.('高德 Web 服务', 'direction/driving', { 查了几条线路: n() - had })
           return note
         }
@@ -152,7 +152,12 @@ export async function say(q: string) {
       }
     } else if (lit >= 0 && selected.peek() === lit) selected.value = lit = -1
     put({
-      at: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      at: new Date().toLocaleTimeString('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
       a: late.late ? { ...a, text: a.text.replace(/已把/g, '先把') } : a,
       steps: a.steps,
       on: showOf(ctx.event),

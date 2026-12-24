@@ -1645,28 +1645,15 @@ tr.off td {
   height: 9px;
   background: var(--lost);
 }
-.caps-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 22px;
-  margin-top: 14px;
+.caps-of h3 {
+  margin: 22px 0 6px;
+  font-size: 16px;
+}
+.caps-of h3 i {
+  margin-left: 10px;
   font-size: 14px;
+  font-style: normal;
   color: var(--ink-2);
-}
-.caps-key span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.caps-key span::before {
-  content: '';
-  width: 9px;
-  height: 2px;
-  background: var(--keep);
-}
-.caps-key .is-on::before {
-  height: 9px;
-  background: var(--bus);
 }
 .caps b {
   font-weight: 500;

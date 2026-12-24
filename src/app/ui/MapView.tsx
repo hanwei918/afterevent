@@ -223,7 +223,10 @@ export function MapView({ data }: { data: MapData }) {
       until = t0 + ms
       const step = (now: number) => {
         const u = ms ? Math.min(1, (now - t0) / ms) : 1
-        st.cam = u < 1 ? flight(from, to, st.venuePoint, u) : to
+        // 走到一半画面变了大小（时间轴多了一行字），用现在的高和宽，不然牌子会挂到画面外面去
+        const { w, h } = st.cam,
+          next = u < 1 ? flight(from, to, st.venuePoint, u) : to
+        st.cam = next.h === h && next.w === w ? next : { ...next, w, h, dist: distAt(w, h, zoomOf(next.k)) }
         st.low = was + (low - was) * pace(u)
         st.moving = u < 1
         run?.(pace(u))

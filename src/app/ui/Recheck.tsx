@@ -17,6 +17,8 @@ import {
   replan,
   replanned,
   replanNote,
+  firm,
+  stay,
   yardNow,
 } from '../live/live.ts'
 
@@ -66,10 +68,11 @@ export function Recheck() {
               人降到约 {about(up.left)} 人
               {up.add.length > 0 &&
                 `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}`}
-              。{far && '散场前再查一次，照那时的排。'}
+              ，{firm(up)}。{far && '散场前再查一次，照那时的排。'}
             </b>
           </p>
         )}
+        {stay.value && <p>{stay.value}。</p>}
         <p class="note">
           {say.more.join('')}
           {CAR_NOTE}。

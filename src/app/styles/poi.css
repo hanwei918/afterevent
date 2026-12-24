@@ -70,6 +70,16 @@
     display: none;
   }
 }
+/* 矮屏：站口只留最挤的两个，窄一截，把奥林匹克公园那条队露出来 */
+@media screen and (min-width: 861px) and (min-height: 501px) and (max-height: 799px) {
+  .app:not(.is-open) .map.is-near ~ .legend {
+    width: 316px;
+  }
+  .map.is-near ~ .legend .lg-exits dl div:nth-child(n + 3),
+  .is-open .map.is-near ~ .legend:has(.lg-exits) > ul {
+    display: none;
+  }
+}
 .lg-more {
   pointer-events: auto;
 }

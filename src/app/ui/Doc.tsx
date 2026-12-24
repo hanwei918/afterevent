@@ -57,6 +57,8 @@ import {
   replan,
   replanned,
   replanNote,
+  firm,
+  stay,
   toConfirm,
 } from '../live/live.ts'
 
@@ -402,8 +404,16 @@ export function Doc() {
 function Redo() {
   const x = looked.value?.r,
     moving = !!driveNote.value
-  const up = better.value
+  const up = better.value,
+    hold = stay.value
   if (replanned.value || !lookedSay.value || !x || !(x.late || up)) return null
+  if (hold)
+    return (
+      <p class="doc-lead note no-print">
+        高德 {hm(x.at)} 查的路况下，{x.late} 班车接不上末班，照旧发车还剩约 {about(x.left)} 人。{hold}
+        。定稿前按当晚同一时段再查一次。
+      </p>
+    )
   return (
     <div class="doc-lead no-print" aria-live="polite">
       <button class="primary" disabled={moving} onClick={() => void replan()}>
@@ -411,7 +421,7 @@ function Redo() {
       </button>
       <p class="note">
         {replanNote.value ||
-          `高德 ${hm(x.at)} 查的路况下，${x.late ? `${x.late} 班车接不上末班，` : ''}照旧发车还剩约 ${about(x.left)} 人${up ? `，重排以后约 ${about(up.left)} 人` : ''}。傍晚高峰查的会比散场时慢，定稿前按当晚同一时段再查一次`}
+          `高德 ${hm(x.at)} 查的路况下，${x.late ? `${x.late} 班车接不上末班，` : ''}照旧发车还剩约 ${about(x.left)} 人${up ? `，重排以后约 ${about(up.left)} 人，${firm(up)}` : ''}。傍晚高峰查的会比散场时慢，定稿前按当晚同一时段再查一次`}
         。
       </p>
     </div>

@@ -41,7 +41,8 @@
 }
 .page-switch [aria-pressed='true'] {
   color: var(--night-ink);
-  background: var(--flap-n);
+  font-weight: 500;
+  box-shadow: inset 0 -2px 0 var(--night-ink);
 }
 
 /* 名字长的场馆会折行：数字和「人」不拆开 */
@@ -194,12 +195,11 @@
   padding: 0 20px;
   font-size: 16px;
   font-weight: 500;
-  color: var(--night-ink);
-  background: var(--deck);
-  box-shadow: inset 0 0 0 1px #8b989b;
+  color: var(--ink);
+  background: var(--saved);
 }
 .leads .lead-main:hover {
-  box-shadow: inset 0 0 0 1px var(--night-ink);
+  background: #ffe3a6;
 }
 .lead-go {
   display: flex;
@@ -943,18 +943,23 @@
 .head-ten.is-off {
   display: none;
 }
-/* 设定那一行的两个动作和前面的翻牌同一个样子，压在楼群上也读得清 */
+/* 设定那一行：能改的是带小三角的翻牌，动作是带下划线的字，一眼分得开 */
 @media (min-width: 861px) {
   .head-other {
-    padding: 0 10px;
-    margin-left: 4px;
-    text-decoration: none;
+    padding: 0 6px;
+    margin-left: 6px;
     color: var(--night-ink);
     background: var(--deck);
   }
-  .head-other:hover {
-    background: var(--flap-n);
-  }
+}
+.pick:has(select)::after {
+  content: '';
+  display: inline-block;
+  margin-left: 7px;
+  border: 4px solid transparent;
+  border-top-color: var(--night-2);
+  border-bottom: 0;
+  vertical-align: 3px;
 }
 @media (max-width: 1180px) {
   .page-lead {

@@ -476,3 +476,33 @@
 .bs .caps details[open] > summary {
   margin-bottom: 6px;
 }
+
+/* 千舆到车队的四步：一条竖线串起来，顺序有意义 */
+.chain ol {
+  margin: 10px 0 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+  border-left: 2px solid var(--saved);
+}
+.chain li {
+  display: grid;
+  gap: 2px;
+  padding: 0 0 14px;
+}
+.chain li:last-child {
+  padding-bottom: 0;
+}
+.chain b {
+  font-size: 16px;
+}
+.chain i {
+  margin-left: 10px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.chain small {
+  font-size: 14px;
+  color: var(--ink-2);
+}

@@ -16,6 +16,7 @@ import {
 } from '../analysis/moves.ts'
 import { busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../state/scenario.ts'
 import { denseSay, matters, TEN } from '../analysis/dense.ts'
+import { gap } from '../text/text.ts'
 import { easeName, taken } from '../analysis/easy.ts'
 import {
   about,
@@ -63,6 +64,8 @@ const isOn = (id: Move['id'], now: Scenario, line: Compared['line'], x?: Move): 
       ? now.buses === BUSES
       : !!line && now.extend[line.name] === line.minutes && now.oneWay?.[line.name] === x?.set.oneWay?.[line.name]
 
+/** 从 b 降到 a，少几个人：和写出来的两个数对得上 */
+const less = (a: number, b: number) => gap(a, b).toLocaleString('zh-CN')
 export function Moves() {
   const s = scenario.value,
     x = movesOf.value
@@ -114,8 +117,8 @@ export function Moves() {
           : `多开 ${line!.trains} 列车`,
     /** 48 组假设都换完了，才写八成情形。大数一律是采用以后标题会少的那个数 */
     sure = !!m && m.n >= 48 && m.rows.every((r) => r.cut),
-    // 误差算完，按正中间那个数排，大字也写它；没算完先按默认假设排
-    rows = m ? [...m.rows].sort((a, b) => (sure ? b.cut!.mid - a.cut!.mid : a.left - b.left)) : []
+    // 和首屏、方案文档同一组假设，剩得少的在前
+    rows = m ? [...m.rows].sort((a, b) => a.left - b.left) : []
   /** 多送走一个人合多少钱 */
   const eachBus = () => {
     const r = m?.rows.find((x) => x.id === 'bus'),
@@ -167,7 +170,7 @@ export function Moves() {
             <li class={done && !all && !longer ? 'is-on' : ''}>
               <b>{mineText(m)}</b>
               <span class="plans-n">
-                约 <b>{about(redone ?? m.own)}</b> 人赶不上
+                约 <b>{about(redone ?? m.own)}</b> 人赶不上，<em>少约 {less(redone ?? m.own, m.base)}</em>
               </span>
               <Dots left={redone ?? m.own} base={m.base} />
               <small>
@@ -194,7 +197,7 @@ export function Moves() {
               <li class={done && longer ? 'is-on' : ''}>
                 <b>再{easeName(rush)}</b>
                 <span class="plans-n">
-                  约 <b>{about(rush.own)}</b> 人赶不上
+                  约 <b>{about(rush.own)}</b> 人赶不上，<em>再少约 {less(rush.own, m.own)}</em>
                 </span>
                 <Dots left={rush.own} base={m.base} />
                 <small>要地铁公司点头，站外还有人排队时才有用</small>
@@ -266,13 +269,13 @@ export function Moves() {
                     {note(r.id)}
                     {r.cut && sure && (
                       <span class="moves-oft">
-                        八成情形少 {about(Math.max(0, r.cut.low))} 到 {about(r.cut.high)} 人；按首屏那组假设，少约{' '}
-                        {about(m.base - r.left)} 人
+                        换 48 组假设，八成少 {about(Math.max(0, r.cut.low))} 到 {about(r.cut.high)} 人，正中间{' '}
+                        {about(Math.max(0, r.cut.mid))}
                       </span>
                     )}
                   </>
                 }
-                less={sure ? { ...r.cut!, mid: Math.max(0, r.cut!.mid) } : { mid: m.base - r.left }}
+                less={{ mid: m.base - r.left, ...(sure && { low: r.cut!.low, high: r.cut!.high }) }}
                 left={r.left}
                 base={m.base}
                 on={isOn(r.id, s, line ?? null, r)}
@@ -300,9 +303,7 @@ export function Moves() {
         )}
         {m && !m.wait && <p class="note">{rankSay(m, name)}</p>}
         {sure && (
-          <p class="note">
-            大数是 48 组假设的正中间，报预算照它估。首屏 {about(m!.base)} 人用的那组假设，办法的效果多半更大。
-          </p>
+          <p class="note">大数和首屏 {about(m!.base)} 人用同一组假设。换了假设，效果多半小一些，报预算照正中间估。</p>
         )}
         {bareOn && <p class="note">{denseSay(bareOn)}</p>}
       </section>

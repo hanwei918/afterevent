@@ -1,6 +1,6 @@
 /** 一张 A4 纸。屏幕上和打出来是同一份：排得下排不下由 sheet.ts 算，样子在 doc.css */
 import qrcode from 'qrcode-generator'
-import { about } from '../text/text.ts'
+import { about, gap } from '../text/text.ts'
 import { codeGrid, keep, widthOf, type Block, type Mark, type Scale, type Sheet } from '../sheet/sheet.ts'
 
 const kept = new Map<string, string>()
@@ -55,7 +55,9 @@ function Ruler({ s }: { s: Scale }) {
 /** 不批多出来的那一截：从照单做的人数画到不批的人数；最坏的那一截浅色接着画。照单做的那条线只画在条上，不从字中间穿过去。
  *  手机上尺子不在旁边，另画一条底线，线下写照单做剩多少人，不然红条悬在半空 */
 function Bar({ to, most, s }: { to: number; most?: number | null; s: Scale }) {
-  const at = (s.plan ?? s.none).n
+  const at = (s.plan ?? s.none).n,
+    /** 条画到哪儿为止 */
+    far = Math.max(to, most ?? 0)
   return (
     <span class="a4-bar">
       <hr style={{ left: pct(at, s) }} />
@@ -66,6 +68,18 @@ function Bar({ to, most, s }: { to: number; most?: number | null; s: Scale }) {
         class={to < at ? 'is-less' : ''}
         style={{ left: pct(Math.min(at, to), s), right: `calc(100% - ${pct(Math.max(at, to), s)})` }}
       />
+      {/* 纸上：线左边写照单做剩多少，条尾写多出多少人，不用回头去找尺子 */}
+      <em class="is-from" style={{ right: `calc(100% - ${pct(at, s)})` }}>
+        {about(at)}
+      </em>
+      {to > at && (
+        <em
+          class={far > 0.76 * s.max ? 'is-in' : ''}
+          style={far > 0.76 * s.max ? { right: `calc(100% - ${pct(to, s)})` } : { left: pct(far, s) }}
+        >
+          +{gap(at, to).toLocaleString('zh-CN')}
+        </em>
+      )}
       {/* 右边放不下就写到线的左边 */}
       <small style={at > s.max / 2 ? { right: `calc(100% - ${pct(at, s)})` } : { left: pct(at, s) }}>
         {s.plan ? '照单做' : '不做安排'}约 {about(at)} 人
@@ -110,7 +124,7 @@ function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
                   class={
                     b.head?.[j] === '签字'
                       ? 'is-sign'
-                      : // 期限和上一行一样的，纸上只写一次，看着是并起来的一格
+                      : // 期限和上一行一样的，纸上写「同上」
                         b.head?.[j] === '最晚' && x === b.rows[i - 1]?.[j]
                         ? 'is-again'
                         : /^[\d:, 约]*( 分钟| 人)?$/.test(x)
@@ -118,7 +132,7 @@ function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
                           : undefined
                   }
                 >
-                  {keep(x)}
+                  <span>{keep(x)}</span>
                   {!x && wait && b.head?.[j] === '不批会怎样' && <em class="a4-due no-print">正在算</em>}
                   {s && b.bars?.col === j && to[i] != null && <Bar to={to[i]!} most={most[i]} s={s} />}
                 </td>

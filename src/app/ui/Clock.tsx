@@ -1,3 +1,4 @@
+import { small } from '../state/layout.ts'
 import { about, busy, clock, hm, overview, shown, told } from '../state/store.ts'
 
 /** 时间轴左边的读数，兼作曲线的图例：默认是整夜的合计；播放或拖时间轴时，是那一刻 */
@@ -50,8 +51,12 @@ export function Clock() {
           <dd>{about(at(v.waiting))}</dd>
         </div>
         <div>
-          <dt class="k-lost">此刻已赶不上</dt>
-          <dd class="c-lost">{about(at(v.strandedCum))}</dd>
+          <dt class="k-lost">已赶不上</dt>
+          {/* 分母就是标题里那个数：一眼看出到这一刻是几分之几 */}
+          <dd class="c-lost" title="到这一刻，占整夜的多少">
+            {about(at(v.strandedCum))}
+            {!small.value && <small>/{about(sum?.now ?? v.totals.strandedAll)}</small>}
+          </dd>
         </div>
       </dl>
     </div>

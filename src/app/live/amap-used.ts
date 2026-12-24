@@ -167,5 +167,9 @@ export const AMAP_USED: AmapUse[] = [
 ]
 /** 用了高德的几处能力，不算我们自己的那一条 */
 export const AMAP_COUNT = AMAP_USED.filter((x) => x.id !== 'own').length
-/** 其中不用 Key、打开网页就在用的有几处 */
-export const AMAP_NOW = AMAP_USED.filter((x) => x.local && x.id !== 'own').length
+/** 分三类说清楚：接上高德就现查的、查过一次拿来定标或核对的、给个链接或另外装的 */
+export const AMAP_GROUPS: { name: string; ids: string[] }[] = [
+  { name: '接上高德，打开就现查', ids: ['map', 'transit', 'drive', 'walk', 'around', 'search', 'geocode'] },
+  { name: '查过一次，拿来定标和核对', ids: ['qianyu', 'line'] },
+  { name: '生成链接，或者另外装', ids: ['uri', 'still', 'mcp'] },
+]

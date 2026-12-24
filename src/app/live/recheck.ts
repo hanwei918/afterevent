@@ -12,7 +12,7 @@ import { ask } from '../state/client.ts'
 import { amapRest, clockNow, config, dropped, hopeless, link, poke, stuck, why } from './amap.ts'
 import { about, busy, driveSource, model, packs, scenario, shown } from '../state/store.ts'
 import { driveKey, type Pickup, type Scenario } from '../state/scenario.ts'
-import { placeText } from '../text/text.ts'
+import { lessOf, placeText } from '../text/text.ts'
 import type { View } from '../state/view.ts'
 
 /** 接驳车单程时间的前提，凡是用到高德行车时间的地方都要带上 */
@@ -176,7 +176,11 @@ async function run(v: View, fresh: boolean) {
     if (c.signal.aborted || !out) return
     kept.set(id, { ...out, at: Date.now() })
     put(id)
-    if (fresh) trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
+    if (fresh) {
+      const had = trials.peek().get(id)
+      if (had) before.set(id, had)
+      trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
+    }
     void probe(v, c)
   } catch (e) {
     if (c.signal.aborted || dropped(e)) return
@@ -206,7 +210,8 @@ async function settle(s: Scenario, first: number[], gone: () => boolean, signal?
     m = known(spot),
     got = () => new Map([...m].filter((x): x is [number, Drive] => !!x[1]))
   let stops = first,
-    left = NaN
+    left = NaN,
+    slow = NaN
   if (stops.length < 3) stops = [...stops, ...probes(model, s).slice(0, 3)]
   // 每查到一条，别处的估算跟着折算，可能又冒出一个新去处；最多追 12 轮
   for (let i = 0; i < 12; i++) {
@@ -214,20 +219,33 @@ async function settle(s: Scenario, first: number[], gone: () => boolean, signal?
     if (i && !list.length) break
     for (const x of stops) if (S[x].x != null) await drive(s, x, signal)
     if (!got().size) throw new Error('高德没给出这几条路线')
-    const next = await ask<{ stops: number[]; left: number } | null>(
-      { kind: 'try', scenario: s, minutes: blend(model, s, got()) },
-      channel,
-    )
+    const next = await ask<Trial | null>({ kind: 'try', scenario: s, minutes: blend(model, s, got()) }, channel)
     if (!next || gone()) return null
     stops = next.stops
     left = next.left
+    slow = next.slow
   }
   const at = Math.min(...stops.flatMap((x) => m.get(x)?.at ?? []))
-  return { spot, stops, left, minutes: blend(model, s, got()), at: Number.isFinite(at) ? beijing(at) : clockNow() }
+  return {
+    spot,
+    stops,
+    left,
+    slow,
+    minutes: blend(model, s, got()),
+    at: Number.isFinite(at) ? beijing(at) : clockNow(),
+  }
 }
 
-/** 试排过的方案：重排以后剩多少人、去哪几站。只在内存里 */
-const trials = signal<Map<string, { left: number; stops: number[] }>>(new Map())
+/** 重排以后去哪几站、剩多少人；slow 是路上再慢一半，剩多少人 */
+interface Trial {
+  stops: number[]
+  left: number
+  slow: number
+}
+/** 试排过的方案。只在内存里 */
+const trials = signal<Map<string, Trial>>(new Map())
+/** 点「重新查」之前那一次试排，拿来看两次说的是不是同一回事 */
+const before = new Map<string, Trial>()
 /** 复核完接着在后台试排一次，只为告诉人重排值不值得，不采用 */
 async function probe(v: View, c: AbortController) {
   const id = nightKey(v),
@@ -240,7 +258,7 @@ async function probe(v: View, c: AbortController) {
       off,
       c.signal,
     )
-    if (x && !off()) trials.value = new Map(trials.peek()).set(id, { left: x.left, stops: x.stops })
+    if (x && !off()) keepTrial(id, x)
   } catch {
     // 试不成就不说，「按这个路况重排」照样能点
   }
@@ -250,27 +268,50 @@ const WORTH = 50
 export interface Gain {
   was: number
   left: number
+  /** 路上再慢一半，原来的方案和重排的各剩多少人 */
+  slow: [number, number]
   drop: string[]
   add: string[]
 }
-/** 试排的那一套比原来的好多少；少不了几个，是 null */
-const gainOf = (v: View, r: Recheck, x: { left: number; stops: number[] }): Gain | null => {
-  if (r.left - x.left < WORTH) return null
+const keepTrial = (id: string, { stops, left, slow }: Trial) => {
+  trials.value = new Map(trials.peek()).set(id, { stops, left, slow })
+}
+/** 试排的那一套比原来的好多少；少不了几个，或者路上再慢一半就不如原来的，是 null：不劝人跟着一时的路况改去处 */
+const gainOf = (v: View, r: Recheck, x: Trial): Gain | null => {
+  if (r.left - x.left < WORTH || r.slow.left - x.slow < WORTH) return null
   const old = v.shuttle!.stops.map((y) => y.stop),
     names = (xs: number[]) => xs.map((y) => placeText(stationName(y)))
   return {
     was: r.left,
     left: x.left,
+    slow: [r.slow.left, x.slow],
     drop: names(old.filter((y) => !x.stops.includes(y))),
     add: names(x.stops.filter((y) => !old.includes(y))),
   }
 }
+/** 路上再慢一半还站不站得住 */
+export const firm = (up: Gain): string => `路上再慢一半，仍比原来的少约 ${lessOf(up.slow[0], up.slow[1])} 人`
 /** 按高德的路况重排能少多少人；没试完、少不了几个，是 null */
 export const better = computed((): Gain | null => {
   const v = shown.value,
     r = looked.value?.r,
     x = v && trials.value.get(nightKey(v))
-  return !r || !x || !v.shuttle || replanned.value ? null : gainOf(v, r, x)
+  return !r || !x || !v.shuttle || replanned.value || swung(nightKey(v)) ? null : gainOf(v, r, x)
+})
+/** 隔一会儿再查，两次要换的去处不一样 */
+const swung = (id: string): boolean => {
+  const [a, b] = [before.get(id), trials.value.get(id)]
+  return !!a && !!b && (a.stops.length !== b.stops.length || a.stops.some((x) => !b.stops.includes(x)))
+}
+/** 试排完了，结论是不改去处。没试完是 null */
+export const stay = computed((): string | null => {
+  const v = shown.value,
+    r = looked.value?.r,
+    x = v?.shuttle && trials.value.get(nightKey(v))
+  if (!r || !x || replanned.value || better.value) return null
+  if (swung(nightKey(v!))) return '两次查，要换的去处不一样，先不改'
+  if (r.left - x.left < WORTH) return '换去处也少不了几个人，先不改'
+  return '换去处只在这一刻管用，路上再慢一半就不如原来的，先不改'
 })
 
 /** 还没采用的那一套（首屏说的「早几分钟、派几辆车」）：接了高德就先在后台复核、试排一遍，首屏直接说结论。
@@ -301,7 +342,7 @@ export async function foresee(plan: Scenario): Promise<void> {
       undefined,
       'ahead',
     )
-    if (x) trials.value = new Map(trials.peek()).set(id, { left: x.left, stops: x.stops })
+    if (x) keepTrial(id, x)
     if (!gone()) ahead.value = { of: id, plan, r: out.r, up: x && gainOf(v, out.r, x) }
   } catch {
     // 没查成就不说这一句，采用以后照常复核
@@ -495,7 +536,8 @@ export async function drivesFor(_s: Scenario): Promise<boolean> {
   return false
 }
 /** 问答用：把要推演的这套方案复核一遍，返回一句给人看的说明。不动方案，也不动数字 */
-export async function refineFor(s: Scenario): Promise<string | null> {
+/** 问答里说的那一段：结论、哪几班、最堵哪一段、再慢一半 */
+export async function refineFor(s: Scenario, full = false): Promise<string | null> {
   if (!packs.peek()) return null
   const id = planKey(s),
     re = replanned.peek()
@@ -520,9 +562,9 @@ export async function refineFor(s: Scenario): Promise<string | null> {
     const from = startNote(s)
     // 首屏已经在一边试排过这同一套，就把试排的结果也说出来，和首屏是同一个数
     const up = planKey(scenario.peek()) === id ? better.peek() : null
-    return `${recheckSay(x.r)}。${
+    return `${recheckSay(x.r)}。${full ? recheckMore(x.r, stationName).join('') : ''}${
       up
-        ? `按这个路况重排，同样 ${s.buses} 辆车能从约 ${about(up.was)} 人降到约 ${about(up.left)} 人${up.add.length ? `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : ''}；要用，点首屏的「按路况重排」。`
+        ? `按这个路况重排，同样 ${s.buses} 辆车能从约 ${about(up.was)} 人降到约 ${about(up.left)} 人，${firm(up)}${up.add.length ? `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : ''}；要用，点首屏的「按路况重排」。`
         : ''
     }${whenSay(x.r)}${from ? `${from}。` : ''}`
   } catch (e) {

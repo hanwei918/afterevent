@@ -70,18 +70,19 @@ export const songs = (most: number): Song[] => {
 export function dearest(
   end: number,
   at: (end: number) => number | null,
-): { n: number; first: number; add: number } | null {
+): { n: number; first: number; add: number; all: number } | null {
   const [one, ...rest] = songsOf(end, 0, at, 3)
   if (one?.add == null || rest.length < 2 || rest.some((x) => x.add == null)) return null
-  const x = rest.reduce((a, b) => (b.add! > a.add! ? b : a))
-  return x.add! >= 300 && x.add! >= one.add * 3 ? { n: x.n, first: Math.max(0, one.add), add: x.add! } : null
+  const x = rest.reduce((a, b) => (b.add! > a.add! ? b : a)),
+    sum = [one, ...rest].slice(0, x.n).reduce((a, b) => a + b.add!, 0)
+  return x.add! >= 300 && x.add! >= one.add * 3 ? { n: x.n, first: Math.max(0, one.add), add: x.add!, all: sum } : null
 }
-/** 「返场唱 1 首多 150 人，唱到第 3 首，那一首就多 2,250 人」 */
-export const dearSay = (x: { n: number; first: number; add: number }): string =>
-  `返场唱 1 首${x.first < 30 ? '几乎不多人' : `多 ${x.first.toLocaleString('zh-CN')} 人`}，唱到第 ${x.n} 首，那一首就多 ${x.add.toLocaleString('zh-CN')} 人`
+/** 「返场唱 1 首多 150 人，唱 3 首就多 3,350 人」：说的都是一共多几个人，和提问框里「多唱几首」的答法一样 */
+export const dearSay = (x: { n: number; first: number; add: number; all: number }): string =>
+  `返场唱 1 首${x.first < 30 ? '几乎不多人' : `多 ${x.first.toLocaleString('zh-CN')} 人`}，唱 ${x.n} 首就多 ${x.all.toLocaleString('zh-CN')} 人`
 /** 手机上收成一行 */
-export const dearShort = (x: { n: number; first: number; add: number }): string =>
-  `返场第 1 首${x.first < 30 ? '几乎不多' : `多 ${x.first.toLocaleString('zh-CN')}`}，第 ${x.n} 首多 ${x.add.toLocaleString('zh-CN')} 人`
+export const dearShort = (x: { n: number; first: number; add: number; all: number }): string =>
+  `返场唱 1 首${x.first < 30 ? '几乎不多' : `多 ${x.first.toLocaleString('zh-CN')} 人`}，唱 ${x.n} 首多 ${x.all.toLocaleString('zh-CN')} 人`
 /** 直接唱到第几首 */
 export function singTo(n: number) {
   const x = encore.peek() && from.peek()

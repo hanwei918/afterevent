@@ -28,7 +28,7 @@ import { earlierSay, moreAll } from '../live/earlier.ts'
 import { at as clockText, placeText } from '../text/text.ts'
 import { rideHead } from '../live/after.ts'
 import { toAmap, toBasis } from './NeedKey.tsx'
-import { ahead, checkNow, driveNote, planKey, replan } from '../live/recheck.ts'
+import { ahead, checkNow, driveNote, firm, planKey, replan } from '../live/recheck.ts'
 import { bringHome, easy } from '../state/finale.ts'
 import { CheckLine } from './Check.tsx'
 
@@ -88,7 +88,7 @@ function roadAhead(): { head: string; say: string; act: boolean; brief: string }
   const n = up.add.length
   return {
     head: `照高德此刻路况排车：同样 ${s.buses} 辆，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
-    say: `${n ? `${up.drop.length ? `${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : '去处不变，班次重排'}（${at} 的路况${later}）`,
+    say: `${n ? `${up.drop.length ? `${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : '去处不变，班次重排'}。${firm(up)}（${at} 的路况${later}）`,
     act: true,
     brief: `高德 ${at} 的路况：同样 ${s.buses} 辆车重排，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
   }
@@ -225,7 +225,11 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     less = d?.loose != null ? d.now - d.loose : 0,
     fewer = tuned && carsNow.value,
     /** 不照千舆会怎样：会派错车的说少派几辆，不会的说少算多少人 */
-    cost = fewer ? `不看它，会少派 ${shortOf(fewer)} 辆车` : less >= 50 ? `不看它，这一场少算约 ${about(less)} 人` : ''
+    cost = fewer
+      ? `按默认假设，不看它会少派 ${shortOf(fewer)} 辆车`
+      : less >= 50
+        ? `不看它，这一场少算约 ${about(less)} 人`
+        : ''
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
     venue = model.venue(s.venue),
@@ -251,7 +255,9 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
-        <span class="live-more">高德用在 {AMAP_COUNT} 处</span>
+        <span class="live-more">
+          {tuned && fewer && typeof found !== 'string' ? '看站口对照' : `高德用在 ${AMAP_COUNT} 处`}
+        </span>
       </button>
       {typeof found !== 'string' && found}
       {!canQuery(config.value) && worst}

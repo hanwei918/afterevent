@@ -6,6 +6,7 @@ import { FEW, LEAST, type Moves } from '../analysis/moves.ts'
 import { small } from '../state/layout.ts'
 import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
+import { bringHome, easy } from '../state/finale.ts'
 import { toPage } from './Finale.tsx'
 import { elsewhere, fallsShort, findEnough } from './enough.ts'
 import { adopt, mineText } from './Moves.tsx'
@@ -68,10 +69,11 @@ export function Leads() {
             disabled={!m}
             onClick={() => {
               if (short) findEnough()
+              else if (easy.peek()) void bringHome()
               else goSheet()
             }}
           >
-            {short ? '找一套够的' : '排协调会单'}
+            {short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
           </button>
         </p>
       )}

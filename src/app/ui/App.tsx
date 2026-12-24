@@ -32,6 +32,7 @@ import { lateNow } from '../state/road.ts'
 import { Who } from './Who.tsx'
 import { How } from './How.tsx'
 import { Doc } from './Doc.tsx'
+import { wantDraft } from './Lead.tsx'
 import { Basis } from './Basis.tsx'
 import { Ask, foldTalk, talking } from './Ask.tsx'
 import { City } from './City.tsx'
@@ -100,6 +101,7 @@ export function App({ data }: { data: MapData }) {
   }, [])
   const go = (k: Tab) => {
     // 问答收起时整页会变短，边滚边变会停过头，这时直接到位
+    if (k === 'sheet') wantDraft()
     const talked = talking.peek()
     view.value = 'show'
     foldTalk()

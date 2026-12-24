@@ -94,8 +94,12 @@
   line-height: 1.35;
   font-weight: 500;
 }
-.a4-b td.is-again {
-  color: transparent;
+.a4-b td.is-again > * {
+  font-size: 0;
+}
+.a4-b td.is-again::after {
+  content: '同上';
+  color: #6b7576;
 }
 .a4-scale {
   position: relative;
@@ -306,6 +310,19 @@
 }
 .a4-bar small {
   display: none;
+}
+.a4-bar em {
+  position: absolute;
+  top: 0;
+  padding: 0 0.8mm;
+  font-style: normal;
+  font-size: calc(8.5pt * var(--k));
+  line-height: 2.2mm;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.a4-bar .is-in {
+  color: #fff;
 }
 .a4-bar i.is-less {
   background: none;
@@ -715,8 +732,11 @@
   .a4-end {
     font-size: 34px;
   }
-  .a4-b td.is-again {
-    color: inherit;
+  .a4-b td.is-again > * {
+    font-size: inherit;
+  }
+  .a4-b td.is-again::after {
+    content: none;
   }
   .a4-todo {
     margin-top: 12px !important;
@@ -844,6 +864,9 @@
     top: -3px;
     bottom: -5px;
     border-left: 2px solid var(--ink);
+  }
+  .a4-bar em {
+    display: none;
   }
   .a4-bar small {
     display: block;

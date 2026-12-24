@@ -175,7 +175,7 @@ function make(model: Model, v: View): Story {
     const a = keep[k]?.at ?? to,
       b = keep[k + 1]?.at ?? to,
       t = Math.round((a + b) / 2)
-    if (sec(a, b) >= 6.5 && at(cum, t) - at(cum, a) >= Math.max(30, all * 0.08))
+    if (sec(a, b) >= 4 && at(cum, t) - at(cum, a) >= Math.max(30, all * 0.05))
       keep.push({ at: t, rank: 7, text: `赶不上的人涨到约 ${about(at(cum, t))} 人。` })
   }
   return {

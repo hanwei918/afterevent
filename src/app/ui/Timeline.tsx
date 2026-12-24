@@ -35,7 +35,7 @@ import { countRiders, linesIn, tripIn } from '../state/focus.ts'
 import { canSing, dearest, dearSay, dearShort, encore, sing, singTo, SONG, songs, unsing } from '../analysis/encore.ts'
 import { LinePick, long, pointAt, Runs, timeAt, type Frame } from './Runs.tsx'
 import { folding, unfold } from './unfold.ts'
-import { finale } from '../state/finale.ts'
+import { bringHome, easy, finale } from '../state/finale.ts'
 import { Finale, toPage } from './Finale.tsx'
 import { dear, dearKey } from '../analysis/dear-now.ts'
 import type { Scenario } from '../state/scenario.ts'
@@ -245,8 +245,11 @@ function Bar({ v }: { v: View | null }) {
             </button>
           </div>
           {small.value && !playing.value && !x && !hasLevers(scenario.value) ? (
-            <button class="tl-song" onClick={goSheet}>
-              排协调会单
+            <button
+              class={`tl-song${easy.value ? ' is-home' : ''}`}
+              onClick={() => (easy.peek() ? void bringHome() : goSheet())}
+            >
+              {easy.value ? '让他们回家' : '排协调会单'}
             </button>
           ) : (
             <button class="tl-song" disabled={!canSing.value} title={`散场推迟 ${SONG} 分钟`} onClick={sing}>
@@ -438,7 +441,7 @@ function Half({ f, v, was: away }: { f: Frame; v: View | null; was?: [number, nu
   const put = (t: number, texts: string[]) => {
     const m = f.x(t)
     for (const text of texts) {
-      const w = long(text, 12.5) + 2
+      const w = long(text, 14) + 4
       for (const x of [m + 6, m - 6 - w, flag + 50])
         if (x >= 0 && x + w <= f.w && Math.abs(x - m) < w + 60 && taken.every(([a, c]) => x + w <= a || x >= c)) {
           taken.push([x - 10, x + w + 10])

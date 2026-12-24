@@ -1,12 +1,13 @@
 /** 标题下面那一行：高德此刻的路况下，这套接驳方案几班接不上、约剩多少人；右边直接按路况重排 */
 import { about, hm, shown } from '../state/store.ts'
-import { backToPlan, better, checkNow, driveNote, replan, replanNote } from '../live/recheck.ts'
+import { backToPlan, better, checkNow, driveNote, replan, replanNote, stay } from '../live/recheck.ts'
 import { toAmap } from './NeedKey.tsx'
 
 export function CheckLine() {
   const x = checkNow.value,
     moving = !!driveNote.value,
-    up = better.value
+    up = better.value,
+    hold = stay.value
   if (!x) return null
   const [a, miss, b] = x.say
   return (
@@ -25,7 +26,7 @@ export function CheckLine() {
           )}
         </b>
       </p>
-      {(x.on === 'late' || up) && (
+      {(up || (x.on === 'late' && !hold)) && (
         <button class="check-do" disabled={moving} onClick={() => void replan()}>
           {moving ? '正在重排' : '按路况重排'}
         </button>
@@ -45,6 +46,7 @@ export function CheckLine() {
               {hm(x.at)} 查的，{x.on === 'late' ? '看是哪几班' : '看明细'}
             </button>
           )}
+          {hold && x.on === 'late' && <span>{hold}</span>}
           {replanNote.value && <span>{replanNote.value}</span>}
         </p>
       )}

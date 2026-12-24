@@ -155,6 +155,11 @@
   letter-spacing: -0.01em;
   margin-right: 2px;
 }
+.plans-n em {
+  font-style: normal;
+  color: var(--saved);
+  font-variant-numeric: tabular-nums;
+}
 .plans button,
 .plans i {
   grid-area: b;

@@ -41,6 +41,8 @@ export {
   backToPlan,
   CAR_NOTE,
   driveNote,
+  firm,
+  stay,
   driveSay,
   drivesFor,
   jam,
