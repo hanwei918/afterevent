@@ -2069,9 +2069,18 @@ tr.off td {
 .ask-a p + p {
   margin-top: 4px;
 }
-.ask-a .ask-head { font-size: 17px; line-height: 1.45; font-weight: 600; text-wrap: pretty; }
+.ask-a .ask-head {
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 600;
+  text-wrap: pretty;
+}
 /* 矮屏上有答案时，图例只留说明，把地方让给答案 */
-@media (min-width: 861px) and (max-height: 799px) { .app:has(.ask.has-talk) .legend > ul { display: none; } }
+@media (min-width: 861px) and (max-height: 799px) {
+  .app:has(.ask.has-talk) .legend > ul {
+    display: none;
+  }
+}
 .ask-a.is-bad {
   color: var(--lost);
 }

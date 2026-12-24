@@ -104,7 +104,8 @@ export function signsAt(s: Scene, f: Flow, v: View, net: Network, lasts: Last[][
       main = queue ? 'queue' : lost ? 'lost' : x.platform >= Math.max(10, x.coming) ? 'platform' : 'coming'
     if (queue && x.queue >= 200) notes.push({ text: `队伍排出约 ${about(metersOf(d, x.queue))} 米` })
     if (main === 'lost' && x.queue >= 50) notes.push({ text: `排队约 ${about(x.queue)} 人` })
-    if (main !== 'platform' && x.platform >= 50) notes.push({ text: `站台上约 ${about(x.platform)} 人` })
+    // 排队的站先说队有多长、末班几点；站台上的人不提，别把牌子写成一张表
+    if (main !== 'platform' && !queue && x.platform >= 50) notes.push({ text: `站台上约 ${about(x.platform)} 人` })
     if (queue && lost) notes.push({ text: `约 ${about(x.lost)} 人没走成`, lost: true })
     if (l) notes.push({ text: `往${placeText(S[l.to].n)}末班 ${hm(l.dep)}${!whole && l.dep < t ? ' 已开走' : ''}` })
     return {

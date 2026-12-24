@@ -1,6 +1,7 @@
 import { page, type Page } from '../state/page.ts'
 import { shows } from '../state/shows.ts'
 import { play } from '../state/store.ts'
+import { goLead, leadName, leadOn, leadSay } from '../state/lead.ts'
 
 const PAGES = [
   ['show', '这一场'],
@@ -33,6 +34,11 @@ export function PageSwitch() {
           {k === 'mine' && shows.value.length > 0 && <small> {shows.value.length}</small>}
         </button>
       ))}
+      {!(page.value === 'show' && leadOn()) && (
+        <button type="button" class="page-lead" data-id="case" title={leadSay} onClick={goLead}>
+          {leadName}
+        </button>
+      )}
     </div>
   )
 }

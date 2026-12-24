@@ -203,7 +203,7 @@ function Legend() {
   const folded = down.value && !small.value,
     credit = (
       <span>
-        {amap && backdrop.value === 'amap' ? '车站和线路 ' : down.value ? '街区和步行的路 ' : '底图 '}
+        {amap && backdrop.value === 'amap' ? '车站和线路 ' : folded ? '' : down.value ? '街区和步行的路 ' : '底图 '}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           © OpenStreetMap 贡献者
         </a>
@@ -248,15 +248,15 @@ function Legend() {
           <>
             <li>
               <i class="lg-way" />
-              还在看台上、路上和排队的人
+              {small.value ? '还在看台上、路上和排队的人' : '还在路上和排队'}
             </li>
             <li>
               <i class="lg-lost" />
-              没走成的人
+              没走成
             </li>
             <li>
               <i class="lg-train" />
-              地铁列车，红的是末班
+              列车，红的是末班
             </li>
             {bus && (
               <li>

@@ -24,7 +24,7 @@
     display: block;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 20px 40px 40px 24px;
+    padding: 20px 24px 40px;
     color: var(--ink);
     background: var(--land);
     color-scheme: dark;
@@ -32,7 +32,7 @@
     scrollbar-color: #48555a transparent;
   }
   .mine > * {
-    max-width: 1240px;
+    max-width: 1400px;
   }
   .mine-head .head-top {
     margin-bottom: 22px;
@@ -242,11 +242,79 @@
   .show-sum:hover i {
     border-color: var(--ink);
   }
+  .is-row .show-do {
+    justify-content: end;
+    padding: 8px 28px 0 0;
+  }
+  /* 一条横的：整条是不做安排，红的是安排以后还剩的，几场同一把尺 */
+  .show-sum u {
+    grid-column: 1 / 3;
+    position: relative;
+    height: 6px;
+    margin-top: 7px;
+    background: var(--rule);
+  }
+  .show-sum u s {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--saved);
+  }
+  .show-sum u .is-red {
+    background: var(--lost);
+  }
+  .show h2 em {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 0 7px;
+    font-size: 13px;
+    line-height: 22px;
+    font-style: normal;
+    font-weight: 400;
+    vertical-align: 2px;
+    color: var(--lost);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .season {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: 40px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .season h2 {
+    max-width: 34em;
+    font-size: 26px;
+    line-height: 1.36;
+    text-wrap: balance;
+  }
+  .season > div {
+    flex: none;
+    display: flex;
+    gap: 12px;
+  }
+  .season .quiet {
+    margin: 0;
+    min-height: 36px;
+  }
+  .season-by {
+    display: flex;
+  }
+  .season-by button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .season-by [aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--flap);
+  }
   .is-row {
     margin-top: 0;
-  }
-  .mine-list .is-row:first-child {
-    margin-top: 32px;
   }
   .show.is-row > header {
     padding: 14px 0 12px;
@@ -410,6 +478,23 @@
   .show-do button,
   .show-plans button {
     min-height: 44px;
+  }
+  .season {
+    display: block;
+  }
+  .season h2 {
+    font-size: 21px;
+  }
+  .season > div {
+    margin-top: 12px;
+    justify-content: space-between;
+  }
+  .season button {
+    min-height: 44px !important;
+  }
+  .is-row .show-do {
+    justify-content: start;
+    padding: 0;
   }
   .show-sum {
     grid-column: 1;

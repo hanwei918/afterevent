@@ -4,6 +4,7 @@ import { about, busy, hm, set, shown } from '../state/store.ts'
 import { canQuery } from '../../amap/config.ts'
 import {
   backToPlan,
+  better,
   CAR_NOTE,
   config,
   driveNote,
@@ -25,7 +26,8 @@ export function Recheck() {
   const x = looked.value,
     say = lookedSay.value,
     re = replanned.value,
-    moving = !!driveNote.value
+    moving = !!driveNote.value,
+    up = better.value
   if (re)
     return (
       <div class="recheck" aria-live="polite">
@@ -55,6 +57,16 @@ export function Recheck() {
           <b>{say.head}。</b>
           {say.when}
         </p>
+        {up && (
+          <p>
+            <b>
+              按这个路况重排，同样 {v.scenario.buses} 辆车能从约 {about(up.was)} 人降到约 {about(up.left)} 人
+              {up.add.length > 0 &&
+                `，${up.drop.length ? `去处由${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}`}
+              。
+            </b>
+          </p>
+        )}
         <p class="note">
           {say.more.join('')}
           {CAR_NOTE}。
@@ -73,7 +85,7 @@ export function Recheck() {
           <button class="quiet" disabled={x!.busy || moving} onClick={recheckNow}>
             {x!.busy ? '正在重新查……' : '重新查'}
           </button>
-          <button class="quiet" disabled={x!.busy || moving} onClick={() => void replan()}>
+          <button class={up ? 'primary' : 'quiet'} disabled={x!.busy || moving} onClick={() => void replan()}>
             {moving ? '正在重排……' : '按这个路况重排'}
           </button>
         </p>

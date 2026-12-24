@@ -44,6 +44,7 @@ export {
   jam,
   looked,
   lookedSay,
+  better,
   nightKey,
   planKey,
   recheck,

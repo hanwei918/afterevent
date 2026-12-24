@@ -75,7 +75,7 @@ export type Job =
   | { kind: 'flow'; scenario: Scenario }
   /** 复核：runs 这张发车表照旧，路上换成 minutes 里的单程时间，再乘 slow 里的倍数，各走一遍。不重新仿真 */
   | { kind: 'walk'; scenario: Scenario; runs: TableRun[]; minutes: [number, number][]; slow: number[] }
-  /** 换成 minutes 里的单程时间，重排一遍会去哪几站。只是试，不改别的结果用的时间 */
+  /** 换成 minutes 里的单程时间，重排一遍会去哪几站、剩多少人。只是试，不改别的结果用的时间 */
   | { kind: 'try'; scenario: Scenario; minutes: [number, number][] }
   /** 散场后回填：改哪个假设、改成多少，站外队伍才和实际的一样长 */
   | { kind: 'fit'; scenario: Scenario; tries: Try }
@@ -300,7 +300,8 @@ export async function handle(
         was = model.liveDrive.get(from)
       model.liveDrive.set(from, new Map(job.minutes))
       try {
-        return model.solve(job.scenario).shuttle?.stops.map((x) => x.stop) ?? []
+        const v = makeView(model, job.scenario)
+        return { stops: v.shuttle?.stops.map((x) => x.stop) ?? [], left: v.totals.strandedAll }
       } finally {
         if (was) model.liveDrive.set(from, was)
         else model.liveDrive.delete(from)

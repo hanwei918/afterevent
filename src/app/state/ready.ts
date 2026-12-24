@@ -3,12 +3,12 @@
 import table from '../../../data/app/ready.json' with { type: 'json' }
 import type { CurvePoint } from '../analysis/curve.ts'
 import type { Cutoff } from '../analysis/cutoff.ts'
-import { matters, untilText, type Dense } from '../analysis/dense.ts'
+import type { Dense } from '../analysis/dense.ts'
 import type { Moves } from '../analysis/moves.ts'
 import type { Sure } from '../analysis/sure.ts'
 import { packed, type Pack, type Ribbon } from '../analysis/ribbon.ts'
 import { bareOf, type Scenario } from './scenario.ts'
-import { about, basis, cut, gap, tenText } from '../text/text.ts'
+import { about, bandText } from '../text/text.ts'
 
 export interface Ready {
   event: Partial<Scenario>
@@ -80,25 +80,20 @@ export function readyOf(s: Scenario): {
     : null
 }
 
-const bits = (t: string) =>
-  cut(t)
-    .map((x) => `<span class="bit">${x}</span>`)
-    .join('')
 /** 网页还在下载时先露出来的几行，和 Headline.tsx 里的写法、位置一样，打开以后不跳。
  *  打包时写进 index.html；默认那一场不是平常情形时不写 */
 export function opening(venue: string, clock: (t: number) => string): string {
-  const { event, curve, band, dense } = events[0],
+  const { event, curve, band } = events[0],
     end = event.end!,
     at = (t: number) => curve[(t - FROM) / STEP],
     n = at(end),
     all = event.attendance! * event.metroShare!
   if (!(n >= 50 && n < all * 0.5)) return ''
   return `<header class="head">
-<div class="head-top"><p class="head-brand"><b>胡不归</b><span>散场末班车推演，给场馆和主办方</span></p><div class="page-switch"><button type="button" aria-pressed="true" disabled>这一场</button><button type="button" aria-pressed="false" disabled>全城</button></div></div>
+<div class="head-top"><p class="head-brand"><b>胡不归</b><span>散场末班车推演，给场馆和主办方</span></p><div class="page-switch"><button type="button" aria-pressed="true" disabled>这一场</button><button type="button" aria-pressed="false" disabled>我的场次</button><button type="button" aria-pressed="false" disabled>全城</button></div></div>
 <p class="head-set"><span class="pick">${event.service === 'weekend' ? '周末' : '工作日'}</span><span class="pick">${venue}</span><span class="head-has">有</span><span class="head-n"><span class="pick pick-num">${event.attendance!.toLocaleString('zh-CN')}</span><span>人，</span></span><span class="head-n"><span class="pick">${clock(end)}</span><span>散场</span></span><button type="button" class="head-other" disabled>换个地方办</button></p>
-<h1 class="head-answer">约 ${about(n)} 人赶不上回家的地铁</h1>
-<p class="head-ten">${tenText(gap(n, at(end + 10)), false, end + 20 <= FROM + (curve.length - 1) * STEP ? gap(n, at(end + 20)) : null, matters(dense) ? gap(dense!.now, dense!.hold) : null)}</p>
-<p class="head-band"><span class="head-range">${bits(basis(band, event.metroShare!, matters(dense) ? untilText(dense) : ''))}</span></p>
+<h1 class="head-answer">约 <b class="big">${about(n)}</b> 人赶不上回家的地铁</h1>
+<p class="head-band"><span class="head-range">${bandText(band)}</span></p>
 </header>
 <div class="boot-deck"></div><div class="boot-spine"></div>`
 }

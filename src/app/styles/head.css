@@ -53,6 +53,10 @@
   font-size: 14px;
   white-space: nowrap;
 }
+.head-acts {
+  white-space: nowrap;
+}
+
 .head-other {
   pointer-events: auto;
   min-height: 32px;
@@ -858,4 +862,148 @@
   .head-band .head-range small {
     display: none;
   }
+}
+
+/* 误差那一行：点开说大字怎么来的 */
+.why {
+  position: relative;
+}
+.head-band .why .head-range {
+  pointer-events: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.head-band .why .head-range:hover {
+  text-decoration-color: currentColor;
+}
+.why-box {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(420px, calc(100vw - 2 * var(--r, 16px)));
+  padding: 14px 16px 12px;
+  background: var(--deck);
+  border: 1px solid #33424a;
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: wrap;
+  color: var(--night-ink);
+  text-shadow: none;
+  pointer-events: auto;
+}
+.why-box > span {
+  display: block;
+  margin-bottom: 7px;
+}
+.why-box b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.why-box .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--night-2);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* 返场的价钱挪到时间轴上了，标题底下不再占一行 */
+.head-ten.is-off {
+  display: none;
+}
+/* 设定那一行的两个动作和前面的翻牌同一个样子，压在楼群上也读得清 */
+@media (min-width: 861px) {
+  .head-other {
+    padding: 0 10px;
+    margin-left: 4px;
+    text-decoration: none;
+    color: var(--night-ink);
+    background: var(--deck);
+  }
+  .head-other:hover {
+    background: var(--flap-n);
+  }
+}
+@media (max-width: 1180px) {
+  .page-lead {
+    display: none;
+  }
+}
+/* 近景的图例压成两行：三种点一行，说明和出处一行 */
+@media screen and (min-width: 861px) and (min-height: 501px) {
+  .app:not(.is-open) .map.is-near ~ .legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .app:not(.is-open) .map.is-near ~ .legend {
+    flex-flow: row wrap;
+    width: 356px;
+    gap: 0 14px;
+    align-items: center;
+  }
+  .app:not(.is-open) .map.is-near ~ .legend > :is(.lg-more[open], .lg-exits, ul) {
+    width: 100%;
+  }
+  .app:not(.is-open) .map.is-near ~ .legend > .lg-more[open] {
+    order: 3;
+  }
+}
+.ten-song {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--night-2);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.ten-song:hover {
+  color: var(--night-ink);
+}
+.ten-song .is-short {
+  display: none;
+}
+@media (max-width: 1500px) {
+  .ten-song .is-full {
+    display: none;
+  }
+  .ten-song .is-short {
+    display: inline;
+  }
+}
+@media (max-width: 1180px) {
+  .ten-song {
+    display: none;
+  }
+}
+/* 手机近景停着时：标题、怎么办、误差，三行，先后都一样高 */
+@media (max-width: 860px) and (min-height: 701px) {
+  .app .is-now.is-rest.has-leads > .head-band {
+    display: block;
+    visibility: visible;
+    order: 3;
+  }
+  .app .is-now.is-rest > .live-line:not(.has-key) {
+    display: none;
+  }
+}
+@media (min-width: 1181px) {
+  .app .head-set {
+    margin-right: -140px;
+  }
+}
+.why-box > span {
+  text-wrap: wrap;
 }

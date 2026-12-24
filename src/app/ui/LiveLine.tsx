@@ -32,7 +32,7 @@ import { checkNow } from '../live/recheck.ts'
 import { CheckLine } from './Check.tsx'
 
 const Line = ({ children }: { children: ComponentChildren }) => (
-  <p class="live-line" role="status">
+  <p class={`live-line${canQuery(config.value) ? ' has-key' : ''}`} role="status">
     {children}
   </p>
 )
@@ -47,7 +47,7 @@ type Core = { d: number; at: number; ours: number; amap: number | null; told: nu
 /** 左下角高德的标志和版权行占的高，什么都不能盖上去 */
 const MARK = 40
 /** 屏幕放不下时，先收哪一行：数大的先收 */
-const RANK = { last: 0, night: 1, told: 2, gate: 3 }
+const RANK = { night: 0, told: 1, gate: 2, last: 3 }
 /** 卡片的底边不许碰到高德的标志：放不下就一行一行收，还不行只留头一行，再不行整块不放 */
 function fit(el: HTMLElement) {
   const box = el.closest('.night'),
@@ -89,7 +89,7 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
     core = told.length
       ? `按平常的末班比，${ok.length} 处最多差 ${Math.max(...ok.map((x) => Math.abs(x.ours - x.amap!)))} 分钟`
       : early.length
-        ? `${ok.length} 处${early.length < ok.length ? `有 ${early.length} 处` : '都'}要比我们算的早走，最多早 ${Math.max(...early.map((x) => x.ours - x.amap!))} 分钟${more != null && more >= 10 ? `，再多约 ${about(more)} 人赶不上` : ''}`
+        ? `${ok.length} 处${early.length < ok.length ? `有 ${early.length} 处` : '都'}要比我们算的早走，最多早 ${Math.max(...early.map((x) => x.ours - x.amap!))} 分钟${more != null && more >= Math.max(10, v!.totals.strandedAll * 0.02) ? `，再多约 ${about(more)} 人赶不上` : ''}`
         : `${ok.length} 处都不比我们算的早，时刻不用改`,
     asked = Math.max(...ok.map((x) => x.at), home?.asked ?? 0),
     card = useRef<HTMLDivElement>(null)
@@ -121,15 +121,9 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
             <dd>高德也收到了：{word.text.split(/[，,]/).pop()}</dd>
           </div>
         )}
-        <div data-rank={RANK.last}>
-          <dt>末班核对</dt>
-          <dd>
-            {ok.length && !busy ? core : busy ? '正在查赶不上的人最多的几处' : '这几处，高德没给全程坐地铁的走法'}
-          </dd>
-        </div>
         <div data-rank={RANK.night}>
           <dt>末班以后</dt>
-          <dd>{say ?? (home && !home.busy ? '这次没查成' : '接着查夜班公交和打车费')}</dd>
+          <dd>{say ?? (home && !home.busy ? '这次没查成' : '正在查夜班公交和打车费')}</dd>
         </div>
         {!word && gate && (
           <div class="is-gate" data-rank={RANK.gate}>
@@ -137,6 +131,12 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
             <dd>{gate}</dd>
           </div>
         )}
+        <div data-rank={RANK.last}>
+          <dt>末班核对</dt>
+          <dd>
+            {ok.length && !busy ? core : busy ? '正在查赶不上的人最多的几处' : '这几处，高德没给全程坐地铁的走法'}
+          </dd>
+        </div>
       </dl>
     </div>
   )
@@ -183,7 +183,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">站口快慢照高德千舆定{cost && `，${cost}`}</b>
+          <b class="is-origin">站口快慢照高德千舆定</b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}

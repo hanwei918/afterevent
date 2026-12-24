@@ -7,6 +7,7 @@ import { wanOf } from '../analysis/moves.ts'
 import { caseOn } from '../analysis/cases.ts'
 import { cnNumber } from '../../agent/local.ts'
 import { NAME_MAX } from '../state/link.ts'
+import { bestOf, firstText, overOf, sorted, tableOf, type By } from '../analysis/season.ts'
 import { layout, WRITTEN } from '../analysis/ahead.ts'
 import { asStep } from '../state/address.ts'
 import { onDate } from '../state/event.ts'
@@ -48,8 +49,11 @@ const back = () => {
 }
 
 export function Shows() {
-  const xs = [...shows.value].sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9')),
-    many = xs.length > 2
+  const [by, setBy] = useState<By>('people'),
+    many = shows.value.length > 2,
+    // 还在一场一场算的时候按日期排，免得一行行跳来跳去
+    xs = sorted(shows.value, many && !counting.value.size ? by : 'date'),
+    most = Math.max(1, ...xs.map((x) => x.base.left ?? 0))
   return (
     <main class="mine">
       <header class="mine-head">
@@ -60,7 +64,8 @@ export function Shows() {
       <Now />
       <Paste />
       <section class="mine-list" aria-label="存过的场次">
-        {xs.length ? xs.map((x) => <One key={x.id} x={x} many={many} />) : <Samples />}
+        {many && <Season xs={xs} by={by} to={setBy} />}
+        {xs.length ? xs.map((x) => <One key={x.id} x={x} many={many} most={most} />) : <Samples />}
       </section>
       <p class="mine-foot">
         {refused.value
@@ -69,6 +74,43 @@ export function Shows() {
         人数都是仿真估算。
       </p>
     </main>
+  )
+}
+
+/** 三场以上：先说先谈哪一场，再给两种排法、一张能贴回表格的表 */
+function Season({ xs, by, to }: { xs: Show[]; by: By; to: (x: By) => void }) {
+  const [copied, setCopied] = useState(false),
+    left = counting.value.size
+  return (
+    <header class="season">
+      <h2 aria-live="polite">{left ? `正在一场一场算，还剩 ${left} 场` : firstText(xs)}</h2>
+      <div>
+        <div class="season-by" role="group" aria-label="怎么排">
+          {(
+            [
+              ['people', '按人数'],
+              ['date', '按日期'],
+            ] as const
+          ).map(([k, n]) => (
+            <button key={k} type="button" aria-pressed={by === k} onClick={() => to(k)}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          class="quiet"
+          disabled={left > 0}
+          onClick={() => {
+            void copyText(tableOf(xs))
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }}
+        >
+          {copied ? '已复制' : '复制成表格'}
+        </button>
+      </div>
+    </header>
   )
 }
 
@@ -303,7 +345,7 @@ function Paste() {
   )
 }
 
-function One({ x, many }: { x: Show; many: boolean }) {
+function One({ x, many, most }: { x: Show; many: boolean; most: number }) {
   const [copied, setCopied] = useState(false),
     [sure, setSure] = useState(false),
     filled = filledOf({ venue: x.venueId, date: x.date, service: x.service, attendance: x.people }),
@@ -311,12 +353,16 @@ function One({ x, many }: { x: Show; many: boolean }) {
     busy = counting.value.has(x.id),
     [open, setOpen] = useState(false),
     wide = !many || open,
-    best = x.plans.length ? x.plans.reduce((a, b) => ((b.left ?? 1e9) < (a.left ?? 1e9) ? b : a)) : null,
+    best = bestOf(x),
+    over = many && overOf(x),
     past = x.date ? caseOn({ date: x.date, venue: x.venueId }) : undefined
   return (
     <article class={wide ? 'show' : 'show is-row'}>
       <header>
-        <h2>{x.name ?? past?.name ?? `${x.venue} ${hm(x.end)} 散`}</h2>
+        <h2>
+          {x.name ?? past?.name ?? `${x.venue} ${hm(x.end)} 散`}
+          {over && <em title="能做的都做了，赶不上的还超过坐地铁的 5%">要再早散</em>}
+        </h2>
         {many && (
           <button class="show-sum" aria-expanded={open} onClick={() => setOpen(!open)}>
             {x.base.left == null ? (
@@ -340,6 +386,12 @@ function One({ x, many }: { x: Show; many: boolean }) {
               </>
             )}
             <i aria-hidden="true" />
+            {x.base.left != null && (
+              <u aria-hidden="true">
+                <s style={{ width: `${(x.base.left / most) * 100}%` }} />
+                <s class="is-red" style={{ width: `${((best?.left ?? x.base.left) / most) * 100}%` }} />
+              </u>
+            )}
           </button>
         )}
         <p>
@@ -350,22 +402,26 @@ function One({ x, many }: { x: Show; many: boolean }) {
           <button class="link" onClick={() => go(last.hash, 'tab=sheet')}>
             协调会单
           </button>
-          <button class="link" onClick={() => go(last.hash, 'tab=sheet')} title="在协调会单那一页的最下面">
-            {filled ? `已回填 ${filled} 格` : '散场后回填'}
-          </button>
-          <button
-            class="link"
-            onClick={() => {
-              void copyText(linkTo(last.hash))
-              setCopied(true)
-              setTimeout(() => setCopied(false), 2000)
-            }}
-          >
-            {copied ? '已复制' : '复制链接'}
-          </button>
-          <button class="link" onBlur={() => setSure(false)} onClick={() => (sure ? drop(x.id) : setSure(true))}>
-            {sure ? '再点一下就删' : '删除'}
-          </button>
+          {wide && (
+            <>
+              <button class="link" onClick={() => go(last.hash, 'tab=sheet')} title="在协调会单那一页的最下面">
+                {filled ? `已回填 ${filled} 格` : '散场后回填'}
+              </button>
+              <button
+                class="link"
+                onClick={() => {
+                  void copyText(linkTo(last.hash))
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2000)
+                }}
+              >
+                {copied ? '已复制' : '复制链接'}
+              </button>
+              <button class="link" onBlur={() => setSure(false)} onClick={() => (sure ? drop(x.id) : setSure(true))}>
+                {sure ? '再点一下就删' : '删除'}
+              </button>
+            </>
+          )}
         </div>
       </header>
       {wide && (

@@ -271,7 +271,7 @@
     margin-top: 10px;
     font-size: 32px;
   }
-  .app:not(.is-open) .head:has(.asked) .head-other {
+  .app:not(.is-open) .head:has(.asked) .is-told .head-other {
     display: none;
   }
 }

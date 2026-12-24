@@ -55,8 +55,9 @@
 @media screen and (min-width: 861px) and (min-height: 501px) {
   .app:not(.is-open) .map.is-near ~ .legend {
     display: flex;
-    flex-direction: column;
-    width: 290px;
+    flex-flow: row wrap;
+    align-items: center;
+    width: 350px;
   }
   .app:not(.is-open) .map.is-near ~ .legend .lg-exits {
     order: -1;

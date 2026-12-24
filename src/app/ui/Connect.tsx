@@ -18,6 +18,7 @@ import {
   exits,
   link,
   redo,
+  replanned,
   retryMap,
   routes,
   setConfig,
@@ -137,22 +138,51 @@ function Without() {
     v = shown.value,
     more = v && moreAll(v)
   if (d?.loose == null || Math.abs(d.now - d.loose) < 50) return null
+  // 已经按高德的路况重排过：比的是同一晚，看不看高德排车，各剩多少人
+  const re = replanned.value
+  if (re) {
+    const now = v?.totals.strandedAll
+    if (re.was == null || now == null || re.was - now < 50) return null
+    return (
+      <div class="wo">
+        <h3>不看高德排车，当晚会多落下约 {about(re.was - now)} 人</h3>
+        <dl>
+          <div>
+            <dt>看高德排车</dt>
+            <dd style={{ '--at': now / re.was }}>
+              当晚剩 <b>约 {about(now)} 人</b>
+            </dd>
+          </div>
+          <div class="is-off">
+            <dt>不看高德</dt>
+            <dd style={{ '--at': 1 }}>
+              当晚剩 <b>约 {about(re.was)} 人</b>
+            </dd>
+          </div>
+        </dl>
+        <p>
+          两条都按高德 {hm(re.at)} 的路况、同样 {v!.scenario.buses} 辆车算，只差去哪几站、几点发车。
+        </p>
+      </div>
+    )
+  }
   const top = Math.max(d.now, d.loose),
     gap = d.now - d.loose
   return (
     <div class="wo">
-      <h3>拿掉高德，这一场会算成多少</h3>
+      <h3>{gap > 0 ? `拿掉高德，会漏掉约 ${about(gap)} 人` : '拿掉高德，这一场会算成多少'}</h3>
       <dl>
         <div>
           <dt>用上高德</dt>
           <dd style={{ '--at': d.now / top }}>
-            <b>约 {about(d.now)} 人</b>赶不上
+            算得出 <b>约 {about(d.now)} 人</b>赶不上
           </dd>
         </div>
         <div class="is-off">
           <dt>拿掉高德</dt>
           <dd style={{ '--at': d.loose / top }}>
-            <b>约 {about(d.loose)} 人</b>赶不上
+            {gap > 0 ? '只算得出 ' : '会算成 '}
+            <b>约 {about(d.loose)} 人</b>
           </dd>
         </div>
       </dl>

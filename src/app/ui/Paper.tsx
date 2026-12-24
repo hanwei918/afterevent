@@ -74,7 +74,7 @@ function Bar({ to, most, s }: { to: number; most?: number | null; s: Scale }) {
   )
 }
 
-function Part({ b, s }: { b: Block; s?: Scale }) {
+function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
   const w = widthOf(b),
     to = b.bars?.to ?? [],
     most = b.bars?.most ?? []
@@ -112,6 +112,7 @@ function Part({ b, s }: { b: Block; s?: Scale }) {
                   }
                 >
                   {keep(x)}
+                  {!x && wait && b.head?.[j] === '不批会怎样' && <em class="a4-due no-print">正在算</em>}
                   {s && b.bars?.col === j && to[i] != null && <Bar to={to[i]!} most={most[i]} s={s} />}
                 </td>
               ))}
@@ -157,19 +158,20 @@ export function Paper({ x, no, of, wait }: { x: Sheet; no: number; of: number; w
               <span>{c.crew}</span>
             </p>
             <h3>{c.at}</h3>
-            <dl>
-              {c.rows.map(([k, y], i) => (
-                <div key={i}>
-                  <dt>{k}</dt>
-                  <dd>{keep(y)}</dd>
-                </div>
-              ))}
-            </dl>
+            {/* 夜里举着看：最大的是要说的话 */}
             <div class="card-say">
               {c.say.map((y) => (
                 <p key={y}>{keep(y)}</p>
               ))}
             </div>
+            <dl>
+              {c.rows.map(([k, y], i) => (
+                <div key={i} class={/末班$|最后一班/.test(y) ? 'is-last' : undefined}>
+                  <dt>{k}</dt>
+                  <dd>{keep(y)}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         ))}
       </div>
@@ -207,11 +209,11 @@ export function Paper({ x, no, of, wait }: { x: Sheet; no: number; of: number; w
         bs.length > 1 ? (
           <div key={bs[0].title} class="a4-pair">
             {bs.map((b) => (
-              <Part key={b.title} b={b} s={x.scale} />
+              <Part key={b.title} b={b} s={x.scale} wait={wait} />
             ))}
           </div>
         ) : (
-          <Part key={bs[0].title} b={bs[0]} s={x.scale} />
+          <Part key={bs[0].title} b={bs[0]} s={x.scale} wait={wait} />
         ),
       )}
       {x.foot && <p class="a4-foot">{x.foot}</p>}

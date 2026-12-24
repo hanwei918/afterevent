@@ -33,6 +33,7 @@ import {
   shown,
   tab,
 } from '../state/store.ts'
+import { replanned } from '../live/recheck.ts'
 import { easyBusy, easyOfNow } from './Easy.tsx'
 import { Dots, dotOf } from './Dots.tsx'
 import { Row } from './Row.tsx'
@@ -134,6 +135,8 @@ export function Moves() {
     rush = easyOfNow.value?.rows.find((r) => r.id === 'rush'),
     take = (what: 'both' | 'line' | 'off') => adopt(m!, what),
     v = shown.value,
+    /** 已经按高德路况重排过：卡片写重排以后的人数 */
+    redone = done && !all && !longer && replanned.value && v && same(v.scenario, s) ? v.totals.strandedAll : null,
     /** 三样都用了，延时又没多送几个人 */
     drop = m && !m.wait && v && same(v.scenario, s) ? dropSay(m, s, v.totals.strandedAll) : null
   return (
@@ -160,11 +163,12 @@ export function Moves() {
             <li class={done && !all && !longer ? 'is-on' : ''}>
               <b>{mineText(m)}</b>
               <span class="plans-n">
-                约 <b>{about(m.own)}</b> 人赶不上
+                约 <b>{about(redone ?? m.own)}</b> 人赶不上
               </span>
-              <Dots left={m.own} base={m.base} />
+              <Dots left={redone ?? m.own} base={m.base} />
               <small>
                 主办方自己能定{mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
+                {redone != null && `。按高德 ${hm(replanned.value!.at)} 的路况重排过，原来约 ${about(m.own)} 人`}
               </small>
               {done && !all && !longer ? (
                 <i>已采用</i>

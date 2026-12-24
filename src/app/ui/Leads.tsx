@@ -1,15 +1,11 @@
-/** 标题下面：一句怎么办、一个按钮，后面几个去处（为什么赶不上、返场、最近要办的一场、全城）。
+/** 标题下面：一句怎么办、一个按钮，后面几个去处（为什么赶不上、返场、全城）。
  *  自己配了对策以后收起来，不和标题抢 */
 import { useEffect } from 'preact/hooks'
-import { asStep } from '../state/address.ts'
-import { CASES, caseScenario } from '../analysis/cases.ts'
 import { showSongs } from '../state/home.ts'
-import { moveTo } from '../state/move.ts'
 import { FEW, LEAST } from '../analysis/moves.ts'
 import { page } from '../state/page.ts'
 import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, play, scenario } from '../state/store.ts'
-import { dateText, lineText } from '../text/text.ts'
 import { toPage } from './Finale.tsx'
 import { adopt, mineText } from './Moves.tsx'
 import { landOn } from './PageSwitch.tsx'
@@ -27,17 +23,9 @@ export function Leads() {
     return () => clearTimeout(t)
   }, [s, !m])
   if (hasLevers(s)) return null
-  const c = CASES.find((x) => x.id === lead.case)!,
-    [name] = c.name.split('，'),
-    can = !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST,
+  const can = !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST,
     /** 几个去处，各写一句短的；点进去才讲全 */
     more: [string, string, () => void][] = []
-  if (s.date !== c.date || s.venue !== c.set.venue)
-    more.push([
-      `${name}五棵松，开演前先算好：约 ${about(lead.left)} 人没地铁到家`,
-      `${dateText(c.date).replace(/ 周.$/, '')}${c.name}：${lineText(c.set.notice![0].line)}延到 ${hm(c.set.notice![0].until).replace(/^0/, '')}，仍有约 ${about(lead.left)} 人要另想办法`,
-      () => asStep(() => moveTo(c.set.venue!, caseScenario(c))),
-    ])
   more.push([SONGS, '住在哪一站，稳妥还能听几首返场', () => showSongs()])
   more.push([
     '全城哪里还来得及',
@@ -84,13 +72,7 @@ export function Leads() {
       }
       <div class="lead-go">
         {more.map(([what, say, act]) => (
-          <button
-            type="button"
-            key={what}
-            title={say}
-            data-id={what === SONGS ? 'songs' : what.includes('开演前') ? 'case' : undefined}
-            onClick={act}
-          >
+          <button type="button" key={what} title={say} data-id={what === SONGS ? 'songs' : undefined} onClick={act}>
             {what}
           </button>
         ))}

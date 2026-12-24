@@ -38,7 +38,7 @@
   display: block;
   height: 8px;
   margin: 8px 0 7px;
-  background: var(--bus-soft);
+  background: var(--saved);
 }
 .row-bar i {
   position: absolute;
@@ -290,31 +290,19 @@
 }
 .row-bar.is-less {
   background: var(--track);
-  margin-bottom: 9px;
+  margin-bottom: 17px;
 }
 .row-bar.is-less i {
-  background: var(--bus);
+  background: var(--saved);
   box-shadow: none;
 }
 .row-bar u {
   position: absolute;
   left: calc(100% * var(--a));
   width: calc(100% * (var(--b) - var(--a)));
-  top: 50%;
-  height: 0;
-  border-top: 1px solid var(--ink);
-}
-.row-bar u::before,
-.row-bar u::after {
-  content: '';
-  position: absolute;
-  top: -5px;
-  height: 9px;
-  width: 1px;
-  background: var(--ink);
-}
-.row-bar u::after {
-  right: 0;
+  top: calc(100% + 4px);
+  height: 3px;
+  background: var(--ink-2);
 }
 .rows .quiet[aria-pressed='false'] {
   background: none;

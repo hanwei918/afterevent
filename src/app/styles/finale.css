@@ -174,8 +174,11 @@
 
 /* 提前散的那一场多写了「原定 22:00」，窄一点的屏幕上「换个地方办」会掉到第二行：场馆那一格里也能换，这里先收起 */
 @media (min-width: 861px) and (max-width: 1399px) {
-  .head-orig + .head-other {
+  .head-orig + .head-acts > .head-other:first-child {
     display: none;
+  }
+  .head-set:has(.head-orig) {
+    margin-right: -72px;
   }
 }
 

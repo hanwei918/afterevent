@@ -47,6 +47,7 @@ import { linkTo, sceneNow } from '../state/shows.ts'
 import { mainOf, reviewPage } from '../sheet/review.ts'
 import {
   alerts,
+  better,
   extended,
   askedSay,
   driveNote,
@@ -196,7 +197,8 @@ export function Doc() {
     // 点打印时还有数没算完：记下要打哪一份，算完自己打开打印窗口
     [due, setDue] = useState<'page' | 'all' | null>(null),
     ready = useRef<((all: boolean) => void) | null>(null),
-    desk = useRef<HTMLDivElement>(null)
+    desk = useRef<HTMLDivElement>(null),
+    menu = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const fit = () => setZoom(zoomOf())
     addEventListener('resize', fit)
@@ -237,6 +239,7 @@ export function Doc() {
       .join('、')
   const copy = async (text: string, say: string) => {
     await copyText(text)
+    if (menu.current) menu.current.open = false
     setDone(say)
     setTimeout(() => setDone(''), 2000)
   }
@@ -293,24 +296,41 @@ export function Doc() {
       </details>
       <div class="doc-act no-print">
         {/* 最上面有主按钮时，打印先让一步 */}
-        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('page')}>
-          {due === 'page' ? '先打印草稿' : `打印${part}`}
-        </button>
-        <button class="quiet" onClick={() => ask('all')}>
+        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('all')}>
           {due === 'all' ? '先打印草稿' : `打印全部 ${total} 页`}
         </button>
-        <button
-          class="quiet"
-          onClick={() => void copy(pick === '协调会单' ? briefText(one!) : mine.map(sheetText).join('\n\n'), '已复制')}
+        <button class="quiet" onClick={() => ask('page')}>
+          {due === 'page' ? '先打印草稿' : `打印${part}`}
+        </button>
+        <details
+          class="doc-copy"
+          ref={menu}
+          onFocusOut={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.open = false
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape' || !e.currentTarget.open) return
+            e.stopPropagation()
+            e.currentTarget.open = false
+          }}
         >
-          {done === '已复制' ? done : `复制${part}的文字`}
-        </button>
-        <button class="quiet" onClick={() => void copy(asText(r), '全部已复制')}>
-          {done === '全部已复制' ? done : '复制全部文字'}
-        </button>
-        <button class="quiet is-link" onClick={() => void copy(linkTo(sceneNow(), 'tab=sheet'), '链接已复制')}>
-          {done === '链接已复制' ? '已复制，对方打开就是这一场' : '复制这一场的链接，发给同事'}
-        </button>
+          <summary aria-live="polite">{done || '复制'}</summary>
+          <div>
+            <button onClick={() => void copy(linkTo(sceneNow(), 'tab=sheet'), '已复制')}>
+              链接<span>对方打开就是这一场</span>
+            </button>
+            <button
+              onClick={() =>
+                void copy(pick === '协调会单' ? briefText(one!) : mine.map(sheetText).join('\n\n'), '已复制')
+              }
+            >
+              {part}的文字<span>贴进微信群</span>
+            </button>
+            <button onClick={() => void copy(asText(r), '已复制')}>
+              全部文字<span>共 {total} 页</span>
+            </button>
+          </div>
+        </details>
         <p class={wait ? 'note strong' : 'note'} aria-live="polite">
           {stuck
             ? '这里不让打印。换成用浏览器直接打开本页，或者先复制文字。'
@@ -382,7 +402,8 @@ export function Doc() {
 function Redo() {
   const x = looked.value?.r,
     moving = !!driveNote.value
-  if (replanned.value || !lookedSay.value || !x?.late) return null
+  const up = better.value
+  if (replanned.value || !lookedSay.value || !x || !(x.late || up)) return null
   return (
     <div class="doc-lead no-print" aria-live="polite">
       <button class="primary" disabled={moving} onClick={() => void replan()}>
@@ -390,7 +411,7 @@ function Redo() {
       </button>
       <p class="note">
         {replanNote.value ||
-          `高德 ${hm(x.at)} 查的路况下，${x.late} 班车接不上末班，照旧发车还剩约 ${about(x.left)} 人。傍晚高峰查的会比散场时慢，定稿前按当晚同一时段再查一次`}
+          `高德 ${hm(x.at)} 查的路况下，${x.late ? `${x.late} 班车接不上末班，` : ''}照旧发车还剩约 ${about(x.left)} 人${up ? `，重排以后约 ${about(up.left)} 人` : ''}。傍晚高峰查的会比散场时慢，定稿前按当晚同一时段再查一次`}
         。
       </p>
     </div>

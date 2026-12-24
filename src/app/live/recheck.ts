@@ -176,6 +176,8 @@ async function run(v: View, fresh: boolean) {
     if (c.signal.aborted || !out) return
     kept.set(id, { ...out, at: Date.now() })
     put(id)
+    if (fresh) trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
+    void probe(v, c)
   } catch (e) {
     if (c.signal.aborted || dropped(e)) return
     // 没查齐就整个不要：不拿半套高德、半套估算凑一个数
@@ -196,46 +198,91 @@ export function recheckNow() {
 const again = () => {
   scenario.value = { ...scenario.peek(), rev: (scenario.peek().rev ?? 0) + 1 }
 }
-/** 「按这个路况重排」：先在一边试，去处换到没查过的站就接着查，查齐了才一次交给推演引擎 */
+/** 在一边按高德的路况试排：去处换到没查过的站就接着查，查齐了才算数。不动眼前的方案；作废了是 null */
+async function settle(s: Scenario, first: number[], gone: () => boolean, signal?: AbortSignal) {
+  await start(s)
+  const S = stations(),
+    spot = spotOf(s),
+    m = known(spot),
+    got = () => new Map([...m].filter((x): x is [number, Drive] => !!x[1]))
+  let stops = first,
+    left = NaN
+  if (stops.length < 3) stops = [...stops, ...probes(model, s).slice(0, 3)]
+  // 每查到一条，别处的估算跟着折算，可能又冒出一个新去处；最多追 12 轮
+  for (let i = 0; i < 12; i++) {
+    const list = stops.filter((x) => !m.has(x) && S[x].x != null)
+    if (i && !list.length) break
+    for (const x of stops) if (S[x].x != null) await drive(s, x, signal)
+    if (!got().size) throw new Error('高德没给出这几条路线')
+    const next = await ask<{ stops: number[]; left: number } | null>(
+      { kind: 'try', scenario: s, minutes: blend(model, s, got()) },
+      'try',
+    )
+    if (!next || gone()) return null
+    stops = next.stops
+    left = next.left
+  }
+  const at = Math.min(...stops.flatMap((x) => m.get(x)?.at ?? []))
+  return { spot, stops, left, minutes: blend(model, s, got()), at: Number.isFinite(at) ? beijing(at) : clockNow() }
+}
+
+/** 试排过的方案：重排以后剩多少人、去哪几站。只在内存里 */
+const trials = signal<Map<string, { left: number; stops: number[] }>>(new Map())
+/** 复核完接着在后台试排一次，只为告诉人重排值不值得，不采用 */
+async function probe(v: View, c: AbortController) {
+  const id = nightKey(v),
+    off = () => c.signal.aborted
+  if (trials.peek().has(id) || asked >= AUTO_MAX) return
+  try {
+    const x = await settle(
+      v.scenario,
+      v.shuttle!.stops.map((y) => y.stop),
+      off,
+      c.signal,
+    )
+    if (x && !off()) trials.value = new Map(trials.peek()).set(id, { left: x.left, stops: x.stops })
+  } catch {
+    // 试不成就不说，「按这个路况重排」照样能点
+  }
+}
+/** 重排至少少这么多人，才在标题下说 */
+const WORTH = 50
+/** 按高德的路况重排能少多少人；没试完、少不了几个，是 null */
+export const better = computed((): { was: number; left: number; drop: string[]; add: string[] } | null => {
+  const v = shown.value,
+    r = looked.value?.r,
+    x = v && trials.value.get(nightKey(v))
+  if (!r || !x || !v.shuttle || replanned.value || r.left - x.left < WORTH) return null
+  const old = v.shuttle.stops.map((y) => y.stop),
+    names = (xs: number[]) => xs.map((y) => placeText(stationName(y)))
+  return {
+    was: r.left,
+    left: x.left,
+    drop: names(old.filter((y) => !x.stops.includes(y))),
+    add: names(x.stops.filter((y) => !old.includes(y))),
+  }
+})
+
+/** 「按这个路况重排」：试排查齐了，一次交给推演引擎 */
 export async function replan(): Promise<void> {
   const v = shown.peek()
   if (!v?.shuttle || !amapRest() || driveNote.peek()) return
   const s = v.scenario,
     id = nightKey(v),
-    from = driveKey(s),
-    S = stations(),
-    gone = () => planKey(scenario.peek()) !== id
+    from = driveKey(s)
   driveNote.value = '正在按高德的路况重排'
   replanNote.value = null
   try {
-    await start(s)
-    const spot = spotOf(s),
-      m = known(spot),
-      got = () => new Map([...m].filter((x): x is [number, Drive] => !!x[1]))
-    let stops = v.shuttle.stops.map((x) => x.stop)
-    if (stops.length < 3) stops = [...stops, ...probes(model, s).slice(0, 3)]
-    // 每查到一条，别处的估算跟着折算，可能又冒出一个新去处；最多追 12 轮
-    for (let i = 0; i < 12; i++) {
-      const list = stops.filter((x) => !m.has(x) && S[x].x != null)
-      if (i && !list.length) break
-      for (const x of stops) if (S[x].x != null) await drive(s, x)
-      if (!got().size) throw new Error('高德没给出这几条路线')
-      const next = await ask<number[] | null>({ kind: 'try', scenario: s, minutes: blend(model, s, got()) }, 'try')
-      if (!next || gone()) return
-      stops = next
-    }
-    const minutes = blend(model, s, got()),
-      at = Math.min(...stops.flatMap((x) => m.get(x)?.at ?? []))
-    void ask({ kind: 'drive', venue: from, minutes })
-    model.liveDrive.set(from, new Map(minutes))
+    const x = await settle(
+      s,
+      v.shuttle.stops.map((y) => y.stop),
+      () => planKey(scenario.peek()) !== id,
+    )
+    if (!x) return
+    void ask({ kind: 'drive', venue: from, minutes: x.minutes })
+    model.liveDrive.set(from, new Map(x.minutes))
     batch(() => {
-      replanned.value = {
-        of: id,
-        from,
-        spot,
-        at: Number.isFinite(at) ? beijing(at) : clockNow(),
-        was: kept.get(id)?.r.left,
-      }
+      replanned.value = { of: id, from, spot: x.spot, at: x.at, was: kept.get(id)?.r.left }
       driveSource.value = 'amap'
       again()
     })
@@ -301,7 +348,11 @@ export function watchDrives() {
     seen = `${n}|${id}`
     turn.abort()
     const had = kept.get(id)
-    if (had && Date.now() - had.at < KEEP) return put(id)
+    if (had && Date.now() - had.at < KEEP) {
+      put(id)
+      turn = new AbortController()
+      return void probe(v, turn)
+    }
     if (stuck()) {
       batch(() => {
         wipe()

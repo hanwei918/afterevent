@@ -172,9 +172,14 @@ const ROOM = 110
 /** 自己算的答案分三层：头一句结论写大；接着露两三句；其余收着。换了场次的，「已换到哪里」放到结论后面。
  *  大模型写的话次序说不准，原样写出来 */
 export function layers(text: string): { head: string; near: string[]; more: string[] } {
-  const ls = text.split('\n').filter(Boolean),
+  const raw = text.split('\n').filter(Boolean),
+    // 「一首歌按 5 分钟算……」是前提，放到结论后面
+    ls = /^一首歌按/.test(raw[0] ?? '') && raw.length > 1 ? [...raw.slice(1), raw[0]] : raw,
     first = ls[0]?.match(/[^。]*。|[^。]+$/g) ?? [],
-    at = /^已/.test(first[0] ?? '') ? first.findIndex((x, i) => i < 4 && /赶不上|最晚|还剩|剩约/.test(x)) : 0,
+    at =
+      /^已|」按.*站算。$|人。$/.test(first[0] ?? '') && !/赶不上/.test(first[0]!)
+        ? first.findIndex((x, i) => i < 4 && /赶不上|最晚|稳妥|还剩|剩约/.test(x))
+        : 0,
     k = Math.max(0, at),
     // 「周末，鸟巢 22:00 散场，去回龙观最晚……」：哪一场上面写着，从结论写起
     head = (first[k] ?? '').replace(/^(?:[^，。]{2,14}，)?[^，。]{2,12} \d\d:\d\d 散场(?:后)?，(?=去|最晚)/, ''),

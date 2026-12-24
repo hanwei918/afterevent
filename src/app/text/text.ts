@@ -38,17 +38,15 @@ export const tenShort = (add: number, fixed = false, more?: number | null, hold?
 /** 晚散 10 分钟，平常说的是地铁的加密也跟着多撑 10 分钟；加密仍照原来的钟点收，多得多才另说。hold 是那样多几个人 */
 const heldMore = (add: number, hold?: number | null): boolean =>
   hold != null && add >= 0 && hold - add >= 300 && hold >= add * 1.5
-/** 首屏的误差范围 */
-export const rangeText = (r: { low: number; mid?: number; high: number }): string =>
-  r.high < 10 ? '误差范围：八成情形几乎都赶得上' : `误差 ${about(r.low)} 到 ${about(r.high)} 人${r.mid == null ? '' : `，正中约 ${about(r.mid)}`}`
 /** 下雨天每分钟走几米。北京市地方标准里大场馆集中退场的步速；平时按 DEFAULTS.pace。是假设 */
 export const RAIN = 46
-/** 标题下面唯一的一行小字：误差多大，人数靠哪几条假设。until 是「加密到 23:00」，没有加密的场次不写。
- *  一列不加会怎样、散到几点怎么都不行，写在「怎么办」「几点散场」和依据页 */
-export const basis = (r: { low: number; mid?: number; high: number } | null, share: number, until: string, rain = false): string =>
-  `${r ? rangeText(r) : '误差范围正在算'}。仿真估算，按${shareText(share)}坐地铁${rain ? '、下雨走得慢' : ''}${
-    until ? `、地铁${until.replace(/\d$/, '$& ')}` : ''
-  }算`
+/** 标题下面唯一的一行小字。大字怎么来的、按什么前提，点开这一行再说，见 Why.tsx */
+export const bandText = (r: { low: number; high: number } | null): string =>
+  !r
+    ? '仿真估算，误差正在算'
+    : r.high < 10
+      ? '仿真估算，八成情形几乎都赶得上'
+      : `仿真估算，误差 ${about(r.low)} 到 ${about(r.high)} 人`
 /** 放不下时从句号后面折，不把一个词劈成两行 */
 export const cut = (t: string): string[] => {
   const at = /[人上算\d]。(?=仿)|人，(?=约)|人；(?=[晚地])/.exec(t)
