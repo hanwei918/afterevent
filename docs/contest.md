@@ -26,7 +26,7 @@
 1. 打开[首页](https://hanwei918.github.io/afterevent/)，看左上角的结论和鸟巢散场的立体近景；点「播放这一夜」看完整过程，点「看全城」看赶不上的人住在哪。
 2. 在右上角输入「住回龙观，最晚几点走？」。
 3. 打开「[怎么办](https://hanwei918.github.io/afterevent/#tab=how)」，对比早散、接驳车和地铁延时。
-4. 点「排协调会单」，查看会议单、岗位单和引导员小卡。
+4. 点「让他们回家」，赶不上的人从约 4,000 降到约 910，地图标出接驳车开往哪里；再点「看协调会单」，查看会议单、岗位单和引导员小卡。
 5. 打开「[我的场次](https://hanwei918.github.io/afterevent/#page=mine)」，粘贴一段排期，逐场比较。
 6. 打开「[依据](https://hanwei918.github.io/afterevent/#tab=basis)」，查看 AI 助手的对话记录和高德的 12 处用法。
 

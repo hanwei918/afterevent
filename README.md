@@ -24,11 +24,11 @@
 
 示例：鸟巢，周末 6 万人，原定 22:00 散场。
 
-| 方案 | 赶不上末班 | 48 组假设正中 | 包车费用 |
-|---|--:|--:|--:|
-| 不采取措施 | [约 4,000 人](https://hanwei918.github.io/afterevent/) | 约 2,950 人 | 0 |
-| 提前 10 分钟散场 | [约 2,050 人](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00) | 约 1,650 人 | 0 |
-| 提前 10 分钟，加 20 辆接驳车 | [约 910 人](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20) | 约 930 人 | 约 3.6 万元 |
+| 方案                         |                                                                      赶不上末班 | 48 组假设正中 |    包车费用 |
+| ---------------------------- | ------------------------------------------------------------------------------: | ------------: | ----------: |
+| 不采取措施                   |                          [约 4,000 人](https://hanwei918.github.io/afterevent/) |   约 2,950 人 |           0 |
+| 提前 10 分钟散场             |      [约 2,050 人](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00) |   约 1,650 人 |           0 |
+| 提前 10 分钟，加 20 辆接驳车 | [约 910 人](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20) |     约 930 人 | 约 3.6 万元 |
 
 人数为仿真估算，尚无当晚实际进站数据可供验证。「约 4,000 人」对应的八成范围是 930 到 6,750 人。不做安排时，**21:20 前散场较稳妥**，48 组假设里有 47 组，赶不上的不到地铁乘客的一成；**22:20 是底线**，此后每一组都超过一成。核对结果见[计算方法与验证](docs/method.md)。
 
@@ -41,19 +41,21 @@
 
 ## 高德开放平台能力
 
-| 能力 | 用途 | 位置 |
-|---|---|---|
-| 千舆客流画像 | 推算观众去向，标定站口放行速度 | [origin.json](data/app/origin.json) |
-| 公交路径规划 | 核对各片区的最晚离场时刻 | [verify.ts](src/amap/verify.ts) |
-| 公交线路查询 | 核对 28 条线首末站的末班 | [验证结果](docs/method.md#验证结果) |
-| 驾车路径规划 | 按当前路况复核接驳车，再试排一次：同样的车数能多送多少人，由使用者决定采不采用 | [recheck.ts](src/amap/recheck.ts) |
-| 步行路径规划 | 测量场馆到车站的步行距离 | [rest.ts](src/amap/rest.ts) |
-| 周边搜索 | 查找接驳车上客点 | [parking.ts](src/amap/parking.ts) |
-| 关键词搜索、地理编码 | 识别场馆、小区和道路 | [poi.ts](src/amap/poi.ts) |
-| JS API 2.0 | 夜间底图和三维建筑 | [jsapi.ts](src/amap/jsapi.ts) |
-| URI API | 司机扫码导航 | [uri.ts](src/amap/uri.ts) |
-| 静态地图 | 协调会单旁的接驳线路图，需填写 Web 服务 Key | [still.ts](src/amap/still.ts) |
-| 官方 MCP Server | 生成车队专属地图 | [share.ts](src/amap/share.ts) |
+| 能力                 | 方式       | 用途                                                                           | 位置                                |
+| -------------------- | ---------- | ------------------------------------------------------------------------------ | ----------------------------------- |
+| 公交路径规划         | 现查       | 核对各片区的最晚离场时刻                                                       | [verify.ts](src/amap/verify.ts)     |
+| 驾车路径规划         | 现查       | 按当前路况复核接驳车，再试排一次：同样的车数能多送多少人，由使用者决定采不采用 | [recheck.ts](src/amap/recheck.ts)   |
+| 步行路径规划         | 现查       | 测量场馆到车站的步行距离                                                       | [rest.ts](src/amap/rest.ts)         |
+| 周边搜索             | 现查       | 查找接驳车上客点                                                               | [parking.ts](src/amap/parking.ts)   |
+| 关键词搜索、地理编码 | 现查       | 识别场馆、小区和道路                                                           | [poi.ts](src/amap/poi.ts)           |
+| JS API 2.0           | 现查       | 夜间底图和三维建筑                                                             | [jsapi.ts](src/amap/jsapi.ts)       |
+| 千舆客流画像         | 已核对     | 推算观众去向，标定站口放行速度                                                 | [origin.json](data/app/origin.json) |
+| 公交线路查询         | 已核对     | 核对 28 条线首末站的末班                                                       | [验证结果](docs/method.md#验证结果) |
+| URI API              | 链接或另配 | 司机扫码导航                                                                   | [uri.ts](src/amap/uri.ts)           |
+| 静态地图             | 链接或另配 | 协调会单旁的接驳线路图，需填写 Web 服务 Key                                    | [still.ts](src/amap/still.ts)       |
+| 官方 MCP Server      | 链接或另配 | 生成车队专属地图                                                               | [share.ts](src/amap/share.ts)       |
+
+现查：接上高德后每次打开实时调用。已核对：2026 年 12 月 24 日查询一次，结论用于标定和核对。
 
 ## 目录结构
 
@@ -125,11 +127,11 @@ node cli/afterevent.mjs "鸟巢 6 万人 22:00 散场；住回龙观最晚几点
 
 ### 4. 部署
 
-| 方式 | 命令 | 说明 |
-|---|---|---|
-| GitHub Pages | 推送到 `main` | 自动测试、构建、部署，见 [deploy.yml](.github/workflows/deploy.yml) |
-| 单文件 HTML | `npm run build:single` | 输出一个文件，断网可用 |
-| 本机服务 | `node --env-file=.env server.mjs` | Key 留在服务端，带次数上限 |
+| 方式         | 命令                              | 说明                                                                |
+| ------------ | --------------------------------- | ------------------------------------------------------------------- |
+| GitHub Pages | 推送到 `main`                     | 自动测试、构建、部署，见 [deploy.yml](.github/workflows/deploy.yml) |
+| 单文件 HTML  | `npm run build:single`            | 输出一个文件，断网可用                                              |
+| 本机服务     | `node --env-file=.env server.mjs` | Key 留在服务端，带次数上限                                          |
 
 详见[部署说明](docs/deployment.md)。
 
