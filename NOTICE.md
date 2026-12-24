@@ -13,7 +13,7 @@
 | 常住人口分布 | [Kontur Population](https://data.humdata.org/dataset/kontur-population-dataset)，2023-11-01 版，© Kontur。车站 3 公里以内的人口归到最近的站，再按第七次人口普查的分区数校正 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | `data/geo/population.json`、`data/app/people.json` |
 | 各区常住人口、各区住宿接待人次 | 北京市第七次全国人口普查公报；北京市文化和旅游局 2023 年统计 | 政府公开统计，只用了各区的合计 | 同上，和 `data/geo/hotels.json` |
 | 酒店分布，只用来推外地观众住在哪一带 | 见下面 | 合并后按 ODbL 1.0 提供 | `data/geo/hotels.json`、`data/app/people.json` |
-| 鸟巢、工体各一场活动的到访设备常住地占比、逐小时到访比例、去重设备数 | 高德千舆客流画像，2026 年 12 月 24 日查得，按设备统计，不等于到场人数 | 只在本届大赛作品内使用和展示，不能另作他用 | `data/app/origin.json`、`data/app/venues.json` 的 `origin`，`src/app/amap-used.ts` 和 `src/app/proof.ts` 里的几句结论 |
+| 鸟巢、工体各一场活动的到访设备常住地占比、逐小时到访比例、去重设备数 | 高德千舆客流画像，2026 年 12 月 24 日查得，按设备统计，不等于到场人数 | 只在本届大赛作品内使用和展示，不能另作他用 | `data/app/origin.json`、`data/app/venues.json` 的 `origin`，`src/app/live/amap-used.ts` 和 `src/app/analysis/proof.ts` 里的几句结论 |
 
 ### 酒店数据的几个来源
 
