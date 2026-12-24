@@ -7,6 +7,10 @@
     "type": "git",
     "url": "git+https://github.com/hanwei918/afterevent.git"
   },
+  "bin": {
+    "afterevent": "cli/afterevent.mjs",
+    "afterevent-mcp": "mcp/server.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,9 +19,7 @@
     "serve": "node server.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "mcp": "node skill/after-event/scripts/afterevent-mcp.mjs",
-    "mcp:check": "node mcp/check.mjs",
-    "cli": "node skill/after-event/scripts/afterevent.mjs",
+    "mcp": "node mcp/server.mjs",
     "skill": "tsx tools/bundle.ts"
   },
   "keywords": [
