@@ -1,0 +1,274 @@
+[
+ {
+  "id": "birdnest",
+  "name": "鸟巢",
+  "full": "国家体育场（鸟巢）",
+  "alias": [
+   "国家体育场"
+  ],
+  "lng": 116.396535,
+  "lat": 39.992818,
+  "capacity": 91000,
+  "typical": {
+   "attendance": 60000,
+   "end": 1320,
+   "note": "北京警方：鸟巢演出安排在 22 点结束。热门演唱会每场 5.8 万到 6.5 万人，2026 年 75 场平均约 5.3 万",
+   "rush": {
+    "8号线": 2.5,
+    "10号线": 3.5,
+    "15号线": 5
+   }
+  },
+  "access": [
+   {
+    "station": "奥体中心",
+    "meters": 1090,
+    "walk": 19,
+    "gatePerMin": 105,
+    "measured": false
+   },
+   {
+    "station": "奥林匹克公园",
+    "meters": 1410,
+    "walk": 24,
+    "gatePerMin": 250,
+    "measured": false
+   },
+   {
+    "station": "安立路",
+    "meters": 1890,
+    "walk": 33,
+    "gatePerMin": 167,
+    "measured": false
+   },
+   {
+    "station": "北土城",
+    "meters": 2190,
+    "walk": 38,
+    "gatePerMin": 250,
+    "measured": false
+   }
+  ],
+  "note": "观众主要从西侧景观大道离开",
+  "flow": "景观大道设分流引导线，按远近分区限流（央视新闻 2026-06）。",
+  "origin": {
+   "label": "鸟巢 2026 年 11 月 7 日晚演唱会",
+   "source": "高德千舆客流画像，2026 年 12 月 24 日查询",
+   "scope": "鸟巢中心 300 米内，18 时到 23 时，按设备去重 45,556 台，不等于观众人数",
+   "visitors": 0.51,
+   "districts": {
+    "朝阳区": 0.227,
+    "海淀区": 0.177,
+    "丰台区": 0.099,
+    "昌平区": 0.09,
+    "通州区": 0.081,
+    "大兴区": 0.074,
+    "西城区": 0.068,
+    "顺义区": 0.041,
+    "东城区": 0.041,
+    "房山区": 0.033,
+    "石景山区": 0.026,
+    "门头沟区": 0.013,
+    "怀柔区": 0.009,
+    "密云区": 0.007,
+    "平谷区": 0.007,
+    "延庆区": 0.007
+   }
+  }
+ },
+ {
+  "id": "gongti",
+  "name": "工体",
+  "full": "工人体育场",
+  "alias": [
+   "工人体育场",
+   "新工体"
+  ],
+  "lng": 116.447202,
+  "lat": 39.930861,
+  "capacity": 68000,
+  "typical": {
+   "usual": 2,
+   "attendance": 45000,
+   "end": 1320,
+   "note": "2026 年国庆演唱会每场约 4 万人，2025 年满座球赛 52,982 人"
+  },
+  "access": [
+   {
+    "station": "工人体育场",
+    "meters": 550,
+    "walk": 9,
+    "gatePerMin": 105,
+    "measured": false
+   },
+   {
+    "station": "东大桥",
+    "meters": 900,
+    "walk": 16,
+    "gatePerMin": 167,
+    "measured": true
+   },
+   {
+    "station": "东四十条",
+    "meters": 1100,
+    "walk": 19,
+    "gatePerMin": 167,
+    "measured": true
+   },
+   {
+    "station": "团结湖",
+    "meters": 1200,
+    "walk": 21,
+    "gatePerMin": 167,
+    "measured": true
+   }
+  ],
+  "note": "散场时工人体育场站 G 口、F 口只进不出，其余观众被引导到周边三站",
+  "flow": "工人体育场站 G 口、F 口只进不出，官方建议其余观众往东四十条、东大桥、团结湖走（京报网 2026-11）。",
+  "origin": {
+   "label": "工体 2026 年 10 月 18 日中超比赛",
+   "source": "高德千舆客流画像，2026 年 12 月 24 日查询",
+   "scope": "足球场中心 300 米内，18 时到 23 时，按设备去重 33,763 台，不等于观众人数，也包括路人和周边居民",
+   "visitors": 0.16,
+   "districts": {
+    "朝阳区": 0.305,
+    "海淀区": 0.126,
+    "丰台区": 0.1,
+    "东城区": 0.098,
+    "西城区": 0.086,
+    "通州区": 0.063,
+    "昌平区": 0.062,
+    "大兴区": 0.057,
+    "顺义区": 0.036,
+    "石景山区": 0.021,
+    "房山区": 0.019,
+    "门头沟区": 0.008,
+    "密云区": 0.005,
+    "怀柔区": 0.005,
+    "平谷区": 0.005,
+    "延庆区": 0.004
+   }
+  }
+ },
+ {
+  "id": "wukesong",
+  "name": "五棵松",
+  "full": "五棵松体育馆",
+  "alias": [
+   "凯迪拉克中心",
+   "五棵松体育馆",
+   "华熙"
+  ],
+  "lng": 116.280784,
+  "lat": 39.911055,
+  "capacity": 18000,
+  "typical": {
+   "usual": 2,
+   "attendance": 10000,
+   "end": 1290,
+   "note": "参照北京警方说的国家体育馆等中型馆：通常 21 点 30 分结束，5,000 到 10,000 人"
+  },
+  "access": [
+   {
+    "station": "五棵松",
+    "meters": 650,
+    "walk": 11,
+    "gatePerMin": 167,
+    "measured": true
+   },
+   {
+    "station": "万寿路",
+    "meters": 1640,
+    "walk": 28,
+    "gatePerMin": 167,
+    "measured": false
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": "shoudu",
+  "name": "首体",
+  "full": "首都体育馆",
+  "alias": [
+   "首都体育馆"
+  ],
+  "lng": 116.327278,
+  "lat": 39.940143,
+  "capacity": 15000,
+  "typical": {
+   "usual": 0,
+   "attendance": 10000,
+   "end": 1290,
+   "note": "参照国家体育馆估，没有直接依据"
+  },
+  "access": [
+   {
+    "station": "国家图书馆",
+    "meters": 440,
+    "walk": 8,
+    "gatePerMin": 250,
+    "measured": false
+   },
+   {
+    "station": "白石桥南",
+    "meters": 1050,
+    "walk": 18,
+    "gatePerMin": 167,
+    "measured": false
+   },
+   {
+    "station": "动物园",
+    "meters": 1310,
+    "walk": 23,
+    "gatePerMin": 167,
+    "measured": false
+   },
+   {
+    "station": "二里沟",
+    "meters": 1330,
+    "walk": 23,
+    "gatePerMin": 167,
+    "measured": false
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": "guoti",
+  "name": "国家体育馆",
+  "full": "国家体育馆",
+  "alias": [
+   "冰之帆",
+   "国家体育馆"
+  ],
+  "lng": 116.390175,
+  "lat": 39.996452,
+  "capacity": 20000,
+  "typical": {
+   "attendance": 10000,
+   "end": 1290,
+   "note": "北京警方：通常 21 点 30 分结束，5,000 到 10,000 人",
+   "rush": {
+    "8号线": 3.5
+   }
+  },
+  "access": [
+   {
+    "station": "奥林匹克公园",
+    "meters": 840,
+    "walk": 14,
+    "gatePerMin": 250,
+    "measured": false
+   },
+   {
+    "station": "奥体中心",
+    "meters": 1630,
+    "walk": 28,
+    "gatePerMin": 105,
+    "measured": false
+   }
+  ],
+  "note": ""
+ }
+]

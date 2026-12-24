@@ -1,0 +1,453 @@
+[
+ {
+  "id": "national-stadium",
+  "name": "国家体育场",
+  "aliases": [
+   "鸟巢"
+  ],
+  "lng": 116.396535,
+  "lat": 39.992818,
+  "crs": "GCJ-02",
+  "crs_from": "WGS-84",
+  "center_source": "OpenStreetMap(w152301551@15) 场馆轮廓形心 via Overture 2026-12-16.0",
+  "seats": {
+   "fixed": 80000,
+   "temporary": 11000,
+   "total": 91000,
+   "basis": "derived",
+   "note": "2008 年口径：场内坐席约 91000，其中临时约 11000，固定数由两者相减得出；OSM capacity 标签也是 80000。演唱会实际上座与舞台布置有关，2026 年 11 月报道单场约 6.5 万人。",
+   "sources": [
+    "http://sports.cctv.com/20080430/105498.shtml",
+    "https://english.beijing.gov.cn/beijing2022/venues/beijing/202103/t20210316_2308893.html",
+    "https://news.bjd.com.cn/2026/11/08/12023191.shtml"
+   ]
+  },
+  "exits": [
+   {
+    "name": "常规出入口（共 9 个）",
+    "direction": null,
+    "to": "景观大道及其他区域",
+    "source": "https://news.bjd.com.cn/2026/11/08/12023191.shtml"
+   },
+   {
+    "name": "景观大道方向（散场主通道）",
+    "direction": "西",
+    "to": "经景观大道、下沉广场去地铁站；5 条分流引导线，远近分区限流",
+    "source": "https://news.bjd.com.cn/2026/11/08/12023191.shtml",
+    "direction_source": "OSM 中景观大道位于场馆西侧，方位为据图判断"
+   },
+   {
+    "name": "检票口（1-5 号，按票区颜色）",
+    "direction": "南、西、北侧",
+    "to": "入场用；各编号对应哪一侧没查到",
+    "source": "https://feng.ifeng.com/c/8whokK0fn5A"
+   }
+  ],
+  "exits_note": "9 个出入口的逐一编号与方位没查到。",
+  "stations_note": "straight_m 为场馆中心到车站点的直线距离，walk_m_est = 直线距离 × 1.3，是估计值，不是导航距离；列出直线 1800 米内的车站",
+  "stations": [
+   {
+    "name": "奥体中心",
+    "lines": [
+     "8号线"
+    ],
+    "straight_m": 842,
+    "walk_m_est": 1090,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "奥林匹克公园",
+    "lines": [
+     "15号线",
+     "8号线"
+    ],
+    "straight_m": 1088,
+    "walk_m_est": 1410,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "安立路",
+    "lines": [
+     "15号线"
+    ],
+    "straight_m": 1453,
+    "walk_m_est": 1890,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "北土城",
+    "lines": [
+     "10号线",
+     "8号线"
+    ],
+    "straight_m": 1682,
+    "walk_m_est": 2190,
+    "within_1800m_walk": false
+   }
+  ]
+ },
+ {
+  "id": "workers-stadium",
+  "name": "工人体育场",
+  "aliases": [
+   "北京工人体育场",
+   "工体",
+   "新工体"
+  ],
+  "lng": 116.447202,
+  "lat": 39.930861,
+  "crs": "GCJ-02",
+  "crs_from": "WGS-84",
+  "center_source": "OpenStreetMap(w191693413@15) 场馆轮廓形心 via Overture 2026-12-16.0",
+  "seats": {
+   "fixed": null,
+   "temporary": null,
+   "total": 68000,
+   "basis": "approx",
+   "note": "报道口径为改造后全场座位“近 6.8 万席”，未区分固定与临时，固定座位数没查到。",
+   "sources": [
+    "https://news.bjd.com.cn/2021/10/22/201597.shtml",
+    "https://en.wikipedia.org/wiki/Workers%27_Stadium"
+   ]
+  },
+  "exits": [
+   {
+    "name": "北门",
+    "direction": "北",
+    "to": "向东到地铁工人体育场站 G 口（3 号线）；向西到东四十条站（2 号线）；向东到团结湖站（10 号线）",
+    "source": "https://news.bjd.com.cn/2026/11/30/12049185.shtml"
+   },
+   {
+    "name": "东门",
+    "direction": "东",
+    "to": "向北到地铁工人体育场站 F 口（17 号线）；向南到东大桥站（6 号线）",
+    "source": "https://news.bjd.com.cn/2026/11/30/12049185.shtml"
+   }
+  ],
+  "exits_note": "依据 2026 年 8 月、12 月两次活动的地铁散场公告；散场阶段 G 口、F 口只进不出。其他门的散场用途没查到。",
+  "stations_note": "straight_m 为场馆中心到车站点的直线距离，walk_m_est = 直线距离 × 1.3，是估计值，不是导航距离；列出直线 1800 米内的车站",
+  "stations": [
+   {
+    "name": "工人体育场",
+    "lines": [
+     "17号线",
+     "3号线"
+    ],
+    "straight_m": 420,
+    "walk_m_est": 550,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "东大桥",
+    "lines": [
+     "17号线",
+     "6号线"
+    ],
+    "straight_m": 942,
+    "walk_m_est": 1220,
+    "within_1800m_walk": true,
+    "walk_official": {
+     "from": "东门",
+     "m": 900,
+     "source": "https://news.bjd.com.cn/2026/11/30/12049185.shtml"
+    }
+   },
+   {
+    "name": "东四十条",
+    "lines": [
+     "2号线",
+     "3号线"
+    ],
+    "straight_m": 1151,
+    "walk_m_est": 1500,
+    "within_1800m_walk": true,
+    "walk_official": {
+     "from": "北门",
+     "m": 1100,
+     "source": "https://news.bjd.com.cn/2026/11/30/12049185.shtml"
+    }
+   },
+   {
+    "name": "团结湖",
+    "lines": [
+     "10号线",
+     "3号线"
+    ],
+    "straight_m": 1281,
+    "walk_m_est": 1670,
+    "within_1800m_walk": true,
+    "walk_official": {
+     "from": "北门",
+     "m": 1200,
+     "source": "https://news.bjd.com.cn/2026/11/30/12049185.shtml"
+    }
+   },
+   {
+    "name": "朝阳门",
+    "lines": [
+     "2号线",
+     "6号线"
+    ],
+    "straight_m": 1322,
+    "walk_m_est": 1720,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "呼家楼",
+    "lines": [
+     "10号线",
+     "6号线"
+    ],
+    "straight_m": 1484,
+    "walk_m_est": 1930,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "东直门",
+    "lines": [
+     "首都机场线",
+     "13号线",
+     "2号线"
+    ],
+    "straight_m": 1616,
+    "walk_m_est": 2100,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "农业展览馆",
+    "lines": [
+     "10号线"
+    ],
+    "straight_m": 1760,
+    "walk_m_est": 2290,
+    "within_1800m_walk": false
+   }
+  ]
+ },
+ {
+  "id": "wukesong-arena",
+  "name": "五棵松体育馆",
+  "aliases": [
+   "华熙LIVE·五棵松",
+   "凯迪拉克中心",
+   "Wukesong Arena",
+   "华熙生物·润百颜ECM中心"
+  ],
+  "lng": 116.280784,
+  "lat": 39.911055,
+  "crs": "GCJ-02",
+  "crs_from": "WGS-84",
+  "center_source": "OpenStreetMap(w107011057@10) 场馆轮廓形心 via Overture 2026-12-16.0",
+  "seats": {
+   "fixed": 14000,
+   "temporary": 4000,
+   "total": 18000,
+   "basis": "reported",
+   "note": "2008 年奥运篮球馆口径；之后是否改过座位没查到。",
+   "sources": [
+    "http://sports.cctv.com/20080430/105498.shtml"
+   ]
+  },
+  "exits": [
+   {
+    "name": "西门（首层西 7 门等）",
+    "direction": "西",
+    "to": "地铁五棵松站 B1 东北口方向",
+    "source": "https://www.sohu.com/a/874147391_121124721"
+   },
+   {
+    "name": "南门（首层南 1、南 2 门）",
+    "direction": "南",
+    "to": "复兴路方向",
+    "source": "https://www.sohu.com/a/874147391_121124721",
+    "direction_source": "去向为据图判断"
+   }
+  ],
+  "exits_note": "来自一场演唱会的观演指南，写的是入场门；散场开放哪些门没查到。",
+  "stations_note": "straight_m 为场馆中心到车站点的直线距离，walk_m_est = 直线距离 × 1.3，是估计值，不是导航距离；列出直线 1800 米内的车站",
+  "stations": [
+   {
+    "name": "五棵松",
+    "lines": [
+     "1号线"
+    ],
+    "straight_m": 699,
+    "walk_m_est": 910,
+    "within_1800m_walk": true,
+    "walk_official": {
+     "from": "B1 东北口到场馆",
+     "m": 650,
+     "source": "https://www.sohu.com/a/874147391_121124721"
+    }
+   },
+   {
+    "name": "万寿路",
+    "lines": [
+     "1号线"
+    ],
+    "straight_m": 1262,
+    "walk_m_est": 1640,
+    "within_1800m_walk": true
+   }
+  ]
+ },
+ {
+  "id": "capital-indoor-stadium",
+  "name": "首都体育馆",
+  "aliases": [
+   "首体"
+  ],
+  "lng": 116.327278,
+  "lat": 39.940143,
+  "crs": "GCJ-02",
+  "crs_from": "WGS-84",
+  "center_source": "OpenStreetMap(w77083638@7) 场馆轮廓形心 via Overture 2026-12-16.0",
+  "seats": {
+   "fixed": null,
+   "temporary": null,
+   "total": 15000,
+   "basis": "reported",
+   "note": "冬奥改造后观众容量由 18000 减至 15000，报道未区分固定与临时。",
+   "sources": [
+    "https://m.bjnews.com.cn/detail/163420012614665.html"
+   ]
+  },
+  "exits": [],
+  "exits_note": "主要观众出口方向没查到。",
+  "stations_note": "straight_m 为场馆中心到车站点的直线距离，walk_m_est = 直线距离 × 1.3，是估计值，不是导航距离；列出直线 1800 米内的车站",
+  "stations": [
+   {
+    "name": "国家图书馆",
+    "lines": [
+     "16号线",
+     "4号线",
+     "9号线"
+    ],
+    "straight_m": 336,
+    "walk_m_est": 440,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "白石桥南",
+    "lines": [
+     "6号线",
+     "9号线"
+    ],
+    "straight_m": 804,
+    "walk_m_est": 1050,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "动物园",
+    "lines": [
+     "4号线"
+    ],
+    "straight_m": 1009,
+    "walk_m_est": 1310,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "二里沟",
+    "lines": [
+     "16号线",
+     "6号线"
+    ],
+    "straight_m": 1023,
+    "walk_m_est": 1330,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "车公庄西",
+    "lines": [
+     "6号线"
+    ],
+    "straight_m": 1676,
+    "walk_m_est": 2180,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "花园桥",
+    "lines": [
+     "6号线"
+    ],
+    "straight_m": 1692,
+    "walk_m_est": 2200,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "万寿寺",
+    "lines": [
+     "16号线"
+    ],
+    "straight_m": 1780,
+    "walk_m_est": 2310,
+    "within_1800m_walk": false
+   }
+  ]
+ },
+ {
+  "id": "national-indoor-stadium",
+  "name": "国家体育馆",
+  "aliases": [
+   "National Indoor Stadium"
+  ],
+  "lng": 116.390175,
+  "lat": 39.996452,
+  "crs": "GCJ-02",
+  "crs_from": "WGS-84",
+  "center_source": "OpenStreetMap(w55883993@11) 场馆轮廓形心 via Overture 2026-12-16.0",
+  "seats": {
+   "fixed": 18000,
+   "temporary": 2000,
+   "total": 20000,
+   "basis": "reported",
+   "note": "2008 年口径；冬奥改造后是否有变化没查到。",
+   "sources": [
+    "http://sports.cctv.com/20080430/105498.shtml",
+    "https://en.wikipedia.org/wiki/National_Indoor_Stadium"
+   ]
+  },
+  "exits": [],
+  "exits_note": "主要观众出口方向没查到。",
+  "stations_note": "straight_m 为场馆中心到车站点的直线距离，walk_m_est = 直线距离 × 1.3，是估计值，不是导航距离；列出直线 1800 米内的车站",
+  "stations": [
+   {
+    "name": "奥林匹克公园",
+    "lines": [
+     "15号线",
+     "8号线"
+    ],
+    "straight_m": 647,
+    "walk_m_est": 840,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "奥体中心",
+    "lines": [
+     "8号线"
+    ],
+    "straight_m": 1253,
+    "walk_m_est": 1630,
+    "within_1800m_walk": true
+   },
+   {
+    "name": "森林公园南门",
+    "lines": [
+     "8号线"
+    ],
+    "straight_m": 1587,
+    "walk_m_est": 2060,
+    "within_1800m_walk": false
+   },
+   {
+    "name": "安立路",
+    "lines": [
+     "15号线"
+    ],
+    "straight_m": 1654,
+    "walk_m_est": 2150,
+    "within_1800m_walk": false
+   }
+  ]
+ }
+]
