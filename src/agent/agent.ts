@@ -37,7 +37,7 @@ export const TRY = [
   '哪条线最该延时',
   '出一份协调会单',
 ]
-const LOST = `这句没听懂。可以这样说：${TRY.map((x) => `「${x}」`).join('')}。`
+const LOST = `这个我算不了。我能算最晚几点走、派几辆车、晚散多多少人，可以这样说：${TRY.map((x) => `「${x}」`).join('')}。`
 
 async function runTool(c: Ctx, name: string, args: unknown): Promise<ToolResult> {
   c.log?.('推演引擎', name, args)

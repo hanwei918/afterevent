@@ -85,6 +85,8 @@ export interface Ctx {
   refine?: (s: Scenario, c: Ctx) => Promise<string | null>
   /** 高德给这个片区的末班更早时，照它最晚几点走出场馆；不早、没核过是 null。网页里用已经核过的，命令行里现查 */
   earlier?: (d: number, v: View, c: Ctx) => Promise<number | null>
+  /** 高德核过的几个片区加起来：查了几个、几个比我们早、照它走再多几个人。一个都没查过是 null */
+  heeded?: (v: View) => { places: number; early: number; more: number } | null
   /** 每一次对外调用都报一声，界面据此列出「它查了什么」 */
   log?: (who: string, what: string, args: unknown) => void
   today?: () => Date
@@ -1022,13 +1024,13 @@ export const TOOLS: Tool[] = [
               : ''
           }`
         : `${add == null ? '' : `${lev.length ? '照这套安排执行，' : ''}再晚 10 分钟，${add < 10 ? '赶不上的人差不多。' : `多约 ${add.toLocaleString('zh-CN')} 人赶不上。`}`}${read.join('，')}。`
-      // 五个场馆的默认场次有现成的「放心散」和底线，先答到底几点合适
+      // 五个场馆的默认场次有现成的「稳妥」和底线，先答到底几点合适
       const had = pair ? null : readyOf(plain(s)),
         calm = had?.ribbon ? calmOf(had.ribbon) : null,
         stop = had?.cutoff?.at,
         when =
           calm != null && stop != null
-            ? `${hm(calm)} 前散最放心，最晚别拖过 ${hm(stop)}：到那时，换哪组假设都有一成以上赶不上。`
+            ? `${hm(calm)} 前散较稳妥，最晚别拖过 ${hm(stop)}：到那时，换哪组假设都有一成以上赶不上。`
             : ''
       return {
         text: `${when}${setting(c, s, !pair)}${lev.length ? `，${lev.join('，')}` : ''}。${say}${best ? `${lev.length ? '不做安排的话，' : ''}${hm(best.from)} 到 ${hm(best.to)} 这一段涨得最快：每拖一分钟，约多 ${about(best.rate)} 人。` : ''}`,
@@ -1157,13 +1159,20 @@ export const TOOLS: Tool[] = [
         tuned = { ...now, gateAs: { ...now.gateAs, ...r.gateAs } },
         left = async (x: Scenario) => (await view(c, x)).totals.strandedAll,
         [x, y] = fit ? [0, 0] : [await left(now), await left(tuned)],
-        use = !fit && a.apply === true
+        use = !fit && a.apply === true,
+        given = [a.date ?? a.day, a.end, a.attendance].some((k) => k != null),
+        /** 没说占比是哪一场量的：照眼下这一场比，话说在最前面 */
+        basis = given
+          ? ''
+          : `没说这份占比是哪一场量的，先按${setting(c, then)}来比。散场时刻和人数不同，占比也会变，补上那一场的日期、散场时刻和人数再比一次才准。`
       c.event = use ? { ...was, ...(was.venue === then.venue ? {} : then), gateAs: tuned.gateAs } : was
       const moved = r.rows.filter((k) => k.to !== k.from)
       return {
-        text: fit
-          ? `${r.before <= FIT ? `已经对得上，不用改，差得最多的站也只差 ${pts(r.before)}。推演用的是${setting(c, then)}` : `怎么调站口都不会更像，没有改：差得最多的站差 ${pts(r.before)}，多半是走路远近或观众去向的事`}：${r.rows.map((k) => `${st(placeText(k.station))}给的是 ${pct(k.seen)}，推演是 ${pct(k.was)}`).join('；')}。`
-          : `照这份占比定了站口：${moved.map((k) => `${st(placeText(k.station))}从每分钟约 ${Math.round(k.from)} 人改成约 ${k.to} 人`).join('，')}。占比差得最多的站，从差 ${pts(r.before)}降到 ${pts(r.after)}。${setting(c, now)}，赶不上的人从约 ${about(x)} 变成约 ${about(y)}。${use ? '后面都按这个站口速度算，要还原就说「回到最初的设定」。' : '这里只核对，这一场的设定没有动；要用到后面，把占比连着「就按这个算」再说一遍。'}占比只说得出站口之间谁快谁慢，所以放得最快的站没有动。这是拿一场的数据校准，不能再拿它来验证。`,
+        text: `${basis}${
+          fit
+            ? `${r.before <= FIT ? `已经对得上，不用改，差得最多的站也只差 ${pts(r.before)}。推演用的是${setting(c, then)}` : `怎么调站口都不会更像，没有改：差得最多的站差 ${pts(r.before)}，多半是走路远近或观众去向的事`}：${r.rows.map((k) => `${st(placeText(k.station))}给的是 ${pct(k.seen)}，推演是 ${pct(k.was)}`).join('；')}。`
+            : `照这份占比定了站口：${moved.map((k) => `${st(placeText(k.station))}从每分钟约 ${Math.round(k.from)} 人改成约 ${k.to} 人`).join('，')}。占比差得最多的站，从差 ${pts(r.before)}降到 ${pts(r.after)}。${setting(c, now)}，赶不上的人从约 ${about(x)} 变成约 ${about(y)}。${use ? '后面都按这个站口速度算，要还原就说「回到最初的设定」。' : '这里只核对，这一场的设定没有动；要用到后面，把占比连着「就按这个算」再说一遍。'}占比只说得出站口之间谁快谁慢，所以放得最快的站没有动。这是拿一场的数据校准，不能再拿它来验证。`
+        }`,
         data: {
           gates: r.rows.map((k) => ({
             station: k.station,
@@ -1177,6 +1186,7 @@ export const TOOLS: Tool[] = [
           worst_gap_after: Number(r.after.toFixed(3)),
           ...(!fit && { stranded_before: Math.round(x), stranded_after: Math.round(y) }),
           applied: use,
+          event_given: given,
           event: brief(c),
         },
       }
@@ -1558,7 +1568,7 @@ export const TOOLS: Tool[] = [
                   : `${no.map(lineText).join('、')}不延`
               }。`
             : ''
-        }${n ? `建议：${steps}。` : '在这些限制下，没有找到管用的办法。'}${moved ? `按查到的行车时间再算一遍，是约 ${about(final)} 人。` : ''}${ok ? '达到目标。' : shortSay(s, final - target, a, no.length > 0)}${firm}${a.allow_early === false ? '' : r.endOnly != null ? `只靠提前散场的话，要在 ${hm(r.endOnly)} 前结束。` : '只靠提前散场，提前两小时也做不到。'}${bus.text}${bus.text ? note : ''}`,
+        }${n ? `建议：${steps}。${s.buses ? `包车约 ${yuan(s.buses)}。` : ''}` : '在这些限制下，没有找到管用的办法。'}${moved ? `按查到的行车时间再算一遍，是约 ${about(final)} 人。` : ''}${ok ? '达到目标。' : shortSay(s, final - target, a, no.length > 0)}${firm}${a.allow_early === false ? '' : r.endOnly != null ? `只靠提前散场的话，要在 ${hm(r.endOnly)} 前结束。` : '只靠提前散场，提前两小时也做不到。'}${bus.text}${bus.text ? note : ''}`,
         data: {
           target,
           base: Math.round(base),
@@ -1778,12 +1788,12 @@ export const TOOLS: Tool[] = [
       if (a.date && !day) throw new ArgError(`看不懂日期「${a.date}」，写成 2026-12-31 这样`)
       if (day && day < today(c))
         return {
-          text: `${dayOf(c, { ...c.event, date: day, service: serviceOf(day) })}已经过去了，高德只有今天起几天的预报。推演没有算天气的影响。`,
+          text: `${dayOf(c, { ...c.event, date: day, service: serviceOf(day) })}已经过去了，高德只有今天起几天的预报。下雨可以按走得慢算，问「下雨的话多少人赶不上」；打车难、坐地铁的人变多没有算。`,
           data: { asked: day, forecast: null },
         }
       if (!c.mcp && !rest)
         return {
-          text: `这里没接高德，查不到天气预报（${hintOf(c)}就能查）。推演也没有算天气：下雨下雪时走得慢，可以说「步速按 46 算」，看看差多少人。`,
+          text: `这里没接高德，查不到天气预报（${hintOf(c)}就能查）。下雨可以按走得慢算，问「下雨的话多少人赶不上」；打车难、坐地铁的人变多没有算。`,
         }
       let r: any
       if (rest) {
@@ -1802,7 +1812,7 @@ export const TOOLS: Tool[] = [
       const say = (x: any) => `${dateText(x.date)}夜间${x.nightweather ?? '未知'}，最低 ${x.nighttemp ?? '？'} 度`,
         hit = day ? all.find((x) => x.date === day) : null
       return {
-        text: `${day && !hit ? `${dateText(day)}还不在高德的预报范围里，现在能看到的是：${all.map(say).join('；')}。` : `高德的北京天气预报：${hit ? say(hit) : all.map(say).join('；')}。`}推演没有算天气的影响。`,
+        text: `${day && !hit ? `${dateText(day)}还不在高德的预报范围里，现在能看到的是：${all.map(say).join('；')}。` : `高德的北京天气预报：${hit ? say(hit) : all.map(say).join('；')}。`}下雨可以按走得慢算，问「下雨的话多少人赶不上」；打车难、坐地铁的人变多没有算。`,
         data: { asked: day, forecast: hit ?? all },
       }
     },
@@ -2665,7 +2675,7 @@ async function onlyEnd(
       const n = valueAt(xs, now + i * SONG)
       return n == null ? [] : [`${hm(now + i * SONG)} 约 ${about(n)} 人`]
     })
-  // 五个场馆的默认场次有现成的「放心散」和底线：5% 只按一组假设算，两条线换了假设也站得住
+  // 五个场馆的默认场次有现成的「稳妥」和底线：5% 只按一组假设算，两条线换了假设也站得住
   const had = share == null ? null : readyOf(bare),
     calm = had?.ribbon ? calmOf(had.ribbon) : null,
     stop = had?.cutoff?.at,
