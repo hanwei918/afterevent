@@ -20,6 +20,7 @@ node mcp/server.mjs --self-test   # 自检
 | | `venue_last_trains` | 场馆周边各站的末班 | |
 | | `latest_end` | 同一场活动办在哪里能散得更晚 | |
 | | `uncertainty` | 换 48 组假设，给出人数范围 | |
+| | `calibrate_gates` | 按客流画像的站口占比，标定各站口放行速度 | |
 | 措施 | `rank_lines` | 比较延长哪条线最有效 | |
 | | `apply_measures` | 试算一套自选措施 | |
 | | `recommend` | 按目标人数配方案 | |

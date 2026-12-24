@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** 胡不归 MCP Server（stdio），17 个工具，不用装依赖
+/** 胡不归 MCP Server（stdio），18 个工具，不用装依赖
  *
  *    node mcp/server.mjs               供 AI 助手启动，配置见 mcp-config.json
  *    node mcp/server.mjs --self-test   自检：握手、列出工具、推演一场，通过退出码为 0
@@ -40,7 +40,7 @@ async function selfTest() {
     console.log(`工具    ${tools.length} 个：${tools.map((t) => t.name).join('、')}`)
     const show = await call('tools/call', { name: 'simulate_event', arguments: { venue: '鸟巢', attendance: 60000, end: '22:00' } })
     console.log(`推演    ${show.content[0].text.split('\n')[0]}`)
-    if (tools.length !== 17) throw new Error(`应有 17 个工具，只列出 ${tools.length} 个`)
+    if (tools.length !== 18) throw new Error(`应有 18 个工具，只列出 ${tools.length} 个`)
     if (!/约 [\d,]+ 人赶不上/.test(show.content[0].text)) throw new Error('推演没有给出赶不上末班的人数')
     console.log('自检通过')
     return true

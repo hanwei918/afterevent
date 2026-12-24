@@ -1,11 +1,12 @@
 /** 主办方和场馆最常打的几句话：怎么认，怎么答。网页、命令行和 Skill 共用 */
-import { awayOf } from './places.ts'
+import { awayOf, hallOf } from './places.ts'
 import { bareOf, BUS_YUAN, busFee, endEarly, type Scenario } from '../app/state/scenario.ts'
 import { askSay, BUSES, EARLY, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
 import { readyOf } from '../app/state/ready.ts'
 import { about, bareText, dateText, placeText } from '../app/text/text.ts'
+import { parseGates } from '../app/analysis/tune.ts'
 import { runsheet } from '../app/sheet/runsheet.ts'
 import type { View } from '../app/state/view.ts'
 import { rideHead, type Ride } from '../app/live/after.ts'
@@ -14,7 +15,7 @@ import { dateFor } from '../amap/date.ts'
 import { nightPlan, shortLine } from '../amap/verify.ts'
 import type { Walked } from '../engine/walk.ts'
 import { clock as hm } from '../engine/network.ts'
-import { callTool, compareText, guideText, measures, movesText, setting, type Ctx } from './tools.ts'
+import { callTool, compareText, guideText, swapText, measures, movesText, setting, type Ctx } from './tools.ts'
 import { cnNumber, LINE, N, SPAN, spanOf, understand, type Call } from './local.ts'
 
 // ── 要不要请地铁延时 ──
@@ -424,6 +425,52 @@ const priceText = (each: number, said?: number, purse?: number) => (c: Ctx) => {
   return `每辆按 ${money(each)}，${said ? '' : '现在派 '}${n} 辆，一共 ${money(each * n)}。${each === BUS_YUAN ? '' : `我们平时按每辆约 ${money(BUS_YUAN)}的参考价算。`}这一场的设定没有动。`
 }
 
+// ── 总预算 ──
+let pocketed: RegExp | undefined
+const PURSE = () =>
+    (pocketed ??= new RegExp(
+      `(?:预算|经费)[^，。\\d]{0,8}${N}${YUAN}?|(?:只有|只够|只能花|只能出|最多花|最多出|最多拿|总共|一共|手里有?|不超过)[^，。\\d]{0,4}${N}${YUAN}|${N}${YUAN}(?:的?(?:预算|经费)|以内|以下|之内|(?:[^，。]{0,3}(?:能|可以|够|怎么)))`,
+    )),
+  /** 说的是单价、问的是辆数和别的账，不归这里 */
+  NOT_PURSE = new RegExp(
+    `${EACH}|(?:\\/|一|每)(?:辆|台|部)|单价|几辆|多少辆|几台|值不值|值得|打车|人均|每人|个人|门票|票价|号线|控制|压到|降到`,
+  )
+/** 钱是死的：最多能包几辆，配上早散各剩多少人。只比较，不改设定 */
+export async function purseText(c: Ctx, total: number): Promise<string> {
+  const s = bareOf(c.event),
+    fee = busFee(c.event),
+    all = Math.floor(total / fee),
+    left = async (x: Partial<Scenario>) =>
+      (await c.run<View>({ kind: 'solve', scenario: { ...s, ...x } }, 'agent-solve')).totals.strandedAll,
+    base = await left({}),
+    head = `包车按每辆一晚约 ${money(fee)}，${money(total)}`
+  if (base < FEW) return `${setting(c, s)}，约 ${about(base)} 人赶不上，不用包车，帮他们约车就行。这一场的设定没有动。`
+  if (!all)
+    return `${head}不够包一辆。不花钱的办法是早点散：早 ${EARLY} 分钟，约 ${about(base)} 人降到约 ${about(await left(endEarly(s, EARLY)))} 人。这一场的设定没有动。`
+  let n = Math.min(all, 300),
+    bus = await left({ buses: n }),
+    spare = ''
+  // 车多了送的都是零头：退到一半差不了多少，就不劝他花完
+  for (let half = Math.ceil(n / 20) * 10; n > 20 && half < n; half = Math.ceil(n / 20) * 10) {
+    const x = await left({ buses: half })
+    if (x - bus > (n - half) * 10) break
+    n = half
+    bus = x
+    spare = `不用花完：派到 ${n} 辆（${money(n * fee)}）就差不多了，再多派，每 10 辆多送不到 100 人。`
+  }
+  const both = await left({ ...endEarly(s, EARLY), buses: n }),
+    more = await left({ ...endEarly(s, 2 * EARLY), buses: n }),
+    goal = Math.round(s.attendance * s.metroShare * 0.05),
+    fit = both <= goal ? EARLY : more <= goal ? 2 * EARLY : 0
+  return [
+    `${head}最多包 ${all} 辆。${spare}`,
+    `早 ${EARLY} 分钟散，再派 ${n} 辆，约 ${about(base)} 人降到约 ${about(both)} 人；时刻不动，只派 ${n} 辆，剩约 ${about(bus)} 人；早 ${2 * EARLY} 分钟散再派，剩约 ${about(more)} 人。`,
+    fit
+      ? `早 ${fit} 分钟就压到坐地铁的 5% 以内了。`
+      : `都还没压到坐地铁的 5%（约 ${about(goal)} 人），剩下的要靠再早散，或者请地铁延时。`,
+    `要照着排，就说「早 ${fit || 2 * EARLY} 分钟散，派 ${n} 辆车」。这一场的设定没有动。`,
+  ].join('')
+}
 /** 包车一共花这么多，值不值：多送走一个人合多少钱 */
 const worthText = async (c: Ctx, total: number, said?: number): Promise<string> => {
   const n = said ?? (c.event.buses || BUSES),
@@ -520,6 +567,41 @@ export function sayings(c: Ctx, q: string): Call[] | null {
     if (n && c.model.packs.networks[c.event.service].stations.some((x) => bareText(x.n) === n))
       return [{ name: 'apply_measures', args: { avoid_stops: [...new Set([...(c.event.skip ?? []), n])] } }]
   }
+  // 「站口占比：奥林匹克公园 45%，奥体中心 24%」：照这份占比给站口定标
+  if (has(/站口?/) && has(/占比|定标|校准/)) {
+    const { got } = parseGates(
+      q.replace(/^.*?(?:占比|定标|校准)[^\u4e00-\u9fa5]*(?:是|为)?/, ''),
+      c.model.gates(c.event).map((g) => g.station),
+    )
+    if (got.size > 1)
+      return [
+        {
+          name: 'calibrate_gates',
+          args: { gate_shares: [...got].map(([k, n]) => `${k} ${n}%`).join('，') },
+        },
+      ]
+  }
+  // 「包车预算只有 3 万元，怎么安排」：是总价，不是一辆的价
+  const pocket = has(NOT_PURSE) ? null : ks.findIndex((k) => PURSE().test(k))
+  if (pocket != null && pocket >= 0) {
+    const m = PURSE().exec(ks[pocket])!,
+      yuan = cnNumber(m[1] ?? m[2] ?? m[3])
+    if (yuan != null && yuan >= 100)
+      return [
+        ...rest(
+          c,
+          ks.filter((_, i) => i !== pocket && !/地铁|延|怎么|咋/.test(ks[i])),
+        ),
+        say((x) => purseText(x, yuan)),
+      ]
+  }
+  // 「换到工体能少多少人」：只换场馆，别的都不动
+  const swap =
+    ks.length <= 2 &&
+    /^(?:要是|如果|那|这一?场|同一?场|同样的?|把)*(?:换|挪|搬|改)(?:到|在|去|成)([^，。\d]{2,10}?)(?:办|演|开)?(?:的话|呢)?[，]?(?:能|会|可以|要|得|是不是|会不会)*(?:少|多|好|差)(?:一?[点些]|多少|几)[^，]*$/.exec(
+      q,
+    )
+  if (swap && hallOf(c.model.packs, swap[1])) return [say((x) => swapText(x, swap[1]))]
   // 「接驳车值不值」「多送一个人要多少钱」：按现在的单价算
   if (
     has(/接驳|大巴|班车|包车|派车/) &&

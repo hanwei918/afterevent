@@ -22,6 +22,7 @@ import {
 } from '../app/state/scenario.ts'
 import { CASES, endsOf } from '../app/analysis/cases.ts'
 import { gateRate } from '../app/state/knobs.ts'
+import { FIT, parseGates, tune } from '../app/analysis/tune.ts'
 import { steepestOf, STEP, valueAt, type CurvePoint } from '../app/analysis/curve.ts'
 import { slowExtra, type View } from '../app/state/view.ts'
 import { about, afterText, bareText, dateText, lineText, placeText } from '../app/text/text.ts'
@@ -166,6 +167,7 @@ const EG: Record<string, string> = {
   extend_to: '{"8号线": "瀛海"}',
   extend_until: '{"8号线": "24:00"}',
   closed_stations: '["奥体中心"]',
+  gate_shares: '奥林匹克公园 45%，奥体中心 24%',
   districts: '朝阳 38%，海淀 22%，通州 9%',
   no_extend: '["8号线"]',
 }
@@ -1072,6 +1074,85 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'calibrate_gates',
+    title: '照客流画像给站口定标',
+    description:
+      '给出这个场馆某一场散场后各地铁站口的人数占比（例如用高德千舆在各站口圈出来的到访设备占比），反推每个站口每分钟放多少人，并说明定标前后这一场赶不上的人数怎么变。千舆那一场的散场时刻和人数写在 end、attendance 里。',
+    schema: {
+      type: 'object',
+      properties: {
+        gate_shares: {
+          type: 'string',
+          description:
+            '各站口占比，至少两个站，例如 "奥林匹克公园 45%，奥体中心 24%，北土城 19%，安立路 12%"；写设备数也行',
+        },
+        apply: { type: 'boolean', description: '定出来的速度要不要用到后面的推演，默认用；只想看看写 false' },
+        ...EVENT,
+      },
+      required: ['gate_shares'],
+    },
+    async run(c, a) {
+      const was = c.event
+      await applyEvent(c, a)
+      const then = plain(c.event),
+        gates = c.model.gates(then),
+        { got, miss } = parseGates(
+          a.gate_shares,
+          gates.map((g) => g.station),
+        ),
+        on = gates.filter((g) => got.has(g.station))
+      if (on.length < 2 || miss.length) {
+        c.event = was
+        throw new ArgError(
+          `gate_shares 没填进去：${miss.length ? `没认出${miss.slice(0, 4).join('、')}` : '至少要两个站'}。${c.model.venue(then.venue).name}周边的站是${gates.map((g) => st(placeText(g.station))).join('、')}，写成「${gates
+            .slice(0, 2)
+            .map((g, i) => `${placeText(g.station)} ${[45, 24][i]}%`)
+            .join('，')}」。`,
+        )
+      }
+      const place = new Map(gates.map((g, i) => [g.station, i])),
+        r = await tune(
+          on.map((g) => ({ station: g.station, rate: g.gatePerMin })),
+          on.map((g) => got.get(g.station)!),
+          async (as) => {
+            const x = await view(c, { ...then, gateAs: { ...then.gateAs, ...as } })
+            return on.map((g) => x.gates[place.get(g.station)!].people)
+          },
+        ),
+        pct = (x: number) => `${Math.round(x * 100)}%`,
+        pts = (x: number) => `${Math.round(x * 100)} 个百分点`,
+        fit = r.before <= FIT || !r.gateAs,
+        // 人数按现在看的这一场算：千舆那场只拿来定站口
+        now = was.venue === then.venue ? plain(was) : then,
+        tuned = { ...now, gateAs: { ...now.gateAs, ...r.gateAs } },
+        left = async (x: Scenario) => (await view(c, x)).totals.strandedAll,
+        [x, y] = fit ? [0, 0] : [await left(now), await left(tuned)],
+        use = !fit && a.apply !== false
+      c.event = use ? { ...was, ...(was.venue === then.venue ? {} : then), gateAs: tuned.gateAs } : was
+      const moved = r.rows.filter((k) => k.to !== k.from)
+      return {
+        text: fit
+          ? `${r.before <= FIT ? `已经对得上，不用改：照这份占比，差得最多的站也只差 ${pts(r.before)}` : `怎么调站口都不会更像，没有改：差得最多的站差 ${pts(r.before)}，多半是走路远近或观众去向的事`}。${r.rows.map((k) => `${st(placeText(k.station))}给的是 ${pct(k.seen)}，推演是 ${pct(k.was)}`).join('；')}。`
+          : `照这份占比定了站口：${moved.map((k) => `${st(placeText(k.station))}从每分钟约 ${Math.round(k.from)} 人改成约 ${k.to} 人`).join('，')}。占比差得最多的站，从差 ${pts(r.before)}降到 ${pts(r.after)}。${setting(c, now)}，赶不上的人从约 ${about(x)} 变成约 ${about(y)}。${use ? '后面都按这个站口速度算，要还原就说「回到最初的设定」。' : '这一场的设定没有动。'}占比只说得出站口之间谁快谁慢，所以放得最快的站没有动。这是拿一场的数据校准，不能再拿它来验证。`,
+        data: {
+          gates: r.rows.map((k) => ({
+            station: k.station,
+            share_given: Number(k.seen.toFixed(3)),
+            share_before: Number(k.was.toFixed(3)),
+            share_after: Number(k.now.toFixed(3)),
+            per_minute_before: Math.round(k.from),
+            per_minute: Math.round(k.to),
+          })),
+          worst_gap_before: Number(r.before.toFixed(3)),
+          worst_gap_after: Number(r.after.toFixed(3)),
+          ...(!fit && { stranded_before: Math.round(x), stranded_after: Math.round(y) }),
+          applied: use,
+          event: brief(c),
+        },
+      }
+    },
+  },
+  {
     name: 'rank_lines',
     title: '看延哪条线最管用',
     description:
@@ -1927,8 +2008,9 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
     plan = [...measures(c, { ...s, buses: 0 }), ...told({ notice: (s.notice ?? []).filter((y) => !pub.includes(y)) })]
   if (plan.length && x.at >= 0) {
     const b = lastOf(c.model, await view(c, { ...plain(s), notice: orNone(pub) }), d).at
-    if (b !== x.at)
-      text += `${hm(x.at)} 是按${plan.join('，')}算的；没有这些，${b < 0 ? '坐地铁到不了' : `最晚是 ${hm(b)}${b < s.end ? '，比散场还早' : ''}`}。`
+    // 两头都按时刻表比，免得把高德早的那几分钟算到延时头上
+    if (b !== own.at)
+      text += `${x === own ? '' : '按时刻表算的 '}${hm(own.at)} 是按${plan.join('，')}算的；没有这些，${b < 0 ? '坐地铁到不了' : `最晚是 ${hm(b)}${b < s.end ? '，比散场还早' : ''}`}。`
   }
   // 算上排队的时刻早一些，就从那个时刻往前让；没有余量的，只能散场前先走
   const limit = x.sure >= 0 ? Math.min(x.sure, x.at) : x.at
@@ -2397,6 +2479,40 @@ export async function compareText(
   const both = await left(Object.assign({}, ...ways.map(([, x]) => x))),
     [a, b] = [...each].sort((x, y) => x.n - y.n)
   return `${setting(c, s)}，不做安排约 ${about(base)} 人赶不上。${each.map((x) => `${x.name}，剩约 ${about(x.n)} 人`).join('；')}。${same(a.n, b.n) ? '两样差不多' : `${a.name}更管用`}；一起用，剩约 ${about(both)} 人。${way.buses ? '接驳车的单程时间按距离估算。' : ''}这一场的设定没有动。`
+}
+/** 「换到工体能少多少人」：人数、散场时刻、日子都照这一场，只换场馆。坐不下的按坐满算，并写明 */
+export async function swapText(c: Ctx, q: string): Promise<string> {
+  const s = plain(c.event),
+    here = c.model.venue(s.venue),
+    v = await findVenue(c, q)
+  if (v.id === here.id) return `现在这一场就在${here.name}。这一场的设定没有动。`
+  const n = Math.min(s.attendance, roomOf(v)),
+    there: Scenario = {
+      ...s,
+      ...typical(v),
+      venue: v.id,
+      attendance: n,
+      end: s.end,
+      closed: undefined,
+      walks: await walksTo(c, v),
+    },
+    of = (x: View) => x.totals.strandedAll,
+    a = await view(c, s),
+    b = await view(c, there),
+    same = n < s.attendance ? await view(c, { ...s, attendance: n }) : a,
+    gap = of(same) - of(b),
+    num = (x: number) => x.toLocaleString('zh-CN'),
+    late = (x: View) => about(x.totals.tooLate),
+    wait = (x: View) => about(x.totals.queued)
+  return [
+    `同样 ${num(n)} 人、${hm(s.end)} 散，${here.name}约 ${about(of(same))} 人赶不上，${v.name}约 ${about(of(b))} 人，`,
+    Math.abs(gap) < 50 ? '差不多。' : `${gap > 0 ? '少' : '多'}约 ${about(Math.abs(gap))} 人。`,
+    n < s.attendance
+      ? `${v.name}最多坐 ${num(n)} 人，所以两边都按这个数比；${here.name}原来 ${num(s.attendance)} 人是约 ${about(of(a))} 人。`
+      : '',
+    `差在哪：${here.name}走出来就没车的约 ${late(same)} 人、排队耽误的约 ${wait(same)} 人；${v.name}是约 ${late(b)} 人和约 ${wait(b)} 人。`,
+    `两边都没算早散、派车这些安排。要换过去，就说「${v.name}，${num(n)} 人，${hm(s.end)} 散场」。这一场的设定没有动。`,
+  ].join('')
 }
 /** 几点几分走出来，还坐得到哪些地方：按去的人多少，各挑几个说 */
 export async function reachText(c: Ctx, at: number, /** 问的是从几点开始有人赶不上 */ first = false): Promise<string> {
