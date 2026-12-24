@@ -255,7 +255,14 @@ function Paste() {
     const today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10),
       got = readRows(text, packs.value!, today)
     setBad(got.bad)
-    setSaid(got.rows.length ? `认出 ${got.rows.length} 场，已经排在下面` : '一场也没认出来')
+    // 一模一样的几行只算一场
+    const n = new Set(got.rows.map((x) => JSON.stringify(x.s))).size,
+      twice = got.rows.length - n
+    setSaid(
+      !n
+        ? '一场也没认出来'
+        : `认出 ${n} 场，已经排在下面${twice ? `；另有 ${twice} 行重复` : ''}${got.bad.length ? `，还有 ${got.bad.length} 行要改` : ''}`,
+    )
     // 没认出来的留在框里，改好了再点一次
     setText(got.bad.map((x) => x.line).join('\n'))
     if (got.rows.length && !got.bad.length) box.current!.open = false
@@ -268,7 +275,8 @@ function Paste() {
         <span aria-live="polite">{left ? `正在算，还剩 ${left} 场` : said}</span>
       </summary>
       <p>
-        从 Excel 里把几列一起复制过来，一行一场：日期、场馆、人数、几点散、叫什么。先后不论，缺的先按平常的算，会写明。
+        从 Excel
+        里把几列一起复制过来，一行一场：日期、场馆、人数、几点散、叫什么。先后不论，表头一起复制更准。缺的先按平常的算，会写明。
       </p>
       <textarea
         aria-label="排期，一行一场"
