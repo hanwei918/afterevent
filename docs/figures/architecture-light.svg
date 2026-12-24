@@ -1,50 +1,126 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="432" viewBox="0 0 960 432" role="img" aria-labelledby="t d" font-family="-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC','WenQuanYi Zen Hei',sans-serif">
-<title id="t">项目构成</title><desc id="d">网页、MCP Server、Agent Skill 和命令行共用 17 个工具和同一个推演引擎，数据来自离线数据集和高德开放平台。</desc>
-<rect width="960" height="432" fill="#f2f4f1"/>
-<text x="34" y="75" font-size="14" font-weight="700" fill="#566160" text-anchor="start">使用方式</text>
-<rect x="132" y="28" width="189.5" height="84" fill="#ffffff"/>
-<text x="148" y="57" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">网页</text>
-<text x="148" y="79" font-size="13" font-weight="400" fill="#566160" text-anchor="start">城市点云、时间轴</text>
-<text x="148" y="98" font-size="13" font-weight="400" fill="#566160" text-anchor="start">方案对比、协调会单</text>
-<rect x="333.5" y="28" width="189.5" height="84" fill="#ffffff"/>
-<text x="349.5" y="57" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">MCP Server</text>
-<text x="349.5" y="79" font-size="13" font-weight="400" fill="#566160" text-anchor="start">stdio 传输</text>
-<text x="349.5" y="98" font-size="13" font-weight="400" fill="#566160" text-anchor="start">与高德官方 MCP 同时接入</text>
-<rect x="535" y="28" width="189.5" height="84" fill="#ffffff"/>
-<text x="551" y="57" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">Agent Skill</text>
-<text x="551" y="79" font-size="13" font-weight="400" fill="#566160" text-anchor="start">SKILL.md 加脚本</text>
-<text x="551" y="98" font-size="13" font-weight="400" fill="#566160" text-anchor="start">免安装依赖</text>
-<rect x="736.5" y="28" width="189.5" height="84" fill="#ffffff"/>
-<text x="752.5" y="57" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">命令行</text>
-<text x="752.5" y="79" font-size="13" font-weight="400" fill="#566160" text-anchor="start">中文提问</text>
-<text x="752.5" y="98" font-size="13" font-weight="400" fill="#566160" text-anchor="start">JSON 输出</text>
-<path d="M524 121h10l-5 7z" fill="#b3bcb4"/>
-<text x="34" y="167" font-size="14" font-weight="700" fill="#566160" text-anchor="start">工具层</text>
-<rect x="132" y="136" width="794" height="52" fill="#ffffff"/><rect x="132" y="136" width="3" height="52" fill="#c4262b"/>
-<text x="150" y="168" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">17 个工具</text>
-<text x="238" y="168" font-size="13.5" font-weight="400" fill="#566160" text-anchor="start">推演、末班查询、措施比选、单据生成、高德查询。网页问答、MCP Server、Skill 和命令行共用</text>
-<path d="M524 197h10l-5 7z" fill="#b3bcb4"/>
-<text x="34" y="259" font-size="14" font-weight="700" fill="#566160" text-anchor="start">推演引擎</text>
-<rect x="132" y="212" width="256.667" height="84" fill="#ffffff"/>
-<text x="148" y="241" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">逐班扫描</text>
-<text x="148" y="263" font-size="13" font-weight="400" fill="#566160" text-anchor="start">Connection Scan</text>
-<text x="148" y="282" font-size="13" font-weight="400" fill="#566160" text-anchor="start">求各站最晚离场时刻</text>
-<rect x="400.667" y="212" width="256.667" height="84" fill="#ffffff"/>
-<text x="416.667" y="241" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">人流仿真</text>
-<text x="416.667" y="263" font-size="13" font-weight="400" fill="#566160" text-anchor="start">以分钟为步长</text>
-<text x="416.667" y="282" font-size="13" font-weight="400" fill="#566160" text-anchor="start">离场、排队、上车、换乘</text>
-<rect x="669.333" y="212" width="256.667" height="84" fill="#ffffff"/>
-<text x="685.333" y="241" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">措施比选</text>
-<text x="685.333" y="263" font-size="13" font-weight="400" fill="#566160" text-anchor="start">提前散场、接驳车、地铁延时</text>
-<text x="685.333" y="282" font-size="13" font-weight="400" fill="#566160" text-anchor="start">48 组参数检验</text>
-<path d="M524 305h10l-5 7z" fill="#b3bcb4"/>
-<text x="34" y="367" font-size="14" font-weight="700" fill="#566160" text-anchor="start">数据来源</text>
-<rect x="132" y="320" width="391" height="84" fill="#ffffff"/>
-<text x="148" y="349" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">离线数据</text>
-<text x="148" y="371" font-size="13" font-weight="400" fill="#566160" text-anchor="start">28 条线、425 个车站的逐班时刻</text>
-<text x="148" y="390" font-size="13" font-weight="400" fill="#566160" text-anchor="start">人口、酒店、场馆，GCJ-02 坐标</text>
-<rect x="535" y="320" width="391" height="84" fill="#ffffff"/>
-<text x="551" y="349" font-size="16" font-weight="700" fill="#1b2225" text-anchor="start">高德开放平台</text>
-<text x="551" y="371" font-size="13" font-weight="400" fill="#566160" text-anchor="start">路径规划、搜索、地理编码、JS API 2.0</text>
-<text x="551" y="390" font-size="13" font-weight="400" fill="#566160" text-anchor="start">静态地图、URI、官方 MCP、千舆客流画像</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="724" viewBox="0 0 1200 724" role="img" aria-labelledby="t d" font-family="-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC','WenQuanYi Zen Hei',sans-serif">
+<title id="t">胡不归系统架构</title><desc id="d">使用入口、应用层、推演引擎、数据层四层，右侧为高德开放平台，底部为三种部署方式</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6L7.4 4L0 7.4z" fill="#7b878c"/></marker><marker id="A" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0.6L7.4 4L0 7.4z" fill="#1668dc"/></marker></defs>
+<rect width="1200" height="724" fill="#ffffff"/>
+<rect x="24" y="24" width="860" height="116" rx="6" fill="#f5f7f7" stroke="#cfd6d8"/>
+<text x="40" y="80" font-size="16" fill="#14191b" font-weight="700">使用入口</text>
+<rect x="136" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="150" y="62" font-size="15" fill="#14191b" font-weight="700">网页</text>
+<text x="150" y="85" font-size="13" fill="#566066">电脑和手机，免登录</text>
+<text x="150" y="105" font-size="13" fill="#566066">城市点云、场馆近景</text>
+<rect x="323" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="337" y="62" font-size="15" fill="#14191b" font-weight="700">MCP Server</text>
+<text x="337" y="85" font-size="13" fill="#566066">stdio，JSON-RPC 2.0</text>
+<text x="337" y="105" font-size="13" fill="#566066">17 个工具，带自检</text>
+<rect x="510" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="524" y="62" font-size="15" fill="#14191b" font-weight="700">Agent Skill</text>
+<text x="524" y="85" font-size="13" fill="#566066">SKILL.md 工作流程</text>
+<text x="524" y="105" font-size="13" fill="#566066">脚本免安装</text>
+<rect x="697" y="36" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="711" y="62" font-size="15" fill="#14191b" font-weight="700">命令行</text>
+<text x="711" y="85" font-size="13" fill="#566066">一句话提问</text>
+<text x="711" y="105" font-size="13" fill="#566066">或按工具传参</text>
+<rect x="24" y="174" width="860" height="116" rx="6" fill="#f5f7f7" stroke="#cfd6d8"/>
+<text x="40" y="230" font-size="16" fill="#14191b" font-weight="700">应用层</text>
+<rect x="136" y="186" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="150" y="212" font-size="15" fill="#14191b" font-weight="700">场次设定</text>
+<text x="150" y="235" font-size="13" fill="#566066">状态写在网址里</text>
+<text x="150" y="255" font-size="13" fill="#566066">链接即可复现</text>
+<rect x="323" y="186" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="337" y="212" font-size="15" fill="#14191b" font-weight="700">问答与工具</text>
+<text x="337" y="235" font-size="13" fill="#566066">意图识别、参数校验</text>
+<text x="337" y="255" font-size="13" fill="#566066">可接大模型</text>
+<rect x="510" y="186" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="524" y="212" font-size="15" fill="#14191b" font-weight="700">方案分析</text>
+<text x="524" y="235" font-size="13" fill="#566066">散场曲线、分档方案</text>
+<text x="524" y="255" font-size="13" fill="#566066">48 组参数检验</text>
+<rect x="697" y="186" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="711" y="212" font-size="15" fill="#14191b" font-weight="700">单据生成</text>
+<text x="711" y="235" font-size="13" fill="#566066">协调会单、岗位单</text>
+<text x="711" y="255" font-size="13" fill="#566066">广播词、司机导航</text>
+<rect x="24" y="324" width="860" height="128" rx="6" fill="#f5f7f7" stroke="#cfd6d8"/>
+<text x="40" y="386" font-size="16" fill="#14191b" font-weight="700">推演引擎</text>
+<rect x="136" y="336" width="175" height="104" rx="6" fill="#0f3d4c"/>
+<text x="150" y="362" font-size="15" fill="#ffffff" font-weight="700">逐班扫描</text>
+<text x="150" y="385" font-size="13" fill="#b9d3db">Connection Scan</text>
+<text x="150" y="405" font-size="13" fill="#b9d3db">每分钟出发，求最早到达</text>
+<rect x="323" y="336" width="175" height="104" rx="6" fill="#0f3d4c"/>
+<text x="337" y="362" font-size="15" fill="#ffffff" font-weight="700">人流仿真</text>
+<text x="337" y="385" font-size="13" fill="#b9d3db">1 分钟步长：离场、步行</text>
+<text x="337" y="405" font-size="13" fill="#b9d3db">进站排队、上车、换乘</text>
+<path d="M312 388L322 388" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="510" y="336" width="175" height="104" rx="6" fill="#0f3d4c"/>
+<text x="524" y="362" font-size="15" fill="#ffffff" font-weight="700">措施模型</text>
+<text x="524" y="385" font-size="13" fill="#b9d3db">提前散场、接驳车</text>
+<text x="524" y="405" font-size="13" fill="#b9d3db">地铁延时、加开列车</text>
+<path d="M499 388L509 388" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="697" y="336" width="175" height="104" rx="6" fill="#0f3d4c"/>
+<text x="711" y="362" font-size="15" fill="#ffffff" font-weight="700">比选排序</text>
+<text x="711" y="385" font-size="13" fill="#b9d3db">单项与组合逐一重算</text>
+<text x="711" y="405" font-size="13" fill="#b9d3db">按人数和费用排序</text>
+<path d="M686 388L696 388" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="24" y="486" width="860" height="116" rx="6" fill="#f5f7f7" stroke="#cfd6d8"/>
+<text x="40" y="542" font-size="16" fill="#14191b" font-weight="700">数据层</text>
+<rect x="136" y="498" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="150" y="524" font-size="15" fill="#14191b" font-weight="700">地铁时刻表</text>
+<text x="150" y="547" font-size="13" fill="#566066">28 条线、425 个站</text>
+<text x="150" y="567" font-size="13" fill="#566066">工作日和周末逐班</text>
+<rect x="323" y="498" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="337" y="524" font-size="15" fill="#14191b" font-weight="700">观众去向</text>
+<text x="337" y="547" font-size="13" fill="#566066">千舆客流画像</text>
+<text x="337" y="567" font-size="13" fill="#566066">常住人口、酒店分布</text>
+<rect x="510" y="498" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="524" y="524" font-size="15" fill="#14191b" font-weight="700">场馆</text>
+<text x="524" y="547" font-size="13" fill="#566066">五个场馆逐站核对</text>
+<text x="524" y="567" font-size="13" fill="#566066">其他地点自动估算</text>
+<rect x="697" y="498" width="175" height="92" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="711" y="524" font-size="15" fill="#14191b" font-weight="700">空间底数</text>
+<text x="711" y="547" font-size="13" fill="#566066">建筑、道路、水系</text>
+<text x="711" y="567" font-size="13" fill="#566066">坐标统一为 GCJ-02</text>
+<path d="M450 143L450 171" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M570 171L570 143" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<text x="438" y="162" font-size="12" fill="#566066" text-anchor="end">设定、提问</text>
+<text x="582" y="162" font-size="12" fill="#566066">结果、单据</text>
+<path d="M450 293L450 321" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<path d="M570 321L570 293" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<text x="438" y="312" font-size="12" fill="#566066" text-anchor="end">场次和措施</text>
+<text x="582" y="312" font-size="12" fill="#566066">人数、片区、排队过程</text>
+<path d="M510 483L510 455" stroke="#7b878c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<text x="522" y="474" font-size="12" fill="#566066">时刻、去向、场馆参数</text>
+<rect x="912" y="24" width="264" height="578" rx="6" fill="#eef4fd" stroke="#1668dc"/>
+<text x="930" y="54" font-size="16" fill="#1668dc" font-weight="700">高德开放平台</text>
+<text x="930" y="76" font-size="13" fill="#566066">实时接口现查现用，不存储</text>
+<rect x="926" y="90" width="236" height="98" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="940" y="114" font-size="14" fill="#14191b" font-weight="700">规划</text>
+<text x="940" y="135" font-size="13" fill="#566066">公交路径规划：核对末班</text>
+<text x="940" y="155" font-size="13" fill="#566066">驾车路径规划：复核接驳</text>
+<text x="940" y="175" font-size="13" fill="#566066">步行路径规划：量到站口</text>
+<rect x="926" y="236.667" width="236" height="98" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="940" y="260.667" font-size="14" fill="#14191b" font-weight="700">搜索</text>
+<text x="940" y="281.667" font-size="13" fill="#566066">周边搜索：上客点、站口</text>
+<text x="940" y="301.667" font-size="13" fill="#566066">关键词搜索、地理编码</text>
+<text x="940" y="321.667" font-size="13" fill="#566066">公交线路查询、天气</text>
+<rect x="926" y="383.333" width="236" height="78" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="940" y="407.333" font-size="14" fill="#14191b" font-weight="700">呈现</text>
+<text x="940" y="428.333" font-size="13" fill="#566066">JS API 2.0：底图、路况</text>
+<text x="940" y="448.333" font-size="13" fill="#566066">静态地图、URI 导航</text>
+<rect x="926" y="510" width="236" height="78" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="940" y="534" font-size="14" fill="#14191b" font-weight="700">智能体</text>
+<text x="940" y="555" font-size="13" fill="#566066">千舆：观众去向、站口标定</text>
+<text x="940" y="575" font-size="13" fill="#566066">官方 MCP：车队专属地图</text>
+<path d="M888 82L908 82" stroke="#1668dc" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
+<path d="M888 232L908 232" stroke="#1668dc" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
+<path d="M888 388L908 388" stroke="#1668dc" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
+<path d="M888 544L908 544" stroke="#1668dc" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
+<rect x="24" y="624" width="1152" height="76" rx="6" fill="#f5f7f7" stroke="#cfd6d8"/>
+<text x="40" y="667" font-size="16" fill="#14191b" font-weight="700">部署</text>
+<rect x="136" y="634" width="334" height="56" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="150" y="657" font-size="14" fill="#14191b" font-weight="700">GitHub Pages</text>
+<text x="150" y="678" font-size="13" fill="#566066">静态站点，GitHub Actions 检查并部署</text>
+<rect x="482" y="634" width="334" height="56" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="496" y="657" font-size="14" fill="#14191b" font-weight="700">单文件 HTML</text>
+<text x="496" y="678" font-size="13" fill="#566066">一个文件，断网也能打开推演</text>
+<rect x="828" y="634" width="334" height="56" rx="6" fill="#ffffff" stroke="#cfd6d8"/>
+<text x="842" y="657" font-size="14" fill="#14191b" font-weight="700">本机服务 server.mjs</text>
+<text x="842" y="678" font-size="13" fill="#566066">Key 留在服务端，限流，不落盘</text>
 </svg>

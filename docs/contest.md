@@ -6,7 +6,7 @@
 
 | 要求 | 对应 |
 |---|---|
-| 可运行的作品 | [网页](https://hanwei918.github.io/afterevent/)，手机和电脑都能打开，免登录。源码见本仓库 |
+| 可运行的作品 | [网页](https://hanwei918.github.io/afterevent/)，手机和电脑都能打开，不用登录。源码见本仓库 |
 | 作品方案文档，800 字以上 | [作品方案](proposal.md)，[排版 PDF](proposal.pdf) |
 | 5 分钟以内的录屏 | 随作品提交 |
 | 本人签字的符合性声明 | 随作品提交 |
