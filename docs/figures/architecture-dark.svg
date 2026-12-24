@@ -110,8 +110,7 @@
 <text x="940" y="575" font-size="13" fill="#9aa8af">官方 MCP：车队专属地图</text>
 <path d="M888 82L908 82" stroke="#5b9dff" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
 <path d="M888 232L908 232" stroke="#5b9dff" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
-<path d="M888 388L908 388" stroke="#5b9dff" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
-<path d="M888 544L908 544" stroke="#5b9dff" stroke-width="1.6" fill="none" marker-end="url(#A)" marker-start="url(#A)"/>
+<path d="M888 544L908 544" stroke="#5b9dff" stroke-width="1.6" fill="none" marker-start="url(#A)"/>
 <rect x="24" y="624" width="1152" height="76" rx="6" fill="#151b20" stroke="#33404a"/>
 <text x="40" y="667" font-size="16" fill="#eef2f3" font-weight="700">部署</text>
 <rect x="136" y="634" width="334" height="56" rx="6" fill="#1c242a" stroke="#33404a"/>
