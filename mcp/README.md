@@ -8,7 +8,7 @@
 node mcp/server.mjs --self-test   # 自检
 ```
 
-把 [mcp-config.json](mcp-config.json) 的内容并进 AI 助手的 MCP 配置，路径换成完整路径。没有高德「Web 服务」Key 时，删掉 `amap` 一项和 `env` 一项：`weather` 不可用，其余标「需要」的工具改为返回高德网页链接，推演不受影响。
+把 [mcp-config.json](mcp-config.json) 的内容并进 AI 助手的 MCP 配置，路径换成完整路径。没有高德「Web 服务」Key 时，删掉 `amap` 一项和 `env` 一项，`weather` 不可用，其余标「需要」的工具改为返回高德网页链接，推演不受影响。
 
 ## 工具
 

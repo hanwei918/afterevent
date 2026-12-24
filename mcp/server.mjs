@@ -9,7 +9,6 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
-const TOOLS = 17
 const BUNDLE = new URL('../skill/after-event/scripts/afterevent-mcp.mjs', import.meta.url)
 
 if (process.argv.includes('--self-test')) process.exit((await selfTest()) ? 0 : 1)
@@ -39,10 +38,10 @@ async function selfTest() {
     console.log(`握手    ${hello.serverInfo.name} ${hello.serverInfo.version}，协议 ${hello.protocolVersion}`)
     const { tools } = await call('tools/list')
     console.log(`工具    ${tools.length} 个：${tools.map((t) => t.name).join('、')}`)
-    if (tools.length !== TOOLS) throw new Error(`工具应有 ${TOOLS} 个`)
     const show = await call('tools/call', { name: 'simulate_event', arguments: { venue: '鸟巢', attendance: 60000, end: '22:00' } })
     console.log(`推演    ${show.content[0].text.split('\n')[0]}`)
-    if (!/约 [\d,]+ 人赶不上/.test(show.content[0].text)) throw new Error('推演没有给出人数')
+    if (tools.length !== 17) throw new Error(`应有 17 个工具，只列出 ${tools.length} 个`)
+    if (!/约 [\d,]+ 人赶不上/.test(show.content[0].text)) throw new Error('推演没有给出赶不上末班的人数')
     console.log('自检通过')
     return true
   } catch (e) {
