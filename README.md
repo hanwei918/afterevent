@@ -11,7 +11,7 @@
 
 ## 核心能力
 
-- **末班可达性计算**：由 28 条线、425 个车站的逐班时刻表反向搜索，得到各站的最晚离场时刻。
+- **末班可达性计算**：基于 28 条线、425 个车站的逐班时刻表，用逐班扫描算法（Connection Scan）求出去往各站的最晚离场时刻。
 - **散场人流仿真**：以 1 分钟为步长，模拟离场、步行、排队、候车和换乘。
 - **措施比选**：提前散场、接驳车、地铁延时可任意组合，用 48 组参数检验稳定性。
 - **高德实时复核**：按当前路况核对接驳班次，标出接不上末班的车次。
@@ -48,28 +48,32 @@
 
 ```text
 afterevent/
+├── index.html                    # 网页入口
+├── server.mjs                    # 本机服务，转发高德请求，Web 服务 Key 不进浏览器
 ├── src/
-│   ├── engine/            # 推演引擎：末班反向搜索、人流仿真、措施比选
-│   ├── amap/              # 高德接口：路径规划、搜索、地图、MCP
-│   ├── agent/             # 问答和 17 个工具
-│   ├── node/              # 命令行和 MCP Server 入口
-│   └── app/               # 网页
-│       ├── main.tsx       # 入口
-│       ├── state/         # 页面状态和场次设定
-│       ├── live/          # 高德实时查询
-│       ├── analysis/      # 方案对比、误差范围、散场曲线
-│       ├── sheet/         # 协调会单和岗位单
-│       ├── map/           # 城市点云、场馆近景、高德图层
-│       ├── ui/            # 界面组件
-│       ├── text/          # 文案和配色
-│       ├── styles/        # 样式
-│       └── fonts/         # 字体
-├── data/                  # 时刻表、车站、人口、场馆，附来源和许可
-├── skill/after-event/     # Agent Skill 和 MCP Server 成品
-├── docs/                  # 作品方案、赛事对照、计算方法与验证
-├── tests/                 # 引擎、高德接口和本机服务的测试
-├── tools/                 # Skill 打包脚本
-└── server.mjs             # 本机服务，转发高德请求
+│   ├── engine/
+│   │   ├── scan.ts               # 逐班扫描（Connection Scan），计算末班可达性
+│   │   ├── crowd.ts              # 分钟级人流仿真：离场、排队、上车、换乘
+│   │   └── levers.ts             # 措施模型：提前散场、接驳车、地铁延时
+│   ├── amap/
+│   │   ├── rest.ts               # Web 服务：路径规划、搜索、地理编码、静态地图
+│   │   ├── jsapi.ts              # JS API 2.0：夜间底图、三维建筑
+│   │   ├── mcp.ts                # 官方 MCP Server 客户端
+│   │   ├── verify.ts             # 用公交路径规划核对末班
+│   │   └── recheck.ts            # 按实时路况复核接驳车
+│   ├── agent/tools.ts            # 17 个工具，网页问答、命令行和 MCP 共用
+│   └── app/                      # 网页：城市点云、场馆近景、方案对比、协调会单
+├── skill/after-event/
+│   ├── SKILL.md                  # Agent Skill 定义
+│   └── scripts/
+│       ├── afterevent.mjs        # 命令行
+│       └── afterevent-mcp.mjs    # MCP Server（stdio）
+├── data/                         # 时刻表、车站、人口、场馆，GCJ-02 坐标，附来源和许可
+├── docs/
+│   ├── proposal.pdf              # 形式 B《作品方案文档》
+│   ├── contest.md                # 提交材料与评审维度对照
+│   └── method.md                 # 计算方法与验证
+└── tests/                        # 引擎、高德接口和本机服务的测试
 ```
 
 ## 快速开始
