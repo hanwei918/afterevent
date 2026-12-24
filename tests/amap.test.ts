@@ -307,7 +307,7 @@ describe('核对结果归在哪一场', () => {
   })
 })
 
-describe('评委专用链接', () => {
+describe('专用链接', () => {
   // 随手编的 32 位，不是真的 Key
   const pair = { jsKey: '00ff'.repeat(8), jsCode: 'fbef9a3c'.repeat(4) }
   const box = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } }
