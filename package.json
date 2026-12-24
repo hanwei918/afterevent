@@ -1,0 +1,51 @@
+{
+  "name": "afterevent",
+  "version": "1.0.0",
+  "description": "胡不归，散场末班车推演：开演之前，就算出这一场散场后有多少人赶不上末班地铁、卡在哪、谁该在几点做什么，排成一页协调会单",
+  "homepage": "https://hanwei918.github.io/afterevent/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hanwei918/afterevent.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "serve": "node server.mjs",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "skill": "tsx tools/bundle.ts"
+  },
+  "keywords": [
+    "高德",
+    "MCP",
+    "地铁",
+    "末班车",
+    "大型活动"
+  ],
+  "author": "hanwei918",
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans-sc": "^5.2.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "json5": "^2.2.3",
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4",
+    "subset-font": "^2.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  }
+}
