@@ -5,7 +5,7 @@ import { askSay, BUSES, EARLY, FEW, SOON, type Line, type Moves } from '../app/a
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
 import { readyOf } from '../app/state/ready.ts'
-import { about, bareText, dateText, placeText } from '../app/text/text.ts'
+import { about, bareText, dateText, lessOf, placeText } from '../app/text/text.ts'
 import { runsheet } from '../app/sheet/runsheet.ts'
 import type { View } from '../app/state/view.ts'
 import { rideHead, type Ride } from '../app/live/after.ts'
@@ -26,7 +26,7 @@ const ASK_LONG = new RegExp(
   `${WORTH_IT}[^，。]{0,12}?${LONGER}|${LONGER}[^，。]{0,8}(?:${WORTH_IT}|(?:值得?|有必要|划算|需要)(?:吗|么|不))|(?:有必要|需要|用得着|应该|该|要)[^，。]{0,8}?${LONGER}[^，。\\d]{0,4}(?:吗|么)|(?:能不能|能否|可不可以|可否)[^，。\\d]{0,8}?${LONGER}(?=[^，。\\d]*(?:[，。]|$))`,
 )
 /** 先答结论，再说自己能做到哪一步、求的话求哪条线。只回答，不改设定。和「怎么办」页同一套算法 */
-export async function metroText(c: Ctx): Promise<string> {
+export async function metroText(c: Ctx, asked = 0): Promise<string> {
   const s = bareOf(c.event),
     m = readyOf(s)?.moves ?? (await c.run<Moves>({ kind: 'moves', scenario: s, n: SOON }, 'agent-moves'))
   if (m.base < FEW || !m.rows.length) return movesText(c)
@@ -46,8 +46,27 @@ export async function metroText(c: Ctx): Promise<string> {
       : ask.go === 'no'
         ? `可以先不求地铁延末班${dense ? '，但散场后的加密要先和地铁公司说定' : ''}。`
         : `要不要求地铁延末班，这一场说不准，先把自己能定的做了${dense ? '，再和地铁公司说定散场后的加密' : ''}。`
+  // 问的是延多久，就照那么久真算一遍，不拿半小时的数去顶
+  const all =
+    asked > 0
+      ? (
+          await c.run<View>(
+            {
+              kind: 'solve',
+              scenario: {
+                ...s,
+                extend: Object.fromEntries(c.model.packs.networks[s.service].lines.map((l) => [l.n, asked])),
+              },
+            },
+            'agent-solve',
+          )
+        ).totals.strandedAll
+      : null
   return [
     head,
+    all == null
+      ? ''
+      : `真把每条线都延 ${asked} 分钟，约剩 ${about(all)} 人，可全网每条线都要一起晚收，不是一家公司能定的。`,
     `${setting(c, s)}，不做安排约 ${about(m.base)} 人赶不上。`,
     own.length ? `${own.join('，再')}，剩约 ${about(m.own)} 人，主办方自己就能定。` : '',
     own.length ? ask.text : '',
@@ -72,6 +91,16 @@ const AND_THEN =
   /^(?!.*(?:住|家|最晚|几点|派|延))(?:那么?|还|又|这样|总共|一共|大概|到底)*(?:能|可以|会|要|剩|差|送|拉|运|多|少|影响|怎么|咋|有)[^，。]{0,12}(?:多少|几|怎样|怎么样|怎么办|咋办|影响|吗|呢)[^，。]*$|^(?:怎么办|咋办|会怎样|怎么样)(?:呢)?$/
 /** 单程各慢几分钟，发车表不变，还接得上几班。方案里没有接驳车的，先按派 20 辆试算 */
 export async function lateRideText(c: Ctx, way: { more?: number; times?: number; buses?: number }): Promise<string> {
+  // 没说慢多少，又接了高德：先答高德此刻的路况，不拿假设的 10 分钟
+  if (way.more == null && way.times == null && c.rest && c.refine) {
+    const has = c.event.buses > 0 && way.buses == null,
+      plan = has
+        ? c.event
+        : { ...c.event, ...(way.buses == null && { end: c.event.end - EARLY }), buses: way.buses ?? BUSES },
+      road = await c.refine(plan, c, true)
+    if (road)
+      return `${has ? '' : way.buses == null ? `${c.event.buses ? '' : '现在的方案里还没有接驳车，'}照早 ${EARLY} 分钟散、派 ${BUSES} 辆试算。` : `照派 ${way.buses} 辆试算。`}${road}要问再慢多少会怎样，说「路上多花 20 分钟」。这一场的设定没有动。`
+  }
   const own = c.event.buses > 0 && (way.buses == null || way.buses === c.event.buses),
     s: Scenario = own ? c.event : { ...c.event, buses: way.buses ?? BUSES },
     v = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve'),
@@ -96,7 +125,7 @@ export async function lateRideText(c: Ctx, way: { more?: number; times?: number;
     said = times > 1 ? `路上花 ${Number(times.toFixed(1))} 倍时间` : `单程各多 ${more} 分钟`
   return [
     own ? '' : `${c.event.buses ? '' : '现在的方案里还没有接驳车，'}先按派 ${s.buses} 辆试算。`,
-    way.more == null && way.times == null ? `没说慢多少，先按 ${more} 分钟算。` : '',
+    way.more == null && way.times == null ? `${c.rest ? '高德这次没查成' : '没接高德'}，先假设慢 ${more} 分钟。` : '',
     r.late
       ? `接驳车${said}，还能送走约 ${about(riders - r.lost)} 人，原来是约 ${about(riders)} 人：${r.runs} 班里有 ${r.late} 班会有人接不上末班，一共约 ${about(r.lost)} 人要另想办法。赶不上的人从约 ${about(left)} 变成约 ${about(left + r.lost)}。`
       : `接驳车${said}，${r.runs} 班照样能把人送到家，一共送走约 ${about(riders)} 人，赶不上的还是约 ${about(left)} 人。`,
@@ -278,7 +307,7 @@ async function roadsText(c: Ctx): Promise<string> {
       return `现在还没派车。要是派 ${BUSES} 辆，按估的单程：${each.join('；')}。这不是此刻的路况。想按路况核，先说「派 ${BUSES} 辆接驳车」，再问一次${c.rest ? '' : `；${c.hint ?? '还要在「依据」页填 Key'}`}。`
     return `按估的单程，${each.join('；')}。这是照直线距离和路口估的，不是此刻的路况：要请高德核，${c.hint ?? '在「依据」页填 Key'}。定稿前核一次。`
   }
-  return (await c.refine(c.event, c)) ?? '高德这次没有查成，发车表先照估的单程时间走，等一会儿再问一次。'
+  return (await c.refine(c.event, c, true)) ?? '高德这次没有查成，发车表先照估的单程时间走，等一会儿再问一次。'
 }
 /** 每个方向最晚几点发的车还换得上地铁 */
 async function lastRideText(c: Ctx): Promise<string> {
@@ -416,7 +445,12 @@ async function crowdText(c: Ctx, [a, b]: [number, number], wet: boolean): Promis
   return `${n(high)} 人更糟：约 ${about(y.strandedAll)} 人赶不上，${part(y)}；${n(low)} 人约 ${about(x.strandedAll)} 人，${part(x)}。都按${room.name} ${hm(c.event.end)} 散${wet ? `、下雨每分钟走 ${WET_PACE} 米` : ''}算。这一场的设定没有动。`
 }
 /** 晴天和雨天各算一遍；问到派车，车也照雨天配。只回答，不改设定 */
-export async function rainText(c: Ctx, plan = false): Promise<string> {
+/** 雨天这一问里还带着的条件：早散（负）或晚散几分钟、派几辆车 */
+export interface RainWith {
+  shift?: number
+  buses?: number
+}
+export async function rainText(c: Ctx, plan = false, more: RainWith = {}): Promise<string> {
   const s = plan ? bareOf(c.event) : c.event,
     left = async (x: Scenario) => (await c.run<View>({ kind: 'solve', scenario: x }, 'agent-solve')).totals.strandedAll
   if (s.pace <= WET_PACE)
@@ -425,6 +459,25 @@ export async function rainText(c: Ctx, plan = false): Promise<string> {
     dry = await left(s),
     slow = await left(wet)
   const tail = `每分钟走 ${WET_PACE} 米是假设，平时按 ${s.pace} 米。雨天打车更难、坐地铁的人更多，都没有算。`
+  // 「下雨的话早散 20 分钟能少多少人」：两个条件一起推演，先答问的那一句
+  if (more.shift || more.buses) {
+    const end = s.end + (more.shift ?? 0),
+      both = await left({
+        ...wet,
+        end,
+        ...(more.buses != null && { buses: more.buses }),
+      }),
+      d = slow - both,
+      did = [
+        ...(more.shift ? [`${more.shift < 0 ? '早' : '晚'} ${Math.abs(more.shift)} 分钟散（${hm(end)}）`] : []),
+        ...(more.buses ? [`派 ${more.buses} 辆接驳车`] : []),
+      ].join('，再')
+    return `下雨天${did}，约 ${about(both)} 人赶不上，${
+      Math.abs(d) < 10
+        ? `和下雨照 ${hm(s.end)} 散差不多`
+        : `比下雨照 ${hm(s.end)} 散的约 ${about(slow)} 人${d > 0 ? '少' : '多'}约 ${lessOf(Math.max(slow, both), Math.min(slow, both))} 人`
+    }。不下雨、照 ${hm(s.end)} 散，约 ${about(dry)} 人。${tail}这一场的设定没有动。`
+  }
   if (!plan)
     return `不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要按雨天看整场，就说「步速按 ${WET_PACE} 算」；要按雨天配车，就说「下雨天要派多少车」。这一场的设定没有动。`
   // 换一份设定去配，不留在这一场里
@@ -828,12 +881,25 @@ export function sayings(c: Ctx, q: string): Call[] | null {
       )
     // 一句里还问了外地的：先说清那一半没算
     const far = awayOf(q.replace(/比/g, '，').replace(/跟|和|与/g, '，那'))
+    const early = new RegExp(`(提前|早|晚|拖|推迟)[^，。]{0,3}?(${SPAN})`).exec(q),
+      n = early && spanOf(early[2]),
+      bus = /(\d+)(?:辆|台|部)/.exec(q),
+      more: RainWith = {
+        ...(n && { shift: /提前|早/.test(early![1]) ? -n : n }),
+        ...(bus && !has(/最多|不超过|至多/) && { buses: Number(bus[1]) }),
+      }
+    // 早散几分钟、派几辆由下面那句一起算，不先改进这一场，不然会算两遍
+    const own = [...(more.shift && !/\d[点:：]\d*/.test(q) ? ['end'] : []), ...(more.buses ? ['shuttle_buses'] : [])],
+      kept = set.flatMap((x) => {
+        const args = Object.fromEntries(Object.entries(x.args).filter(([k]) => !own.includes(k)))
+        return Object.keys(x.args).length && !Object.keys(args).length ? [] : [{ ...x, args }]
+      })
     // 「下雨了广播怎么念」：先说多几个人，再给念的那几句
     const read = has(/广播|播报|喊话|怎么念|念什么|喊什么/)
     return [
-      ...set,
+      ...kept,
       ...(far ? [say(() => `没有算${far}：现在只有北京的时刻表，比不了。下面只算眼前这一场。`)] : []),
-      say((x) => rainText(x, cars)),
+      say((x) => rainText(x, cars && !more.shift && !more.buses, more)),
       ...(read ? [{ name: 'announcement', args: {} } as Call] : []),
     ]
   }

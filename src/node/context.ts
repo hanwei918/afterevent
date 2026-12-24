@@ -13,7 +13,7 @@ import { amapMcp } from '../amap/mcp.ts'
 import { dateFor } from '../amap/date.ts'
 import { verify } from '../amap/verify.ts'
 import { startSay } from '../amap/parking.ts'
-import { examine, recheckSay, whenSay } from '../amap/recheck.ts'
+import { examine, recheckMore, recheckSay, whenSay } from '../amap/recheck.ts'
 import { beijing, type Ctx } from '../agent/tools.ts'
 import { yardFor } from '../agent/yard.ts'
 
@@ -75,7 +75,7 @@ function asker(): NonNullable<Ctx['earlier']> {
 export function refiner(): NonNullable<Ctx['refine']> {
   const known = new Map<string, Map<number, { at: number; d: Drive | null }>>(),
     KEEP = 20 * 60e3
-  return async (s, c) => {
+  return async (s, c, full) => {
     const est = '单程时间按距离估算，不是实时路况。'
     if (!c.rest || !(s.buses > 0)) return est
     const v = c.model.venue(s.venue),
@@ -110,6 +110,8 @@ export function refiner(): NonNullable<Ctx['refine']> {
         return d
       },
     })
-    return out ? `${recheckSay(out.r)}。${whenSay(out.r)}${s.pickup ? '' : `${startSay(yard)}。`}` : est
+    return out
+      ? `${recheckSay(out.r)}。${full ? recheckMore(out.r, (x) => S[x].n).join('') : ''}${whenSay(out.r)}${s.pickup ? '' : `${startSay(yard)}。`}`
+      : est
   }
 }

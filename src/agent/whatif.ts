@@ -254,8 +254,11 @@ export function whatif(c: Ctx, q: string): Call[] | null {
       return [say((x) => whyStopText(x, place ?? ''))]
   }
   // 「为什么不让地铁多开一会儿」想知道延哪条，照旧去比各条线
-  if (has(WHY_NOT_METRO) && !has(new RegExp(LINE)) && !has(/多开|开晚|晚一?点/)) return [say(metroText)]
-  if (has(REFUSE) && !has(/配|方案|多少辆|几辆|派/)) return [say(stayText)]
+  if (has(WHY_NOT_METRO) && !has(new RegExp(LINE)) && !has(/多开|开晚|晚一?点/)) {
+    const m = new RegExp(`延[^，。]{0,3}?(${SPAN})`).exec(q)
+    return [say((x) => metroText(x, (m && spanOf(m[1])) || 0))]
+  }
+  if (has(REFUSE) && !has(/配|方案|多少辆|几辆|派|车/)) return [say(stayText)]
   if (has(KEEP) && !has(/[我俺咱]|多少|几|配|方案|派|哪|[吗么]$/)) {
     if (has(/会怎|怎么|咋|呢|如果|要是|的话/)) return [say(stayText)]
     const s = c.event

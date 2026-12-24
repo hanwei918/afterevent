@@ -37,10 +37,12 @@ import { AREAS, awayOf, awayText, byName, coordsOf, hallOf, namesOf, NICKNAMES, 
 import { CASES } from '../app/analysis/cases.ts'
 import { BUS_LOAD, BUS_YUAN } from '../app/state/scenario.ts'
 import { clock as hm, type PackStation } from '../engine/network.ts'
-import { bareText, lineText } from '../app/text/text.ts'
+import { about, bareText, lineText } from '../app/text/text.ts'
+import { CARS_SWAY, LESS_SWAY } from '../app/analysis/cars.ts'
 import { serviceOf } from '../app/state/event.ts'
 import { seek, seekAll, swapAll, unless, type Pick } from './look.ts'
 import { POSTS } from '../app/sheet/posts.ts'
+import { onlyAsk, reasons } from './why.ts'
 import { plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
 import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
 import { whatif } from './whatif.ts'
@@ -351,6 +353,14 @@ const ASIDE =
 const HOMEWARD =
   /末班|地铁|几点(走|出来|离开|散)|几点[^，。]{0,3}走|回|去(?!哪)|住|赶|散场|散|接驳|大巴|多少人|派|延时|首歌|返场|广播|保障单|协调会单|晚\d|早\d/
 /** 现场的急事和琐事：不是我管的，但别只说一句不知道 */
+/** 「我赶不上末班车了怎么办」：是观众自己回不了家，不是主办方要配方案；没说去哪，先问一句 */
+const MISS_ = '(?:没赶上|没坐上|没赶到|错过|误|赶不上|坐不上)了?',
+  LAST_ = '(?:末班车?|末班地铁|最后一班(?:车|地铁)?|地铁)了?',
+  MISSED = new RegExp(
+    `^(?:要是|如果|万一|假如)?(?:(?:我们?|咱们?)(?:要是|如果|万一)?${MISS_}${LAST_}|(?:没赶上|没坐上|没赶到|错过|误)了?${LAST_}|(?:我们?)?${LAST_}(?:没赶上|没坐上|错过|误)了?)(?:的话)?(?:该|要|还能|可以)?(?:怎么办|咋办|怎么走|怎么回(?:去|家)?|咋回(?:去|家)?)?[呢啊呀]?$`,
+  ),
+  MISSED_SAY =
+    '你要回哪一站？说个站名，我告诉你末班过了怎么走，例如「末班过了，回回龙观怎么走」。还没到末班的话，问「住回龙观最晚几点走」。'
 const ON_SITE =
   /走丢|走失|走散|(找不到|不见了?|丢了?)[^，。]{0,3}(孩子|小孩|老人|家人|朋友|手机|钱包|东西|证件|身份证)|(孩子|小孩|老人|手机|钱包|东西|证件|身份证|包)[^，。]{0,3}(丢|不见|找不到)|失物|捡到|晕(倒|过去)|昏倒|受伤|摔(倒|伤)|中暑|急救|打架|被偷|小偷/
 const SITE_SAY =
@@ -392,6 +402,10 @@ const WHYS: [RegExp, (c: Ctx) => string][] = [
 /** 「不能提前散，配一套方案」「照原定时刻散，要派多少车」：早散这一招不能用 */
 const NO_EARLY =
   /(?:不能|不许|没法|没办法|不可以|不让|不准|不肯|不想|不|别)(?:再)?(?:提前|早)[^，。]{0,2}(?:散|结束)|(?:散场)?时[刻间](?:不能|不许|不可以|别|不)(?:再)?(?:动|改|变)|[照按]原定[^，。]{0,4}(?:散|结束)/
+/** 「主办方不同意提前散，只能派车」：说法和 whatif.ts 的 REFUSE 一致 */
+const REFUSED =
+    /(?:不同意|没同意|不答应|没答应|不肯|不愿意?|不接受|不松口|拒绝|不配合|反对)[^，。]{0,5}(?:提前|早)[^，。]{0,3}(?:散|结束|收)|(?:提前|早)[^，。]{0,4}(?:散场?|结束)[^，。]{0,6}(?:不同意|没同意|不答应|没答应|不肯|不愿意?|不接受|谈不拢|谈不成|没谈成|谈不下来|被拒|不松口|拒绝)/,
+  ONLY_CARS = /怎么派|派(?:几|多少)|(?:只能|只好|就|只|光)(?:靠|用|是)?(?:派|加|安排)[^，。]{0,3}(?:车|大巴|接驳)/
 /** 问广播、短信有没有用；问什么时候播；问协调会单是什么、给谁看 */
 const WORKS =
     /(短信|广播|播报|提醒|通知|告诉|群发)[^。]{0,14}(有没有用|有用(吗|么|不)|管不管用|管用(吗|么)|没用|能(少|减少|多送|救|省)(多少|几)|效果|作用)/,
@@ -439,9 +453,9 @@ const FAQ: [RegExp, string | ((c: Ctx) => string | Promise<string>)][] = [
       `一共 ${AMAP_COUNT} 处。分量最重的是高德千舆：观众从哪来、站口放多快照它定，不照它，${AMAP_USED.find((x) => x.id === 'qianyu')!.without}。用了这些：公交路径规划（核对末班、查夜班公交和打车费）、驾车路径规划（接驳车行车时间）、步行路径规划（走到车站的路程）、周边搜索（找上客点）、地理编码（认小区地址）、天气、底图、官方 MCP Server（给车队做专属地图），还有不用 Key 的导航链接。都是实时查，不留存。${c.rest || c.mcp ? '现在已经接上高德。' : `现在没接高德，行车时间按距离估；${hintOf(c)}就能接上。`}`,
   ],
   [
-    /(拿掉|去掉|去除|不用|没有|没了|离开|少了|不接)(了)?(高德|千舆)|(高德|千舆)[^，。]{0,6}(必要|非用不可|可有可无|换成(别的|百度))/,
+    /(拿掉|去掉|去除|不用|不看|不照|不靠|没有|没了|离开|少了|不接)(了)?(高德|千舆)|(高德|千舆)[^，。]{0,6}(必要|非用不可|可有可无|换成(别的|百度))/,
     (c) =>
-      `${c.event.venue === 'birdnest' ? '' : `${c.model.venue(c.event.venue).name}这一场没有照千舆定过站口，拿鸟巢举例。`}最要紧的是会派错车。鸟巢周末 6 万人，提前 10 分钟散场，想把赶不上的压到 1,200 人以内：站口不照高德千舆定，算出来派 10 辆就够；照千舆算，10 辆其实剩约 1,350 人，要 15 辆。末班核对、夜班公交、行车时间、走到车站的路，也都没处查。这些人数是按默认假设推演的。`,
+      `${c.event.venue === 'birdnest' ? '' : `${c.model.venue(c.event.venue).name}这一场没有照千舆定过站口，拿鸟巢举例。`}最要紧的是会派错车。鸟巢周末 6 万人，提前 10 分钟散场，想把赶不上的压到 1,200 人以内：站口不照高德千舆定，算出来派 10 辆就够；照千舆算，10 辆其实剩约 1,350 人，要 15 辆。末班核对、夜班公交、行车时间、走到车站的路，也都没处查。这些人数是按默认假设推演的；换 ${CARS_SWAY.n} 组假设，会少派车的有 ${CARS_SWAY.less} 组，会少算人的有 ${LESS_SWAY.less} 组，最多少算约 ${about(LESS_SWAY.most)} 人，其余差不多。`,
   ],
   [
     /千舆/,
@@ -684,7 +698,8 @@ function askTill(c: Ctx, q: string): Call[] | null {
 /** 定上客点的两种说法：「上客点定在……」「从……上客」 */
 const MEET_AT =
   /(?:上客点|上客区|上车点|集合点)(?:就|都)?(?:定|设|放|选|改|换|安排)?(?:在|到|成|为|是)([^，。；？]{2,30})$|(?:在|从)([^，。；？]{2,30}?)(?:上客|集合上车)$/
-export function understand(c: Ctx, raw: string): Call[] | null {
+export const understand = (c: Ctx, raw: string): Call[] | null => onlyAsk(raw, parse(c, raw))
+function parse(c: Ctx, raw: string): Call[] | null {
   const only = (text: string): Call[] => [{ name: 'say', args: { text } }]
   if (/(^|[^\d\s到至~])\s*[-−－]\s*\d+\s*(辆|台|列|趟)/.test(raw))
     return only('辆数要写正数。例如「派 20 辆接驳车」；要减车，说「少派 5 辆」。')
@@ -702,6 +717,7 @@ export function understand(c: Ctx, raw: string): Call[] | null {
     .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/[,;]/g, '，')
     .replace(/[?!。！？]/g, '。')
+  if (MISSED.test(q.replace(/[\s，。？?！!~]/g, ''))) return only(MISSED_SAY)
   if (ON_SITE.test(q) && !/末班|地铁|接驳|大巴|散场|延时/.test(q)) return only(SITE_SAY)
   if (/安检|退票|取消了?[^，。]{0,4}(票|退)/.test(q) && /谁|找|怎么办/.test(q)) return only(NOT_MINE)
   if (ASIDE.test(q) && !HOMEWARD.test(q)) return only(NOT_MINE)
@@ -798,7 +814,7 @@ export function understand(c: Ctx, raw: string): Call[] | null {
   const trialEnd = askTill(c, q)
   if (trialEnd) return trialEnd
   // 主办方和场馆最常打的几句，先认
-  const short = whatif(c, q) ?? sayings(c, q)
+  const short = reasons(q) ?? whatif(c, q) ?? sayings(c, q)
   if (short) return short
   q = plainer(q, c.event.buses)
   const whole = q,
@@ -1765,6 +1781,7 @@ export function understand(c: Ctx, raw: string): Call[] | null {
       thrift ||
       either ||
       capped ||
+      (has(REFUSED) && has(/车|大巴|接驳/)) ||
       wantBus ||
       wantLong ||
       (steerAsk && c.event.buses === 0) ||
@@ -1908,11 +1925,12 @@ export function understand(c: Ctx, raw: string): Call[] | null {
       endAsk ||
       ((howMany || howMuch) && !has(/地铁/)) ||
       (wantBus && !wantLong) ||
+      (has(REFUSED) && has(ONLY_CARS)) ||
       steerAsk
     )
       a.allow_metro = false
     if (noBus || endAsk || (wantLong && !wantBus)) a.allow_buses = false
-    if ((!endAsk && has(NO_EARLY)) || howMuch) a.allow_early = false
+    if ((!endAsk && has(NO_EARLY)) || has(REFUSED) || howMuch) a.allow_early = false
     if (onlyLines.length) a.no_extend = P.lines.map((l) => l.n).filter((n) => !onlyLines.includes(n))
     else if (barred.length) a.no_extend = [...new Set(barred)]
     if (bus) a.max_buses = buses

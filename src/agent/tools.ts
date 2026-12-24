@@ -81,8 +81,8 @@ export interface Ctx {
   rest?: AmapRest | null
   /** 怎样接入高德，没接时写在提示里。网页和命令行不一样 */
   hint?: string
-  /** 派车前先请高德查好行车时间，返回一句说明；没接高德时没有。设定里还没定派几辆时，把常见的几档都查上 */
-  refine?: (s: Scenario, c: Ctx) => Promise<string | null>
+  /** 派车前先请高德查好行车时间，返回一句说明；没接高德时没有。设定里还没定派几辆时，把常见的几档都查上。full 是连哪几班、最堵哪一段一起说 */
+  refine?: (s: Scenario, c: Ctx, full?: boolean) => Promise<string | null>
   /** 高德给这个片区的末班更早时，照它最晚几点走出场馆；不早、没核过是 null。网页里用已经核过的，命令行里现查 */
   earlier?: (d: number, v: View, c: Ctx) => Promise<number | null>
   /** 高德核过的几个片区加起来：查了几个、几个比我们早、照它走再多几个人。一个都没查过是 null */
