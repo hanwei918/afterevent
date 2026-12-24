@@ -177,7 +177,7 @@ tr.off th, tr.off td { opacity: .5; }
 .lines li:where(:has(.seg > :nth-child(4))) .bar { display: block; margin: 0 0 2px; width: calc(100% * var(--k)); }
 :where(.lines li:has(.seg > :nth-child(4))) .seg button { padding: 0 6px; }
 
-/* 保障单 */
+/* 协调会单 */
 .doc-act { margin-bottom: 26px; } .doc-act .primary, .doc-act > .quiet { margin-top: 0; min-height: 40px; }
 .doc h2 { font-size: 22px; margin-bottom: 14px; text-wrap: balance; }
 .facts { display: grid; font-size: 14px; border-top: 1px solid var(--ink); }

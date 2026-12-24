@@ -50,7 +50,7 @@ export interface Venue {
 export interface Scenario {
   venue: string
   service: Service
-  /** 具体哪一天，YYYY-MM-DD；填了就按它问高德，也印在保障单上 */
+  /** 具体哪一天，YYYY-MM-DD；填了就按它问高德，也印在协调会单上 */
   date?: string
   /** 散场时刻，分钟 */
   end: number
@@ -117,7 +117,7 @@ export interface Scenario {
   noStop?: string[]
   /** 自己排除的去处：交管不让停、不想往那边开的站。和上面默认不停的合在一起 */
   skip?: string[]
-  /** 接驳去处已经写进保障单时，只开往这几个站（站号），不再重新挑 */
+  /** 接驳去处已经写进协调会单时，只开往这几个站（站号），不再重新挑 */
   onlyStops?: number[]
   /** 加开空车按几点散场排的；没写就跟着散场时刻走 */
   specialEnd?: number

@@ -51,55 +51,40 @@
   font-size: inherit;
   color: var(--night-2);
 }
-@media screen and (min-width: 861px) and (min-height: 761px) {
-  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 32px;
-  }
-  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) > :not(ul, .lg-exits) {
-    grid-column: 1 / -1;
-  }
-}
-/* 屏幕矮的电脑：连成一段写，图例还是原来那么高 */
-@media screen and (min-width: 861px) and (min-height: 501px) and (max-height: 760px) {
-  .app:not(.is-open) .map.is-near ~ .legend:has(.lg-exits) {
-    width: 500px;
-  }
-  .map.is-near ~ .legend:has(.lg-exits) ul {
+/* 电脑上的近景：一块窄板，先写高德量的主口，图例跟在下面，出处和假设收进「说明」，不挡走到车站的路 */
+@media screen and (min-width: 861px) and (min-height: 501px) {
+  .app:not(.is-open) .map.is-near ~ .legend {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 18px;
+    flex-direction: column;
+    width: 290px;
   }
-  .lg-exits,
-  .lg-exits p:last-child:not(:first-child) {
-    color: var(--night-2);
+  .app:not(.is-open) .map.is-near ~ .legend .lg-exits {
+    order: -1;
+    padding-bottom: 6px;
   }
-  .lg-exits :is(p, dl, dl div, dt, dd) {
-    display: inline;
+  .app:not(.is-open) .map.is-near ~ .legend ul + .lg-exits {
+    margin-top: 0;
   }
-  .lg-exits dt {
-    color: inherit;
-  }
-  .lg-exits dd {
-    margin-left: 4px;
-    color: var(--night-ink);
-  }
-  .lg-exits small {
+  .map.is-near ~ .legend .lg-exits small {
     display: none;
   }
-  .lg-exits dl::before {
-    content: '：';
-  }
-  .lg-exits dl div {
-    white-space: nowrap;
-  }
-  .lg-exits dl div:not(:last-child)::after {
-    content: '，';
-  }
-  .lg-exits dl::after {
-    content: '。';
-  }
+}
+.lg-more {
+  pointer-events: auto;
+}
+.lg-more summary {
+  width: max-content;
+  min-height: 28px;
+  align-content: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.is-open .lg-more {
+  display: inline-block;
+}
+.lg-more .lg-note {
+  margin: 0;
 }
 
 /* 走到车站的四种量法 */
@@ -112,4 +97,8 @@
 }
 .bs-far + p {
   margin-top: 14px;
+}
+.app .lg-credit {
+  margin-top: 0;
+  font-size: 12px;
 }

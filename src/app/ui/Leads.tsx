@@ -9,7 +9,20 @@ import { moveTo } from '../state/move.ts'
 import { FEW, LEAST } from '../analysis/moves.ts'
 import { page } from '../state/page.ts'
 import { lead, readyOf } from '../state/ready.ts'
-import { about, hasLevers, hm, model, movesNow, movesOf, play, same, scenario, shown, tab, type Tab } from '../state/store.ts'
+import {
+  about,
+  hasLevers,
+  hm,
+  model,
+  movesNow,
+  movesOf,
+  play,
+  same,
+  scenario,
+  shown,
+  tab,
+  type Tab,
+} from '../state/store.ts'
 import { dateText, lineText } from '../text/text.ts'
 import { tightest } from '../analysis/tight.ts'
 import { toPage } from './Finale.tsx'

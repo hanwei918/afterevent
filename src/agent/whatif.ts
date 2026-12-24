@@ -1,4 +1,4 @@
-/** 会上追问的几句「会怎样」「为什么」：某条线提前收车、没人听引导、站口多放人、车为什么开到那儿、为什么不求地铁、
+/** 常追问的几句「会怎样」「为什么」：某条线提前收车、没人听引导、站口多放人、车为什么开到那儿、为什么不求地铁、
  *  对方不同意提前散。都只回答，不改设定 */
 import { bareOf, hasMoves, planned, sooner, type Scenario } from '../app/state/scenario.ts'
 import { BUSES, EARLY, FEW, SOON, type Moves } from '../app/analysis/moves.ts'

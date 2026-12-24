@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
-import { about, base, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { about, askCars, base, carsNow, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
 import { lineText } from '../text/text.ts'
 import { moreAll, moreAt, moreSay } from '../live/earlier.ts'
+import { short } from '../analysis/cars.ts'
 import { lastOf } from '../analysis/last.ts'
 import {
   alerts,
@@ -68,6 +69,7 @@ export function Connect() {
         <span>接上高德后现查</span>
       </p>
       {can && <Recheck />}
+      <WrongCars />
       <Without />
       <Log />
       <Uses />
@@ -81,6 +83,52 @@ export function Connect() {
       <Checks />
       <Keys />
     </section>
+  )
+}
+
+/** 不照千舆定站口，会派错几辆车：同样的目标，两边各要几辆，少派的那几辆会落下多少人 */
+function WrongCars() {
+  const c = carsNow.value,
+    s = scenario.value
+  useEffect(askCars, [s])
+  if (!c) return null
+  const when = c.early ? `提前 ${c.early} 分钟散场，` : '照原定时刻散场，',
+    rows = [
+      {
+        name: '不照千舆',
+        buses: c.buses ? `派 ${c.buses} 辆就够` : '不用派车',
+        left: `算出来剩约 ${about(c.told)} 人`,
+      },
+      {
+        name: '照千舆',
+        buses: c.need ? `要派 ${c.need.buses} 辆` : '派 60 辆也不够',
+        left: c.need ? `剩约 ${about(c.need.left)} 人` : '',
+      },
+    ]
+  return (
+    <div class="wc">
+      <h3>
+        不照高德千舆，会少派{c.need ? '' : '至少'} {short(c)} 辆接驳车
+      </h3>
+      <p>
+        {when}想把赶不上的压到 {about(c.target)} 人以内，要几辆车？
+      </p>
+      <dl>
+        {rows.map((x, i) => (
+          <div key={x.name} class={i ? '' : 'is-off'}>
+            <dt>{x.name}</dt>
+            <dd>
+              <b>{x.buses}</b>
+              {x.left}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        当晚真只{c.buses ? `派 ${c.buses} 辆` : '照这样做'}，会剩约 {about(c.real)}{' '}
+        人。千舆那晚的人数说明奥体中心站进得慢，不照它就只能当成一般车站。人数按默认假设推演。
+      </p>
+    </div>
   )
 }
 
@@ -190,7 +238,7 @@ function Uses() {
     // 没填「Web 服务」Key 取不了静态图：同一条路画在大地图上，画出来了才算
     if (x.id === 'still' && !t && !amapRest()?.canStill)
       return st.on === 'on' && routes.value.size
-        ? { is: 'ok', say: `${routes.value.size} 条接驳路线画在大地图上，保障单里点一下就飞过去。没取静态图` }
+        ? { is: 'ok', say: `${routes.value.size} 条接驳路线画在大地图上，协调会单里点一下就飞过去。没取静态图` }
         : { is: 'idle', say: '派了接驳车，路线就画在大地图上' }
     if (!t) return { is, say: `还没查${x.when ? `，${x.when}` : ''}` }
     const ok = t.n - t.none - t.bad,
@@ -301,7 +349,7 @@ function Keys() {
   return (
     <>
       <h3>接入高德</h3>
-      {pass && <p>你打开的是评委专用链接，它带着一把只许本站用的高德 Key，已从地址栏抹掉，关掉标签页就没了。</p>}
+      {pass && <p>你打开的是专用链接，它带着一把只许本站用的高德 Key，已从地址栏抹掉，关掉标签页就没了。</p>}
       {l.on !== 'off' && !stale && (
         <p class="keys-say" role="status">
           {l.on === 'trying'

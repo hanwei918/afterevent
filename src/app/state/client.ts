@@ -24,6 +24,7 @@ const lane = (kind: Job['kind']): number =>
           kind === 'trials' ||
           kind === 'cutoff' ||
           kind === 'dense' ||
+          kind === 'cars' ||
           kind === 'sure' ||
           kind === 'moves' ||
           kind === 'easy'

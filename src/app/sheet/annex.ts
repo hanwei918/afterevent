@@ -1,4 +1,4 @@
-/** 附件：保障单全本。协调会单和岗位页删短了的，这里都写全。内容全从保障单里取，排成一页页 A4 */
+/** 附件：协调会单全本。协调会单和岗位页删短了的，这里都写全。内容全从协调会单里取，排成一页页 A4 */
 import { about, at, lineText } from '../text/text.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { BUS_LOAD } from '../state/scenario.ts'

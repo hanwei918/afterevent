@@ -1,4 +1,4 @@
-/** 把算好的结果写成现场能照着做的保障单。
+/** 把算好的结果写成现场能照着做的协调会单。
  *  对外播报只说去哪、怎么走，不报「几点前离开」，也不催：几万人听见倒计时会跑。精确时刻只写给指挥看。
  *  这里是全本；一张纸的协调会单和各岗位的一页在 brief.ts */
 import {
@@ -553,7 +553,7 @@ export function gateOf(gs: Pick<Group, 'via'>[], flow = ''): string {
 }
 /** 散场几分钟内就断的，从头就按没车说 */
 const SOON_MIN = 8
-/** 到 t 这一刻，这段线是不是按没车说。保障单和问答的广播都用它，不能一边叫人去车站、一边说没车 */
+/** 到 t 这一刻，这段线是不是按没车说。协调会单和问答的广播都用它，不能一边叫人去车站、一边说没车 */
 const cutBy = (g: Group, t: number) => g.state === 'gone' || g.stop <= t
 /** 「建议不晚于」那一格写什么。有准时刻的写时刻，没有的只用三个短词，各处叫法一样 */
 export const leaveText = (g: Pick<Group, 'state' | 'to' | 'safe'>, end: number): string =>
@@ -2380,7 +2380,7 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
       : null,
   }
   return tidy({
-    title: `${venue.full}散场交通保障单`,
+    title: `${venue.full}散场交通协调会单`,
     core,
     facts: [
       ['活动日期', `${s.date ? fullDate(s.date) : '还没填'}，按${s.service === 'weekend' ? '周末' : '工作日'}时刻表`],
@@ -2530,7 +2530,7 @@ export const offAtOnce = (model: Model, v: View, d: number): boolean =>
     .gs.flatMap((g) => g.parts ?? [g])
     .some((g) => g.ds.includes(d) && cutBy(g, v.scenario.end + SOON_MIN))
 
-/** 单独写给一条线的现场播报，说法和保障单第一轮广播一致。同一条线一头没车、一头还有的，分两句说 */
+/** 单独写给一条线的现场播报，说法和协调会单第一轮广播一致。同一条线一头没车、一头还有的，分两句说 */
 export function sayFor(model: Model, v: View, line: string): { text: string; people: number; state: State } | null {
   const { gs } = partsOf(model, v),
     g = gs.find((x) => x.line === line)
@@ -2623,7 +2623,7 @@ export function asText(r: Runsheet): string {
   const out = [
       briefText(brief(r)),
       '',
-      '以下是附件，保障单全本',
+      '以下是附件，全本',
       r.title,
       r.facts.map(([k, v]) => `${k}：${v}`).join('；'),
       r.verdict,

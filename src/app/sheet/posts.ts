@@ -1,4 +1,4 @@
-/** 一个岗位一页：只写这个岗位要办的事，打出来拿在手里用。内容都从保障单里取，全本在附件。
+/** 一个岗位一页：只写这个岗位要办的事，打出来拿在手里用。内容都从协调会单里取，全本在附件。
  *  片区太多、一页放不下时，先少写几个名字（写明一共几处），再把同一时刻的几条并成一段 */
 import { about, at, lineText, tidy, worse } from '../text/text.ts'
 import { clock as hm } from '../../engine/network.ts'

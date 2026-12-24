@@ -42,7 +42,7 @@ import { SongsLegend, songsNote } from './Songs.tsx'
 const TABS: [Tab, string][] = [
   ['who', '谁赶不上'],
   ['how', '怎么办'],
-  ['sheet', '保障单'],
+  ['sheet', '协调会单'],
   ['basis', '依据'],
 ]
 
@@ -197,6 +197,46 @@ function Legend() {
     // 标题的数先到，图例这一行就先写上，免得后来再长高一行
     all = v ? v.totals.demand : (told.value?.demand ?? 0),
     unit = all ? unitOf(all) : 0
+  /** 电脑上的近景：假设和说明收起来，出处一直露着 */
+  const folded = down.value && !small.value,
+    credit = (
+      <span>
+        {amap && backdrop.value === 'amap' ? '车站和线路 ' : down.value ? '街区和步行的路 ' : '底图 '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          © OpenStreetMap 贡献者
+        </a>
+        {!(amap && backdrop.value === 'amap') && '、Overture Maps'}
+      </span>
+    )
+  const note = (
+    <p class="lg-note">
+      {songsOn.value && <span>{songsNote}</span>}
+      {unit > 0 && <span>一个点约 {unit} 人。</span>}
+      {bus && canQuery(config.value) && routes.value.size > 0 && (
+        <span class="lg-road">
+          接驳路线和路况：高德地图，刚查的。
+          {[...roads.value.values()].some((xs) => xs.some((x) => x.level > 1)) && (
+            <>
+              <i style={{ background: night.jam[0] }} />
+              缓行 <i style={{ background: night.jam[1] }} />
+              拥堵
+            </>
+          )}
+        </span>
+      )}
+      {down.value && small.value && <span>人数是仿真估算。</span>}
+      {down.value && (
+        <span class="lg-crowd">
+          假设每平方米排 2.5 人，队伍宽 10 米。
+          {/* 自己挑的地方只画路，没有楼 */}
+          {!/^[@~]/.test(scenario.value.venue) && '没公布高度的楼按占地面积估，只用于画面。'}
+        </span>
+      )}
+      {trafficSay.value && <span>{trafficSay.value}。</span>}
+      {(cut || amapState.value.slow) && <span>高德地图{cut ? '没画出来' : '还没画好'}，先看自带的图，数字不变。</span>}
+      {!folded && credit}
+    </p>
+  )
   return (
     <div class={`legend${amap ? ' has-amap' : ''}`}>
       <ul>
@@ -262,41 +302,15 @@ function Legend() {
         )}
       </ul>
       <Exits />
-      <p class="lg-note">
-        {songsOn.value && <span>{songsNote}</span>}
-        {unit > 0 && <span>一个点约 {unit} 人。</span>}
-        {bus && canQuery(config.value) && routes.value.size > 0 && (
-          <span class="lg-road">
-            接驳路线和路况：高德地图，刚查的。
-            {[...roads.value.values()].some((xs) => xs.some((x) => x.level > 1)) && (
-              <>
-                <i style={{ background: night.jam[0] }} />
-                缓行 <i style={{ background: night.jam[1] }} />
-                拥堵
-              </>
-            )}
-          </span>
-        )}
-        {down.value && small.value && <span>人数是仿真估算。</span>}
-        {down.value && (
-          <span class="lg-crowd">
-            假设每平方米排 2.5 人，队伍宽 10 米。
-            {/* 自己挑的地方只画路，没有楼 */}
-            {!/^[@~]/.test(scenario.value.venue) && '没公布高度的楼按占地面积估，只用于画面。'}
-          </span>
-        )}
-        {trafficSay.value && <span>{trafficSay.value}。</span>}
-        {(cut || amapState.value.slow) && (
-          <span>高德地图{cut ? '没画出来' : '还没画好'}，先看自带的图，数字不变。</span>
-        )}
-        <span>
-          {amap && backdrop.value === 'amap' ? '车站和线路 ' : down.value ? '街区和步行的路 ' : '底图 '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            © OpenStreetMap 贡献者
-          </a>
-          {!(amap && backdrop.value === 'amap') && '、Overture Maps'}
-        </span>
-      </p>
+      {folded ? (
+        <details class="lg-more">
+          <summary>说明</summary>
+          {note}
+        </details>
+      ) : (
+        note
+      )}
+      {folded && <p class="lg-note lg-credit">{credit}</p>}
       {(amap || amapState.value.on === 'loading') && (
         <div class="lg-base" role="group" aria-label="底图看哪一张">
           <button

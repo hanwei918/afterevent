@@ -1,4 +1,4 @@
-/* 保障单：左边桌面上是一张张 A4，右边单子里是目录和要填的几样。
+/* 协调会单：左边桌面上是一张张 A4，右边单子里是目录和要填的几样。
    纸上的尺寸按毫米写死，和 sheet.ts 里估高度用的是同一套数，改了两边一起改 */
 .a4 { --w: 186mm; position: relative; display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 12mm; background: #fff; color: #14191b; font-size: calc(10.5pt * var(--k)); line-height: 1.38; font-variant-numeric: tabular-nums; text-wrap: pretty; }
 .a4 h2, .a4 h3, .a4 p { margin: 0; }

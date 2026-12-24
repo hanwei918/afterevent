@@ -21,7 +21,7 @@ import { acceptPass, startLive } from './live/live.ts'
 import { readHome } from './state/home.ts'
 import type { Packs } from './state/scenario.ts'
 import './styles/who.css'
-// 这一份排在最后：只管保障单和依据两页，不动前面的规则
+// 这一份排在最后：只管协调会单和依据两页，不动前面的规则
 import './styles/doc.css'
 import './styles/basis.css'
 import './styles/songs.css'
@@ -40,7 +40,7 @@ const packs = {
   hotels: people.hotels,
   district: people.district,
 } as unknown as Packs
-// 先取走评委专用链接里的 Key，再读网址里的场次；网页开着时又贴来一条，也一样
+// 先取走专用链接里的 Key，再读网址里的场次；网页开着时又贴来一条，也一样
 acceptPass()
 addEventListener('hashchange', acceptPass)
 startOpening(location.hash)

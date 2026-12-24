@@ -1,4 +1,4 @@
-/** 大地图上单看一条接驳路线时，旁边那张说明；和保障单里去那儿看的按钮 */
+/** 大地图上单看一条接驳路线时，旁边那张说明；和协调会单里去那儿看的按钮 */
 import { useEffect } from 'preact/hooks'
 import { about, hm } from '../state/store.ts'
 import { open } from '../state/layout.ts'

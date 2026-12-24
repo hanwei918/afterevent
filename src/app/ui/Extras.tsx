@@ -1,4 +1,4 @@
-/** 保障单里要用高德的几块：上客点、夜班公交、司机导航 */
+/** 协调会单里要用高德的几块：上客点、夜班公交、司机导航 */
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { hm, model, scenario, set, shown } from '../state/store.ts'
 import {
@@ -89,7 +89,7 @@ function StillMap({ of, plan, alt, say }: { of: string; plan: Still | null; alt:
       )}
       {now?.src && (
         <figcaption>
-          {say}高德地图，{hm(now.at)} 的路况。只在网页上看，不随保障单打印。
+          {say}高德地图，{hm(now.at)} 的路况。只在网页上看，不随协调会单打印。
         </figcaption>
       )}
     </figure>

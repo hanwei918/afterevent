@@ -1,5 +1,6 @@
 import './old.ts'
 import { cutoff } from '../analysis/cutoff.ts'
+import { cars } from '../analysis/cars.ts'
 import { dense } from '../analysis/dense.ts'
 import {
   bareOf,
@@ -66,7 +67,9 @@ export type Job =
   | { kind: 'cutoff'; scenario: Scenario; n: number }
   /** 地铁散场加密这个前提：一列不加、多撑 10 分钟、晚散而它不跟着挪，各剩多少人 */
   | { kind: 'dense'; scenario: Scenario }
-  /** 保障单上「不批会怎样」的几个数：延时没批、加密早收、站口没放开、最近的站封了，各剩多少人。算出一个给一个 */
+  /** 站口不照高德千舆定，会不会派错车 */
+  | { kind: 'cars'; scenario: Scenario; target: number }
+  /** 协调会单上「不批会怎样」的几个数：延时没批、加密早收、站口没放开、最近的站封了，各剩多少人。算出一个给一个 */
   | { kind: 'risks'; scenario: Scenario }
   /** 人流：每趟车每一段多少人、站口每分钟多少人、各片区坐哪几条线回家。回 Flow；等主要结果出来再发 */
   | { kind: 'flow'; scenario: Scenario }
@@ -252,6 +255,8 @@ export async function handle(
       }
       return (await tick()) ? null : dense(model, job.scenario, tick)
     }
+    case 'cars':
+      return cars(model, job.scenario, job.target, () => step(null))
     case 'risks': {
       let out: Risks = {}
       await pause()

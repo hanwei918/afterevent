@@ -250,7 +250,7 @@ export function Doc() {
         desk.current?.classList.remove('is-all')
       }
     desk.current?.classList.toggle('is-all', all)
-    document.title = `${r.core.venue}${r.core.date ? ` ${r.core.date}` : ''} ${hm(r.core.end).replace(':', '点')}散场 ${all ? '保障单' : pick}`
+    document.title = `${r.core.venue}${r.core.date ? ` ${r.core.date}` : ''} ${hm(r.core.end).replace(':', '点')}散场 ${all ? '协调会单全套' : pick}`
     addEventListener('beforeprint', yes, { once: true })
     addEventListener('afterprint', back, { once: true })
     window.print()
@@ -271,7 +271,7 @@ export function Doc() {
   const part = pick === '附件' ? `附件 ${mine.length} 页` : '这一页'
   return (
     <article class="doc">
-      <h2>保障单</h2>
+      <h2>协调会单</h2>
       <p class="doc-say">
         共 {total} 页。协调会单开会用，岗位单各拿各的。
         <span class="is-desk">屏幕上看到什么样，打出来就什么样。</span>

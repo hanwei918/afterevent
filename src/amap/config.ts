@@ -61,7 +61,7 @@ const pageConfig = (): AppConfig => {
   if (c.webKey && !mine()) delete c.webKey
   return c
 }
-/** 不用使用者填的：写在 config.js 里的、server.mjs 下发的，还有评委专用链接带来的 */
+/** 不用使用者填的：写在 config.js 里的、server.mjs 下发的，还有专用链接带来的 */
 export const givenConfig = (): AppConfig => mergeConfig(pageConfig(), heldPass() ?? {})
 /** 使用者在网页里亲手填的 */
 export function savedConfig(): AppConfig {
@@ -89,7 +89,7 @@ export function mergeConfig(given: AppConfig, saved: AppConfig): AppConfig {
     saved.llm?.baseUrl && saved.llm.baseUrl !== given.llm?.baseUrl ? saved.llm : { ...given.llm, ...saved.llm }
   return tidy({ ...base, ...saved, llm })
 }
-/** 点了评委专用链接，就用链接里的；之后又亲手填了别的 Key，再听手填的 */
+/** 点了专用链接，就用链接里的；之后又亲手填了别的 Key，再听手填的 */
 export const loadConfig = (): AppConfig => mergeConfig(mergeConfig(pageConfig(), savedConfig()), heldPass() ?? {})
 /** 只存亲手填的、和下发的不同的几项。返回真正存住了没有：有的浏览器不让存 */
 export function saveConfig(c: AppConfig): boolean {

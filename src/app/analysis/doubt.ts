@@ -135,7 +135,7 @@ export function draws(s: Scenario, n: number): Partial<Scenario>[] {
   return Array.from({ length: n }, (_, i) => Object.fromEntries(list.map((d, k) => [d.key, cols[k][i]])))
 }
 
-/** 八成情形落在哪两个数之间。网页、保障单、方案文档都用这一套取法，免得同一件事出两个数 */
+/** 八成情形落在哪两个数之间。网页、协调会单、方案文档都用这一套取法，免得同一件事出两个数 */
 export function bandOf(xs: readonly { stranded: number }[]): { low: number; mid: number; high: number } {
   const v = xs.map((x) => x.stranded).sort((a, b) => a - b),
     q = (f: number) => v[Math.round(f * (v.length - 1))]

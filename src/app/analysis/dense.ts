@@ -23,7 +23,7 @@ export interface Dense {
   /** 照高德千舆定过放行速度的站口，换回一般车站的速度，剩多少人；附近没有这样的站口就没有 */ loose?: number
 }
 /** 放行速度照高德千舆定过的站口 → 不照它定的话，一般车站每分钟放多少人 */
-const TUNED: Record<string, number> = { 奥体中心: 167 }
+export const TUNED: Record<string, number> = { 奥体中心: 167 }
 /** 附近照千舆定过、比一般车站放得慢的站口 */
 export const tunedOf = (model: Model, s: Pick<Scenario, 'venue'>): string[] =>
   model.venue(s.venue).access.flatMap((a) => (a.gatePerMin < (TUNED[a.station] ?? 0) ? [a.station] : []))

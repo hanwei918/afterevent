@@ -1,5 +1,5 @@
 /** 协调会上人手一张的那一页：要谁拍什么板、当晚几点做什么、多少人多少钱。
- *  只从保障单（runsheet.ts）里取数，不另算。怎么排、放不放得下一张 A4，看 sheet.ts */
+ *  只从协调会单（runsheet.ts）里取数，不另算。怎么排、放不放得下一张 A4，看 sheet.ts */
 import { BUS_LOAD, type Model, type Scenario } from '../state/scenario.ts'
 import { dueText, overdue, STAGES, type Stage } from '../analysis/due.ts'
 import { about, at, dateText, tidy, worse } from '../text/text.ts'

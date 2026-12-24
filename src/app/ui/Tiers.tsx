@@ -153,7 +153,7 @@ export function Tiers() {
                 requestAnimationFrame(() => document.getElementById('page')?.scrollIntoView({ block: 'start' }))
             }}
           >
-            看保障单
+            看协调会单
           </button>
         </>
       )}

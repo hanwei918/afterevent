@@ -375,7 +375,7 @@ const replanSay = (at: number, spot: string, stops: number[]): string => {
     yet = stops.filter((x) => !m.has(x))
   return `这套方案是按高德 ${hm(at)} 的路况重排的，不是散场时的路况${none.length ? `。高德没给去${say(none)}的路线，仍按我们估的` : ''}${yet.length ? `。去${say(yet)}的还没查，按查过的几条折算` : ''}`
 }
-/** 接驳车单程时间从哪来，一句话，句末不带句号。清单、保障单、问答都用它 */
+/** 接驳车单程时间从哪来，一句话，句末不带句号。清单、协调会单、问答都用它 */
 export function driveSay(s: Scenario, stops: number[]): string {
   const re = replanned.value
   if (re && re.of === planKey(s))

@@ -11,9 +11,10 @@
 /* 矮屏放不下两排，去处先收起来 */
 @media (min-width: 861px) and (max-height: 799px) { .head:has(.asked) .lead-go { display: none; } }
 /* 矮屏：收紧一点，左下角高德的标志不能遮 */
-@media (min-width: 861px) and (min-height: 561px) and (max-height: 799px) { .app:not(.is-open) .has-leads .lead-do { margin-top: 10px; } .app:not(.is-open) .has-leads > .asked { margin-top: 10px; padding-block: 8px; } .asked dl { margin-top: 3px; gap: 2px; } .asked dl div:nth-child(n + 3) { display: none; } }
-@media (min-width: 861px) and (max-height: 719px) { .app:not(.is-open) .has-leads > .asked { margin-top: 6px; } .asked dl div:nth-child(n + 2) { display: none; } }
-@media (min-width: 861px) and (max-height: 659px) { .asked dl { display: none; } }
+@media (min-width: 861px) and (min-height: 561px) and (max-height: 799px) { .app:not(.is-open) .has-leads .lead-do { margin-top: 10px; } .app:not(.is-open) .has-leads > .asked { margin-top: 10px; padding-block: 8px; } .asked dl { margin-top: 3px; gap: 2px; } }
+@media (min-width: 861px) and (max-height: 719px) { .app:not(.is-open) .has-leads > .asked { margin-top: 6px; } }
+/* 延时公告原文长，只留一行，全文放在提示里 */
+.asked .is-told dd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* 依据页：用上高德和拿掉高德，同一把尺两条 */
 .wo { margin: 22px 0 28px; } .wo h3 { margin: 0 0 10px; } .wo dl { margin: 0; display: grid; gap: 10px; } .wo dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; gap: 12px; }
@@ -27,3 +28,6 @@
 .raw thead th { color: var(--ink-2); }
 .raw tbody th { padding-top: 10px; font-weight: 600; }
 .raw :is(th, td):nth-child(3) { white-space: nowrap; }
+/* 依据页：不照千舆，会派错几辆车 */
+.wc { margin: 22px 0 0; } .wc h3 { margin: 0 0 6px; } .wc p { margin: 0; font-size: 14px; line-height: 1.7; text-wrap: pretty; } .wc dl { margin: 10px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .wc dl div { padding: 2px 0 2px 12px; border-left: 3px solid var(--ink); } .wc .is-off { border-left-color: var(--rule); }
+.wc dt { font-size: 14px; color: var(--ink-2); } .wc dd { margin: 0; font-size: 14px; color: var(--ink-2); } .wc dd b { display: block; font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--ink); }

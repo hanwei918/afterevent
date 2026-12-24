@@ -309,7 +309,7 @@ function Shuttle() {
             {s.busYuan != null
               ? `每辆按你填的 ${num(s.busYuan)} 元算`
               : `按每辆 ${num(busFee(s))} 元估，这是北京经开区 2025 年一次包车的成交价，公告没写车型和座位数，也没说含不含夜间`}
-            。每辆按坐 {BUS_LOAD} 人算。单价在保障单那一页改。
+            。每辆按坐 {BUS_LOAD} 人算。单价在协调会单那一页改。
           </p>
           {canQuery(config.value) ? (
             <Recheck />

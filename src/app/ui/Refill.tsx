@@ -1,4 +1,4 @@
-/** 散场后回填：保障单页最下面的一节。一格一格敲实际的数，和单子上估的并排，说先改哪一项。
+/** 散场后回填：协调会单页最下面的一节。一格一格敲实际的数，和单子上估的并排，说先改哪一项。
  *  怎么比、怎么说在 review.ts，数存在哪在 refill.ts */
 import { useEffect, useState } from 'preact/hooks'
 import { ask } from '../state/client.ts'

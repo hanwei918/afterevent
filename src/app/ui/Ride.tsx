@@ -1,5 +1,5 @@
 /** 剩下的人半夜怎么回：先一句话，再每个片区一行。
- *  接上高德、采用方案以后自己会查；没采用方案时点一下就查。「怎么办」和保障单用的是同一份 */
+ *  接上高德、采用方案以后自己会查；没采用方案时点一下就查。「怎么办」和协调会单用的是同一份 */
 import { about, hasLevers, hm, packs, shown } from '../state/store.ts'
 import { canQuery } from '../../amap/config.ts'
 import { dayText } from '../../amap/date.ts'
@@ -70,7 +70,7 @@ export function RideRows() {
   )
 }
 
-/** 「怎么办」的结果下面。没接高德时不占地方：保障单那一页写着接上以后能查 */
+/** 「怎么办」的结果下面。没接高德时不占地方：协调会单那一页写着接上以后能查 */
 export function Ride() {
   const v = shown.value,
     left = v?.totals.strandedAll ?? 0

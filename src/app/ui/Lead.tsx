@@ -1,4 +1,4 @@
-/** 保障单最上面：还没定下任何安排时，一个按钮把主办方自己能定的排进去，当场换成有安排的那张。
+/** 协调会单最上面：还没定下任何安排时，一个按钮把主办方自己能定的排进去，当场换成有安排的那张。
  *  三招还没比完、比下来都不管用的场次，不出这个按钮 */
 import { useState } from 'preact/hooks'
 import { about, eventKey, hasLevers, movesOf, scenario } from '../state/store.ts'

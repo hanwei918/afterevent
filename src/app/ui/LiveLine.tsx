@@ -1,7 +1,9 @@
 /** 首屏讲高德的那一行。先后：专用链接没复制全；没接高德；没接通；接驳方案的复核；末班核对。
  *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
 import type { ComponentChildren } from 'preact'
-import { about, denseNow, hm, model, packs, scenario, same, shown } from '../state/store.ts'
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown } from '../state/store.ts'
+import { short as shortOf } from '../analysis/cars.ts'
 import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
 import {
@@ -41,6 +43,29 @@ const again = () => {
 /** 查的过程不滚动，只有这一句，查完换成结论 */
 const ASKING = '正在请高德查末班，和末班以后怎么回'
 type Core = { d: number; at: number; ours: number; amap: number | null; told: number | null }
+/** 左下角高德的标志和版权行占的高，什么都不能盖上去 */
+const MARK = 40
+/** 屏幕放不下时，先收哪一行：数大的先收 */
+const RANK = { last: 0, night: 1, told: 2, gate: 3 }
+/** 卡片的底边不许碰到高德的标志：放不下就一行一行收，还不行只留头一行，再不行整块不放 */
+function fit(el: HTMLElement) {
+  const box = el.closest('.night'),
+    dl = el.querySelector('dl'),
+    rows = [...el.querySelectorAll<HTMLElement>('dl > div')]
+  if (!box || !dl) return
+  const line =
+      box.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).getPropertyValue('--tl-h')) || 230),
+    over = () => el.getBoundingClientRect().bottom > line - MARK
+  el.style.visibility = ''
+  for (const x of [dl, ...rows]) x.style.display = ''
+  rows.sort((a, b) => +b.dataset.rank! - +a.dataset.rank!)
+  for (const x of rows.slice(0, -1)) {
+    if (!over()) return
+    x.style.display = 'none'
+  }
+  if (over()) dl.style.display = 'none'
+  if (over()) el.style.visibility = 'hidden'
+}
 /** 电脑上接了高德：标题底下摆出刚查了哪两样、查到什么、照它改了什么。查的时候先占好地方，出结果不跳 */
 function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string }) {
   const v = shown.value,
@@ -65,32 +90,48 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
       : early.length
         ? `${ok.length} 处${early.length < ok.length ? `有 ${early.length} 处` : '都'}要比我们算的早走，最多早 ${Math.max(...early.map((x) => x.ours - x.amap!))} 分钟${more != null && more >= 10 ? `，再多约 ${about(more)} 人赶不上` : ''}`
         : `${ok.length} 处都不比我们算的早，时刻不用改`,
-    asked = Math.max(...ok.map((x) => x.at), home?.asked ?? 0)
+    asked = Math.max(...ok.map((x) => x.at), home?.asked ?? 0),
+    card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    fit(card.current!)
+  })
+  useLayoutEffect(() => {
+    const el = card.current!,
+      again = () => fit(el)
+    addEventListener('resize', again)
+    // 标题多一行少一行，卡片会跟着挪
+    const see = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
+    for (const x of el.closest('.night')?.querySelectorAll('.head h1, .head-ten, .head-band') ?? []) see?.observe(x)
+    return () => {
+      removeEventListener('resize', again)
+      see?.disconnect()
+    }
+  }, [])
   return (
-    <div class="live-line asked" role="status">
+    <div class="live-line asked" role="status" ref={card}>
       <p class="asked-h">
         <b>{asked > 0 ? `高德 ${hm(asked)} 现查` : '正在请高德现查'}</b>
         <button onClick={toAmap}>高德用在 {AMAP_COUNT} 处</button>
       </p>
       <dl>
         {word && (
-          <div>
+          <div data-rank={RANK.told} class="is-told" title={word.text}>
             <dt>延时公告</dt>
             <dd>高德也收到了：{word.text}</dd>
           </div>
         )}
-        <div>
+        <div data-rank={RANK.last}>
           <dt>末班核对</dt>
           <dd>
             {ok.length && !busy ? core : busy ? '正在查赶不上的人最多的几处' : '这几处，高德没给全程坐地铁的走法'}
           </dd>
         </div>
-        <div>
+        <div data-rank={RANK.night}>
           <dt>末班以后</dt>
           <dd>{say ?? (home && !home.busy ? '这次没查成' : '接着查夜班公交和打车费')}</dd>
         </div>
         {!word && gate && (
-          <div class="is-gate">
+          <div class="is-gate" data-rank={RANK.gate}>
             <dt>站口快慢</dt>
             <dd>{gate}</dd>
           </div>
@@ -107,7 +148,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     p = packs.value,
     l = link.value,
     v = shown.value
-  if (cutLink.value) return <Line>这条评委专用链接没有复制全，看不到真实的高德。请回去把整条网址重新复制一次</Line>
+  if (cutLink.value) return <Line>这条专用链接没有复制全，看不到真实的高德。请回去把整条网址重新复制一次</Line>
   if (!p) return null
   const from = p.venues.find((x) => x.id === s.venue)?.origin,
     // 观众去向正在用千舆的那一份
@@ -115,7 +156,10 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     // 站口照千舆定过的，说清不照它定会差多少人；还没算好就先说前半句
     tuned = tunedOf(model, s).length > 0,
     d = tuned ? denseNow.value : null,
-    less = d?.loose != null ? d.now - d.loose : 0
+    less = d?.loose != null ? d.now - d.loose : 0,
+    fewer = tuned && carsNow.value,
+    /** 不照千舆会怎样：有派错车的，先说少派几辆；没有就说少算多少人 */
+    cost = fewer ? `不照它会少派 ${shortOf(fewer)} 辆车` : less >= 50 ? `不照它要少算约 ${about(less)} 人` : ''
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
   const used = (found: ComponentChildren) => (
     <Line>
@@ -123,7 +167,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">站口放多快，照高德千舆定{less >= 50 && `，不照它少算约 ${about(less)} 人`}</b>
+          <b class="is-origin">站口放多快，照高德千舆定{cost && `，${cost}`}</b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
@@ -153,13 +197,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     return x && !x.error && x.exit != null ? [{ d, at: x.at, ...exits(x) }] : []
   })
   if (short && !small.value && !open.value)
-    return (
-      <Asked
-        rows={rows}
-        busy={a.busy}
-        gate={tuned ? `照高德千舆那晚的客流定${less >= 50 ? `，不照它要少算约 ${about(less)} 人` : ''}` : ''}
-      />
-    )
+    return <Asked rows={rows} busy={a.busy} gate={tuned ? `照高德千舆那晚的客流定${cost && `，${cost}`}` : ''} />
   if (short && a.busy) return used(ASKING)
   // 末班核完了，接着查末班以后怎么回：这是只有高德答得上来的
   const home = nightNow.value

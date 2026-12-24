@@ -99,7 +99,7 @@ const dayOf = (at: number): Scenario['service'] => {
   return d === 0 || d === 6 ? 'weekend' : 'weekday'
 }
 
-/** 结论：一句话。首屏、保障单、问答说的都是这一句 */
+/** 结论：一句话。首屏、协调会单、问答说的都是这一句 */
 export const recheckSay = (r: Recheck): string =>
   `按高德 ${hm(r.at)} 的路况，同一套方案${
     r.late

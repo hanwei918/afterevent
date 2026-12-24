@@ -969,7 +969,7 @@ export const TOOLS: Tool[] = [
         lev.length || (end - FROM) % STEP
           ? (await view(c, { ...s, end })).totals.strandedAll
           : (valueAt(none, end) ?? 0)
-      // 有对策时，照同一套安排执行（接驳车的去处不变），和网页、保障单一个口径
+      // 有对策时，照同一套安排执行（接驳车的去处不变），和网页、协调会单一个口径
       const ten = async () => {
         if (!lev.length) return rough(await at(s.end + 10)) - rough(await at(s.end))
         const x = await c.run<Late[]>({ kind: 'late', scenario: s, at: [0, 10] }, 'agent-late-ten')
@@ -1489,7 +1489,7 @@ export const TOOLS: Tool[] = [
         const sms = runsheet(c.model, await view(c, plain(c.event)), v).sms
         return {
           text: sms
-            ? `${sms}\n这一条开演前发给全场观众，保障单里也有。安排变了要重发。`
+            ? `${sms}\n这一条开演前发给全场观众，协调会单里也有。安排变了要重发。`
             : `${setting(c)}。这一场散场后各条线都还有车，不用提前发提醒。`,
           data: { sms },
         }
@@ -1498,7 +1498,7 @@ export const TOOLS: Tool[] = [
         const first = runsheet(c.model, await view(c, plain(c.event)), v).rows.find((x) => x.say),
           say = first?.say ?? [`今晚地铁时间充足，请按引导到车站进站。${CALM}`]
         return {
-          text: `${say.join('\n')}\n散场后循环念这几句，念完停 10 秒。站名清单不念，放大屏；几点换词、大屏写什么，都在保障单里。要单独写给一部分人，可以说「给昌平线写一条广播」「给回龙观写一条广播」。`,
+          text: `${say.join('\n')}\n散场后循环念这几句，念完停 10 秒。站名清单不念，放大屏；几点换词、大屏写什么，都在协调会单里。要单独写给一部分人，可以说「给昌平线写一条广播」「给回龙观写一条广播」。`,
           data: { announcements: say, screen: (first?.board ?? []).map(({ head, text }) => ({ head, text })) },
         }
       }
@@ -1515,9 +1515,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'runsheet',
-    title: '出一份保障单',
+    title: '出一份协调会单',
     description:
-      '把当前设定和对策写成散场交通保障单（纯文本）。最前面是一页协调会单：谁拍什么板、当晚几点做什么、接驳车、晚散各剩多少人、人和钱；后面是全本：播报词和大屏、方向牌、接驳车班次、各站预计进站、还要另外安排的人。只要其中一页，或者只给一个岗位看，用 page。',
+      '把当前设定和对策写成散场交通协调会单（纯文本）。最前面是一页协调会单：谁拍什么板、当晚几点做什么、接驳车、晚散各剩多少人、人和钱；后面是全本：播报词和大屏、方向牌、接驳车班次、各站预计进站、还要另外安排的人。只要其中一页，或者只给一个岗位看，用 page。',
     schema: {
       type: 'object',
       properties: {
@@ -1558,7 +1558,7 @@ export const TOOLS: Tool[] = [
         } catch (e) {
           why = (e as Error).message
         }
-      const from = c.event.pickup ? '' : '上客点还没定，链接先从场馆中心点起。上客点目前只能在网页的保障单页里定。'
+      const from = c.event.pickup ? '' : '上客点还没定，链接先从场馆中心点起。上客点目前只能在网页的协调会单页里定。'
       return {
         text: `${whole ? `全部线路在一张高德专属地图里，用手机上的高德地图打开：${whole}\n` : why ? `专属地图没做成（${why}），先用逐条的导航链接。\n` : ''}${links.map((l) => `${l.to}：${l.url}`).join('\n')}\n${from}高德按小客车算路，大巴的限高、限行和停靠要由车队核对。`,
         data: { links, map: whole },
@@ -1577,7 +1577,7 @@ export const TOOLS: Tool[] = [
         v = c.model.venue(s.venue),
         now = s.pickup
           ? `现在的上客点是${s.pickup.name}，从场馆走约 ${s.pickup.walk} 分钟。`
-          : '上客点还没定，方案里的行车时间先从场馆正中间按距离估；目前只能在网页的保障单页里定。'
+          : '上客点还没定，方案里的行车时间先从场馆正中间按距离估；目前只能在网页的协调会单页里定。'
       if (!c.rest)
         return {
           text: openIt(
@@ -2145,7 +2145,7 @@ export async function watchText(c: Ctx): Promise<string> {
     late = (await view(c, { ...s, end: s.end + 10 })).totals.strandedAll,
     g = [...v.gates].sort((a, b) => b.peak - a.peak)[0],
     k = tightest(c, v)
-  return `${scene(c)}。现场先盯这几处。几点散：再晚 10 分钟，赶不上的从约 ${about(v.totals.strandedAll)} 人变成约 ${about(late)} 人。${g && g.peak >= 50 ? `队伍：${st(names(c, [g.station])[0])} ${hm(g.peakAt)} 前后最长，约 ${about(g.peak)} 人。` : ''}${k ? `末班：${k.train}，约 ${about(k.n)} 人最晚都得坐它，${hm(k.at)} 以后走出来的别再往那儿引。` : ''}逐时刻谁做什么，写在保障单里。`
+  return `${scene(c)}。现场先盯这几处。几点散：再晚 10 分钟，赶不上的从约 ${about(v.totals.strandedAll)} 人变成约 ${about(late)} 人。${g && g.peak >= 50 ? `队伍：${st(names(c, [g.station])[0])} ${hm(g.peakAt)} 前后最长，约 ${about(g.peak)} 人。` : ''}${k ? `末班：${k.train}，约 ${about(k.n)} 人最晚都得坐它，${hm(k.at)} 以后走出来的别再往那儿引。` : ''}逐时刻谁做什么，写在协调会单里。`
 }
 /** 「散场后还有几趟 8 号线」「运力够不够」：场馆周边每条线、每个方向还开几列，多少人要坐，位子够不够 */
 export async function trainsText(c: Ctx, only: string[], room: boolean, from = c.event.end): Promise<string> {
@@ -2537,10 +2537,10 @@ async function lineExit(c: Ctx, line: string): Promise<ToolResult> {
       x.lasts.filter((y) => y.line === name).map((y) => `${st(x.station)}往${y.toward} ${hm(y.at)}`),
     ),
     row = sheet.groups.find((x) => x.line === line)
-  // 保障单那张表按「最后一段坐这条线的人」算，和这里按沿线各站算，差得多时要说明，不然像是打架
+  // 协调会单那张表按「最后一段坐这条线的人」算，和这里按沿线各站算，差得多时要说明，不然像是打架
   const other =
     g && row && row.state !== 'gone' && row.safe >= s.end + 5 && Math.abs(row.safe - g.safe) >= 10
-      ? `保障单表里${name}那一行建议不晚于 ${hm(row.safe)}：那张表只算最后一段坐${name}回家的人，下车后再骑车的也在内，所以和这里不同。`
+      ? `协调会单表里${name}那一行建议不晚于 ${hm(row.safe)}：那张表只算最后一段坐${name}回家的人，下车后再骑车的也在内，所以和这里不同。`
       : ''
   const data = {
     line,

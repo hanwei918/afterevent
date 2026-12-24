@@ -1,5 +1,5 @@
 /** 真站口和走过去的路程。高德的周边搜索给出各站有编号的口，步行规划从检票口量到口：走得最近的是主口，第二近的分流。
- *  打开近景或保障单时找一次站口，一个场馆一页只找一次；把每处检票口都量一遍，要人点。全部只在内存里 */
+ *  打开近景或协调会单时找一次站口，一个场馆一页只找一次；把每处检票口都量一遍，要人点。全部只在内存里 */
 import { computed, effect, signal } from '@preact/signals'
 import { canQuery } from '../../amap/config.ts'
 import { EXIT_REACH, EXIT_TYPE, exitsBy, nearTwo, ticketGates, type Exit } from '../../amap/exits.ts'
@@ -253,7 +253,7 @@ export function useWalks() {
 }
 
 // ───────── 什么时候找 ─────────
-/** 落到近景，或者打开保障单，就去找站口。没找成的，关掉再打开、换了 Key、网络恢复了，再找一次 */
+/** 落到近景，或者打开协调会单，就去找站口。没找成的，关掉再打开、换了 Key、网络恢复了，再找一次 */
 export function watchDoors() {
   let was = '',
     tried = ''

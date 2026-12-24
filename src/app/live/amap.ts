@@ -24,9 +24,9 @@ export function setConfig(c: AppConfig): boolean {
   config.value = kept ? loadConfig() : mergeConfig(givenConfig(), c)
   return kept
 }
-/** 评委专用链接没复制全 */
+/** 专用链接没复制全 */
 export const cutLink = signal(false)
-/** 网址里带着评委专用的 Key，就收下来用，并从地址栏抹掉 */
+/** 网址里带着专用的 Key，就收下来用，并从地址栏抹掉 */
 export function acceptPass() {
   const got = takePass()
   if (got === 'none') return

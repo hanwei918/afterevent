@@ -20,7 +20,7 @@ export interface Case {
   set: Partial<Scenario>
   say: string
   src: [string, string][]
-  /** 公告里有、但没算进来的安排，写进保障单 */ also?: string
+  /** 公告里有、但没算进来的安排，写进协调会单 */ also?: string
   /** 上面这条要找公交集团问什么，写进一页协调会单 */ bus?: string
   /** 公告里写明的出入口管控，写进引导员的指令 */ doors?: Doors[]
   /** 公告自己说以后还会改，散场前要再查一次 */ later?: string

@@ -19,6 +19,8 @@ import { ownPatch, TIMES, type Moves } from '../analysis/moves.ts'
 import type { Draw, Steady } from './worker.ts'
 import type { Cutoff } from '../analysis/cutoff.ts'
 import type { Dense } from '../analysis/dense.ts'
+import { CARS_FIRST, type Cars } from '../analysis/cars.ts'
+import { firstShow } from './link.ts'
 import { bandOf } from '../analysis/doubt.ts'
 import { ask } from './client.ts'
 import { CURVE, steepestOf, valueAt, type CurvePoint } from '../analysis/curve.ts'
@@ -114,6 +116,21 @@ export const denseNow = computed(() => {
   if (x && same(x.of, s)) return x.d
   return hasLevers(s) ? null : (readyOf(plain(s))?.dense ?? null)
 })
+/** 站口不照高德千舆定，会不会派错车。打开网页的那一场先算好了；别的场次翻到「依据」页才算。答案一样时是 null */
+const carsAt = signal<{ of: Scenario; c: Cars | null } | null>(null)
+export const carsNow = computed<Cars | null>(() => {
+  const s = plain(scenario.value),
+    x = carsAt.value
+  if (x && same(x.of, s)) return x.c
+  return packs.value && same(s, plain(firstShow(packs.value))) ? CARS_FIRST : null
+})
+export function askCars() {
+  const s = plain(scenario.peek())
+  if (carsNow.peek() || same(carsAt.peek()?.of, s)) return
+  ask<Cars | null>({ kind: 'cars', scenario: s, target: s.attendance * s.metroShare * 0.05 }, 'cars').then((c) => {
+    if (same(s, plain(scenario.peek()))) carsAt.value = { of: s, c }
+  }, fail)
+}
 /** 整条曲线跟散场时刻无关，比对是不是同一场时把它抹平 */
 const anyEnd = (x: Scenario | null) => x && { ...x, end: 0, orig: undefined }
 /** 底线：散到几点，换哪组假设都有一成以上的人赶不上。跟原定几点散、做不做对策都没有关系；没算好是 null */
@@ -167,7 +184,7 @@ export const passes = (target: number): { ok: number; n: number } | null => {
 }
 /** 晚散对照要用的几个时刻先算 */
 const SOON = (s: Scenario) => [0, 10, 20, 30].map((k) => s.end + k)
-/** 配了对策以后临时晚散十分钟：照同一套安排执行，多多少人。和保障单的晚散对照表是同一个数 */
+/** 配了对策以后临时晚散十分钟：照同一套安排执行，多多少人。和协调会单的晚散对照表是同一个数 */
 export const laterTen = signal<{ of: Scenario; add: number } | null>(null)
 /** 再晚十分钟，多多少人；还没算到是 null。散得太晚、超出曲线范围时不说这句，是 undefined */
 export const nextTen = computed(() => {

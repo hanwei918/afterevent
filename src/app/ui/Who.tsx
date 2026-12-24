@@ -179,7 +179,7 @@ function Areas({ v }: { v: View }) {
   )
 }
 
-/** 走出场馆的两个时刻：算上排队还稳妥的写大字，不排队的极限写小字。名字和保障单一致 */
+/** 走出场馆的两个时刻：算上排队还稳妥的写大字，不排队的极限写小字。名字和协调会单一致 */
 function When({ v, d }: { v: View; d: number }) {
   const { at, sure, by } = heededEdges(v, d),
     end = v.scenario.end,
