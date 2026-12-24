@@ -47,6 +47,7 @@ import { cabsBasis, cabsJam, cabsOf, cabsSay } from '../app/analysis/cabs.ts'
 import { askSay, FEW, LEAST, SOON, waysOf, type Line, type Move, type Moves } from '../app/analysis/moves.ts'
 import { PAGES, pageText } from '../app/sheet/posts.ts'
 import { clock as hm } from '../engine/network.ts'
+import { distKm } from '../engine/plans.ts'
 import type { AmapRest } from '../amap/rest.ts'
 import { dateFor, dayText } from '../amap/date.ts'
 import { nightPlan, oddSay, shortLine, verdictOf, verify } from '../amap/verify.ts'
@@ -818,6 +819,32 @@ async function startFrom(
         why: '上客点还没定，场馆边上也没找到地面停车场，先从正中间算，会偏慢。',
       }
 }
+/** 定下上客点：先在场馆周边的停车场里找，再当地址去认。场馆、人数、对策都不动 */
+async function choosePickup(c: Ctx, said: string) {
+  const s = c.event,
+    v = c.model.venue(s.venue)
+  if (!said) {
+    c.event = { ...s, pickup: undefined }
+    return { text: '上客点不定了，行车时间回到从场馆边上起步。' }
+  }
+  if (!c.rest)
+    return {
+      text: `没接高德，认不出「${said}」在哪，上客点没有定，这一场的设定没有动。可以在网页的协调会单页里填名字和走过去几分钟；接入高德（${hintOf(c)}）后，说一句就能定。`,
+    }
+  const { at } = await startFrom(c, s, said),
+    km = distKm(v.lng, v.lat, at.lng, at.lat)
+  if (km > 3)
+    return {
+      text: `高德把「${said}」认在离${v.name}约 ${km.toFixed(1)} 公里的地方，走过去太远，上客点没有定。换成 find_pickup 列出的停车场，或者写详细一点的地址。`,
+    }
+  const name = at.name.replace(/^「|」入口$/g, ''),
+    walk = 'walk' in at ? Number(at.walk) : Math.max(1, Math.round((km * 1300) / s.pace))
+  c.event = { ...s, pickup: { name, lng: at.lng, lat: at.lat, walk } }
+  return {
+    text: `上客点定在${name}，从${v.name}走约 ${walk} 分钟。${s.buses > 0 ? `${s.buses} 辆接驳车` : '派车以后，接驳车'}、行车时间、司机导航和协调会单都从这里起步，场次和人数没有动。能不能停大巴、当晚能不能用，要和场地方确认。`,
+    data: { pickup: name, walk_min: walk },
+  }
+}
 const NOTE = (p: Spot) => (p.note ?? '') + (p.km > 0 ? `「${p.place}」离${st(p.name)}约 ${p.km.toFixed(1)} 公里。` : '')
 
 async function locate(c: Ctx, q: string): Promise<Spot> {
@@ -1077,7 +1104,7 @@ export const TOOLS: Tool[] = [
     name: 'calibrate_gates',
     title: '照客流画像给站口定标',
     description:
-      '给出这个场馆某一场散场后各地铁站口的人数占比（例如用高德千舆在各站口圈出来的到访设备占比），反推每个站口每分钟放多少人，并说明定标前后这一场赶不上的人数怎么变。千舆那一场的散场时刻和人数写在 end、attendance 里。',
+      '给出这个场馆某一场散场后各地铁站口的人数占比（例如用高德千舆在各站口圈出来的到访设备占比），反推每个站口每分钟放多少人，并说明定标前后这一场赶不上的人数怎么变。默认只核对、不改设定。千舆那一场的散场时刻和人数写在 end、attendance 里。',
     schema: {
       type: 'object',
       properties: {
@@ -1086,7 +1113,10 @@ export const TOOLS: Tool[] = [
           description:
             '各站口占比，至少两个站，例如 "奥林匹克公园 45%，奥体中心 24%，北土城 19%，安立路 12%"；写设备数也行',
         },
-        apply: { type: 'boolean', description: '定出来的速度要不要用到后面的推演，默认用；只想看看写 false' },
+        apply: {
+          type: 'boolean',
+          description: '定出来的速度要不要用到后面的推演。默认不用，只核对、只报怎么改；用户说「就按这个算」时写 true',
+        },
         ...EVENT,
       },
       required: ['gate_shares'],
@@ -1127,13 +1157,13 @@ export const TOOLS: Tool[] = [
         tuned = { ...now, gateAs: { ...now.gateAs, ...r.gateAs } },
         left = async (x: Scenario) => (await view(c, x)).totals.strandedAll,
         [x, y] = fit ? [0, 0] : [await left(now), await left(tuned)],
-        use = !fit && a.apply !== false
+        use = !fit && a.apply === true
       c.event = use ? { ...was, ...(was.venue === then.venue ? {} : then), gateAs: tuned.gateAs } : was
       const moved = r.rows.filter((k) => k.to !== k.from)
       return {
         text: fit
-          ? `${r.before <= FIT ? `已经对得上，不用改：照这份占比，差得最多的站也只差 ${pts(r.before)}` : `怎么调站口都不会更像，没有改：差得最多的站差 ${pts(r.before)}，多半是走路远近或观众去向的事`}。${r.rows.map((k) => `${st(placeText(k.station))}给的是 ${pct(k.seen)}，推演是 ${pct(k.was)}`).join('；')}。`
-          : `照这份占比定了站口：${moved.map((k) => `${st(placeText(k.station))}从每分钟约 ${Math.round(k.from)} 人改成约 ${k.to} 人`).join('，')}。占比差得最多的站，从差 ${pts(r.before)}降到 ${pts(r.after)}。${setting(c, now)}，赶不上的人从约 ${about(x)} 变成约 ${about(y)}。${use ? '后面都按这个站口速度算，要还原就说「回到最初的设定」。' : '这一场的设定没有动。'}占比只说得出站口之间谁快谁慢，所以放得最快的站没有动。这是拿一场的数据校准，不能再拿它来验证。`,
+          ? `${r.before <= FIT ? `已经对得上，不用改，差得最多的站也只差 ${pts(r.before)}。推演用的是${setting(c, then)}` : `怎么调站口都不会更像，没有改：差得最多的站差 ${pts(r.before)}，多半是走路远近或观众去向的事`}：${r.rows.map((k) => `${st(placeText(k.station))}给的是 ${pct(k.seen)}，推演是 ${pct(k.was)}`).join('；')}。`
+          : `照这份占比定了站口：${moved.map((k) => `${st(placeText(k.station))}从每分钟约 ${Math.round(k.from)} 人改成约 ${k.to} 人`).join('，')}。占比差得最多的站，从差 ${pts(r.before)}降到 ${pts(r.after)}。${setting(c, now)}，赶不上的人从约 ${about(x)} 变成约 ${about(y)}。${use ? '后面都按这个站口速度算，要还原就说「回到最初的设定」。' : '这里只核对，这一场的设定没有动；要用到后面，把占比连着「就按这个算」再说一遍。'}占比只说得出站口之间谁快谁慢，所以放得最快的站没有动。这是拿一场的数据校准，不能再拿它来验证。`,
         data: {
           gates: r.rows.map((k) => ({
             station: k.station,
@@ -1639,7 +1669,9 @@ export const TOOLS: Tool[] = [
         } catch (e) {
           why = (e as Error).message
         }
-      const from = c.event.pickup ? '' : '上客点还没定，链接先从场馆中心点起。上客点目前只能在网页的协调会单页里定。'
+      const from = c.event.pickup
+        ? ''
+        : '上客点还没定，链接先从场馆中心点起。说一句「上客点定在某某停车场」就从那里起。'
       return {
         text: `${whole ? `全部线路在一张高德专属地图里，用手机上的高德地图打开：${whole}\n` : why ? `专属地图没做成（${why}），先用逐条的导航链接。\n` : ''}${links.map((l) => `${l.to}：${l.url}`).join('\n')}\n${from}高德按小客车算路，大巴的限高、限行和停靠要由车队核对。`,
         data: { links, map: whole },
@@ -1650,15 +1682,22 @@ export const TOOLS: Tool[] = [
     name: 'find_pickup',
     title: '找接驳车上客点',
     description:
-      '请高德查场馆周边 1.5 公里内能当接驳上客点的停车场。不按远近排：高德写明是地面的排前面，没写的排后面，酒店、公寓、餐馆自己的又往后放；每个都带步行时间。没接高德时给一个高德网页的链接。',
-    schema: { type: 'object', properties: EVENT },
+      '请高德查场馆周边 1.5 公里内能当接驳上客点的停车场。不按远近排：高德写明是地面的排前面，没写的排后面，酒店、公寓、餐馆自己的又往后放；每个都带步行时间。写了 choose 就把上客点定下来，后面的派车、行车时间、司机导航和协调会单都从那里起步。没接高德时给一个高德网页的链接。',
+    schema: {
+      type: 'object',
+      properties: {
+        choose: { type: 'string', description: '把上客点定在哪：上面列出的停车场名，或者地址；写空字符串是不定了' },
+        ...EVENT,
+      },
+    },
     async run(c, a) {
       await applyEvent(c, a)
+      if (a.choose != null) return choosePickup(c, String(a.choose).trim())
       const s = c.event,
         v = c.model.venue(s.venue),
         now = s.pickup
           ? `现在的上客点是${s.pickup.name}，从场馆走约 ${s.pickup.walk} 分钟。`
-          : '上客点还没定，方案里的行车时间先从场馆正中间按距离估；目前只能在网页的协调会单页里定。'
+          : '上客点还没定，方案里的行车时间先从场馆正中间按距离估。'
       if (!c.rest)
         return {
           text: openIt(
@@ -1680,7 +1719,7 @@ export const TOOLS: Tool[] = [
         yard = s.pickup ? null : yardOf(near)
       if (!xs.length) return { text: `${now}高德在${v.name}周边 1.5 公里内没有找到合适的停车场。` }
       return {
-        text: `${now}${yard ? `查高德的行车时间时，先从「${yard.name}」入口算。` : ''}${v.name}周边 1.5 公里内，高德列出的停车场，地面的排在前面：${xs.map((x) => `${x.name}（走约 ${x.walk} 分钟）`).join('、')}。能不能停大巴、当晚能不能用，要和场地方确认。`,
+        text: `${now}${yard ? `查高德的行车时间时，先从「${yard.name}」入口算。` : ''}${v.name}周边 1.5 公里内，高德列出的停车场，地面的排在前面：${xs.map((x) => `${x.name}（走约 ${x.walk} 分钟）`).join('、')}。能不能停大巴、当晚能不能用，要和场地方确认。${s.pickup ? '' : `定下来就说「上客点定在${xs[0].name}」。`}`,
         data: xs.map((x) => ({ name: x.name, walk_min: x.walk, kind: x.parking || '高德没写', location: x.at })),
       }
     },
@@ -2626,12 +2665,20 @@ async function onlyEnd(
       const n = valueAt(xs, now + i * SONG)
       return n == null ? [] : [`${hm(now + i * SONG)} 约 ${about(n)} 人`]
     })
+  // 五个场馆的默认场次有现成的「放心散」和底线：5% 只按一组假设算，两条线换了假设也站得住
+  const had = share == null ? null : readyOf(bare),
+    calm = had?.ribbon ? calmOf(had.ribbon) : null,
+    stop = had?.cutoff?.at,
+    sure =
+      end != null && calm != null && stop != null && calm < end
+        ? `这是按默认假设算的，要稳就 ${hm(calm)} 前散；最晚别拖过 ${hm(stop)}，过了它，换哪组假设都有一成以上赶不上。`
+        : ''
   const room =
     spare != null && spare >= SONG
       ? `比现在的 ${hm(now)} 还能往后拖 ${spare} 分钟，加演最多 ${Math.floor(spare / SONG)} 首（一首按 ${SONG} 分钟算）。`
       : `${spare != null && spare < 0 ? `现在的 ${hm(now)} 已经晚了 ${-spare} 分钟，` : `现在的 ${hm(now)} `}没有加演的余地。${more.length ? `真要再拖，赶不上的人是：${more.join('，')}。` : ''}`
   return {
-    text: `${end == null ? `只靠提前散场做不到：哪怕 ${hm(from)} 散场，也有约 ${about(xs[0].stranded)} 人赶不上。` : `要在 ${hm(end)} 前散场，赶不上的人才不超过约 ${about(target)}${share == null ? '' : `（坐地铁的人的 ${Math.round(share * 1000) / 10}%，这条线可以改）`}。`}现在是${setting(c)}，约 ${about(base)} 人赶不上。${room}${base > target ? '散场时刻动不了的话，可以派接驳车或请地铁延时，说「配一套方案」就给你配。' : ''}`,
+    text: `${end == null ? `只靠提前散场做不到：哪怕 ${hm(from)} 散场，也有约 ${about(xs[0].stranded)} 人赶不上。` : `要在 ${hm(end)} 前散场，赶不上的人才不超过约 ${about(target)}${share == null ? '' : `（坐地铁的人的 ${Math.round(share * 1000) / 10}%，这条线可以改）`}。`}${sure}现在是${setting(c)}，约 ${about(base)} 人赶不上。${room}${base > target ? '散场时刻动不了的话，可以派接驳车或请地铁延时，说「配一套方案」就给你配。' : ''}`,
     data: {
       target,
       base: Math.round(base),

@@ -41,7 +41,7 @@ import { bareText, lineText } from '../app/text/text.ts'
 import { serviceOf } from '../app/state/event.ts'
 import { seek, seekAll, swapAll, unless, type Pick } from './look.ts'
 import { POSTS } from '../app/sheet/posts.ts'
-import { plainer, sayings } from './sayings.ts'
+import { plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
 import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
 import { whatif } from './whatif.ts'
 
@@ -669,6 +669,15 @@ export function isUndo(raw: string): boolean {
 const ASK_TAIL = /(会|能|要|可以)?(怎么?样?|多少.*|影响.*|吗|呢)$/
 
 /** 看不懂时返回 null */
+/** 「办到十点半行不行」：把钟点认出来，换成 # 再看是不是只在问 */
+function askTill(c: Ctx, q: string): Call[] | null {
+  const x = new RegExp(TIME).exec(q),
+    t = x && minutesOf(x)
+  return x && t != null ? tillAsk(c, `${q.slice(0, x.index)}#${q.slice(x.index + x[0].length)}`, t) : null
+}
+/** 定上客点的两种说法：「上客点定在……」「从……上客」 */
+const MEET_AT =
+  /(?:上客点|上客区|上车点|集合点)(?:就|都)?(?:定|设|放|选|改|换|安排)?(?:在|到|成|为|是)([^，。；？]{2,30})$|(?:在|从)([^，。；？]{2,30}?)(?:上客|集合上车)$/
 export function understand(c: Ctx, raw: string): Call[] | null {
   const only = (text: string): Call[] => [{ name: 'say', args: { text } }]
   if (/(^|[^\d\s到至~])\s*[-−－]\s*\d+\s*(辆|台|列|趟)/.test(raw))
@@ -765,6 +774,21 @@ export function understand(c: Ctx, raw: string): Call[] | null {
   if (MEET.test(q) && BRING.test(q) && !PAGE.test(q))
     // 开会那天不是演出那天，那一小句整个拿掉，不去改日期
     q = [...q.split(/[，。]/).filter((k) => k && !MEET.test(k) && !READY.test(k)), '一页协调会单'].join('，')
+  // 「上客点定在国际会议中心地面停车场」：定的是上客点，不是换场馆。同一句里别的话照旧听
+  const parts = q.split(/[，。]/).filter(Boolean),
+    at = parts.findIndex((k) => MEET_AT.test(k) && !/哪|什么|多久|多远|几|[吗么呢？?]$/.test(k))
+  if (at >= 0) {
+    const m = MEET_AT.exec(parts[at])!,
+      rest = parts.filter((_, i) => i !== at).join('，')
+    return [{ name: 'find_pickup', args: { choose: m[1] ?? m[2] } }, ...((rest && understand(c, rest)) || [])]
+  }
+  // 「几点散最稳」和「几点散场最合适」是一句话
+  q = q.replace(
+    /几点(?:散场?|结束|收场?)(?:才|会|是|算)*(?:最|比较|更)?(?:稳妥?|保险|放心|安全|妥当|好)(?![^，。])/,
+    '几点散场最合适',
+  )
+  const trialEnd = askTill(c, q)
+  if (trialEnd) return trialEnd
   // 主办方和场馆最常打的几句，先认
   const short = whatif(c, q) ?? sayings(c, q)
   if (short) return short
@@ -2534,7 +2558,7 @@ export function understand(c: Ctx, raw: string): Call[] | null {
   else if (!plan && (steerAsk || has(/(接驳车?|大巴|车)[^，。]{0,4}(开往|开到|去|到|往)(哪|什么地方)/))) {
     if (!sets.length) {
       if (c.event.buses > 0) ask(0, 'apply_measures')
-      else tell(0, '现在的方案里还没有接驳车。先说要派多少辆，例如「派 20 辆接驳车」，就会排出开往哪几个站。')
+      else tell(0, wouldGo)
     }
   } else if (steer)
     tell(

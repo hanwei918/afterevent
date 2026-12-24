@@ -180,6 +180,25 @@ async function byRules(c: Ctx, text: string, steps: Step[]): Promise<Answer> {
     if (setting(c) !== before) out.push(`散场设定已经改好：${setting(c)}。`)
     else if (!unsure && !calls.some((x) => x.name === 'say')) throw new Error(plainly(bad))
   }
+  // 问「要多少辆车」的，只试算给他看；说了派，才真的派
+  const only =
+    calls.length === 1 &&
+    calls[0].name === 'recommend' &&
+    Object.keys(calls[0].args).every((k) => /^(allow|max)_/.test(k))
+  if (
+    only &&
+    good &&
+    /(?:多少|几)[^，。]{0,2}(?:辆|台)/.test(text) &&
+    !/怎么办|方案|安排/.test(text) &&
+    c.event.buses > 0
+  ) {
+    const n = c.event.buses,
+      left = /降到约 [\d,]+ 人/.exec(out.join(''))?.[0]
+    c.event = { ...was, rev: c.event.rev }
+    out.unshift(
+      `约 ${n} 辆${left ? `，赶不上的${left}` : ''}。这是试算，现在的安排没有动。要照它排，说「派 ${n} 辆接驳车」。`,
+    )
+  }
   // 真改了设定的，第一句写清改了什么；后面就不能再说「设定没有动」
   const lead = spaced(changedText(c, was)),
     told = lead ? out.map((x) => x.replace(/(?:这里只是比较，)?这一场的设定没有动/g, '这里只是试算，对策没有动')) : out

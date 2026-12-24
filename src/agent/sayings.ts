@@ -1,12 +1,11 @@
 /** 主办方和场馆最常打的几句话：怎么认，怎么答。网页、命令行和 Skill 共用 */
 import { awayOf, hallOf } from './places.ts'
-import { bareOf, BUS_YUAN, busFee, endEarly, type Scenario } from '../app/state/scenario.ts'
+import { typical, bareOf, BUS_YUAN, busFee, endEarly, type Scenario } from '../app/state/scenario.ts'
 import { askSay, BUSES, EARLY, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
 import { readyOf } from '../app/state/ready.ts'
 import { about, bareText, dateText, placeText } from '../app/text/text.ts'
-import { parseGates } from '../app/analysis/tune.ts'
 import { runsheet } from '../app/sheet/runsheet.ts'
 import type { View } from '../app/state/view.ts'
 import { rideHead, type Ride } from '../app/live/after.ts'
@@ -507,6 +506,74 @@ const front = (k: string, re: RegExp): string => {
 }
 export const say = (text: (c: Ctx) => string | Promise<string>): Call => ({ name: 'say', args: { text } })
 /** 这几句单独认。都不是的返回 null，走平常那条路 */
+/** 画像只有办过的场次才有，「11 月 7 日那场」说的是过去最近的那一天 */
+const lastDay = (m: number, d: number, y?: number): string => {
+  const now = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10),
+    md = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+    year = +now.slice(0, 4)
+  return `${y ?? (md <= now.slice(5) ? year : year - 1)}-${md}`
+}
+/** 「哪个场馆适合办到十点半」：五个核对过的场馆，各按平常一场的人数，都到这个时刻散，比坐地铁的人里几成赶不上 */
+const hallsText = (end: number) => async (c: Ctx) => {
+  const rows: { name: string; n: number; left: number; share: number }[] = []
+  for (const v of c.model.packs.venues.filter((x) => !x.auto)) {
+    const s: Scenario = {
+        ...bareOf(c.event),
+        ...typical(v),
+        venue: v.id,
+        notice: undefined,
+        service: c.event.service,
+        end,
+      },
+      x = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve')
+    rows.push({
+      name: v.name,
+      n: s.attendance,
+      left: x.totals.strandedAll,
+      share: x.totals.strandedAll / Math.max(1, x.totals.demand),
+    })
+  }
+  rows.sort((a, b) => a.share - b.share)
+  const cent = (x: number) => (x < 0.01 ? '不到 1%' : `${Math.round(x * 100)}%`),
+    [best] = rows,
+    worst = rows[rows.length - 1],
+    fine = rows.filter((x) => x.share <= 0.05)
+  return `${hm(end)} 散，${best.name}最合适：坐地铁的人里约 ${cent(best.share)} 赶不上${fine.length ? '' : '，可也超过了 5%，五个场馆都偏晚'}；${worst.name}最不合适，约 ${cent(worst.share)}。\n${rows
+    .map((x) => `${x.name} ${x.n.toLocaleString('zh-CN')} 人，约 ${about(x.left)} 人赶不上（${cent(x.share)}）`)
+    .join(
+      '；',
+    )}。\n各按平常一场的人数算，只看地铁，没管档期和场地。现在这一场的设定没有动。要看哪一个，说「换到${best.name}，${hm(end)} 散场」。`
+}
+/** 还没派车就问「派车往哪开」：先按 20 辆试算一遍，不改设定 */
+export const wouldGo = async (c: Ctx): Promise<string> => {
+  const s = { ...c.event, buses: BUSES },
+    x = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve'),
+    was = await c.run<View>({ kind: 'solve', scenario: c.event }, 'agent-solve'),
+    S = c.model.packs.networks[s.service].stations
+  if (!x.shuttle?.stops.length) return '这一场哪个方向都凑不满一辆车，不用派接驳车。'
+  return `派 ${BUSES} 辆的话，开往${x.shuttle.stops.map((y) => `${placeText(S[y.stop].n)}（${y.runs} 班，约 ${about(y.riders)} 人）`).join('、')}，赶不上的从约 ${about(was.totals.strandedAll)} 人降到约 ${about(x.totals.strandedAll)} 人。这是试算，还没有派；要照它排，说「派 ${BUSES} 辆接驳车」。`
+}
+/** 问到几点散行不行、哪个场馆合适的，只比给他看，不改设定。k 是把钟点换成 # 的那一句 */
+export function tillAsk(c: Ctx, k: string, till: number): Call[] | null {
+  if (till < 1200 || till > 1470) return null
+  const ask = k.replace(/[？?。]/g, '')
+  if (
+    /^[^，]{0,4}(?:哪个|哪家|哪一?个|哪些)(?:场馆|馆|场地|体育馆|地方)[^，]{0,8}(?:办|开|演|唱|拖|散|结束|到)[^，]*#[^，]*$/.test(
+      ask,
+    )
+  )
+    return [say(hallsText(till))]
+  if (
+    till !== c.event.end &&
+    /^(?:那|如果|要是|万一)?(?:散场|结束)?(?:改|拖|推迟|延|办|开|演|唱|搞)?(?:到|在|成)?#(?:才|再)?(?:散场?|结束|收场|完)?(?:行不行|行吗|可以吗|可不可以|成不成|成吗|来得及吗|要紧吗|有没有问题)$/.test(
+      ask,
+    )
+  )
+    return [
+      { name: 'delay_curve', args: { from: hm(Math.min(till, c.event.end)), to: hm(Math.max(till, c.event.end)) } },
+    ]
+  return null
+}
 export function sayings(c: Ctx, q: string): Call[] | null {
   const ks = q.split(/[，。]/).filter(Boolean),
     has = (re: RegExp) => re.test(q),
@@ -567,19 +634,35 @@ export function sayings(c: Ctx, q: string): Call[] | null {
     if (n && c.model.packs.networks[c.event.service].stations.some((x) => bareText(x.n) === n))
       return [{ name: 'apply_measures', args: { avoid_stops: [...new Set([...(c.event.skip ?? []), n])] } }]
   }
-  // 「站口占比：奥林匹克公园 45%，奥体中心 24%」：照这份占比给站口定标
-  if (has(/站口?/) && has(/占比|定标|校准/)) {
-    const { got } = parseGates(
-      q.replace(/^.*?(?:占比|定标|校准)[^\u4e00-\u9fa5]*(?:是|为)?/, ''),
-      c.model.gates(c.event).map((g) => g.station),
-    )
-    if (got.size > 1)
-      return [
-        {
-          name: 'calibrate_gates',
-          args: { gate_shares: [...got].map(([k, n]) => `${k} ${n}%`).join('，') },
+  // 「奥林匹克公园 45%，奥体中心 24%……对得上吗」：两个以上站口带着百分数，就是拿占比来核站口。
+  // 只核对；说了「就按这个算」「定标」才改后面的推演
+  const seen = c.model.gates(c.event).flatMap((g) => {
+    const at = q.indexOf(bareText(g.station)),
+      m =
+        at < 0
+          ? null
+          : /^(?:站口?|口)?[^\d，。；、%]{0,4}(\d+(?:\.\d+)?)%/.exec(q.slice(at + bareText(g.station).length))
+    return m ? [`${g.station} ${m[1]}%`] : []
+  })
+  if (seen.length > 1) {
+    const day = /(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]/.exec(q),
+      size = /(\d+(?:\.\d+)?)万人/.exec(q),
+      end = /(\d{1,2}):(\d\d)(?=散|结束)/.exec(q)
+    const date = day && lastDay(+day[2], +day[3], day[1] ? +day[1] : undefined)
+    return [
+      {
+        name: 'calibrate_gates',
+        args: {
+          gate_shares: seen.join('，'),
+          // 我们自己查过画像的那一场，几点散、多少人是知道的
+          ...(date === '2026-11-07' && c.event.venue === 'birdnest' && { attendance: 65000, end: '21:40' }),
+          ...(date && { date }),
+          ...(size && { attendance: Math.round(+size[1] * 1e4) }),
+          ...(end && { end: `${end[1]}:${end[2]}` }),
+          ...(has(/按(?:这个|它|这份)|照(?:这个|它|这份)|定标|就这么/) && { apply: true }),
         },
-      ]
+      },
+    ]
   }
   // 「包车预算只有 3 万元，怎么安排」：是总价，不是一辆的价
   const pocket = has(NOT_PURSE) ? null : ks.findIndex((k) => PURSE().test(k))

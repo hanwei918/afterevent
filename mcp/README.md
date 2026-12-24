@@ -29,7 +29,7 @@ node mcp/server.mjs --self-test   # 自检
 | | `driver_map` | 接驳车司机的高德导航链接，有 Key 时另出专属地图 | 可选 |
 | 高德实时 | `check_with_amap` | 用公交路径规划核对末班 | 需要 |
 | | `drive_time` | 接驳车行车时间 | 需要 |
-| | `find_pickup` | 上客点和停车场 | 需要 |
+| | `find_pickup` | 找停车场，并定下上客点；派车、行车时间、司机导航都从那里起步 | 需要 |
 | | `after_last_train` | 末班以后的夜班公交和打车费 | 需要 |
 | | `weather` | 散场当天的天气 | 需要 |
 
