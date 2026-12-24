@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { effect, signal } from '@preact/signals'
 import { clock } from '../../engine/network.ts'
-import { bandOf, lastOf, lastText, nearest, type AtlasData } from '../atlas.ts'
-import { called, pickOf } from '../city.ts'
-import { small } from '../layout.ts'
-import { city } from '../page.ts'
-import { packs } from '../store.ts'
-import { night } from '../theme.ts'
+import { bandOf, lastOf, lastText, nearest, type AtlasData } from '../analysis/atlas.ts'
+import { called, pickOf } from '../state/city.ts'
+import { small } from '../state/layout.ts'
+import { city } from '../state/page.ts'
+import { packs } from '../state/store.ts'
+import { night } from '../text/theme.ts'
 import {
   cellsOf,
   DARK,

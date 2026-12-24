@@ -3,8 +3,8 @@ import { ArgError, callTool, headed, newMemo, setting, spaced, TOOLS, type Ctx, 
 import { Unknown } from './places.ts'
 import { isUndo, understand } from './local.ts'
 import { changedText } from './sayings.ts'
-import type { Scenario } from '../app/scenario.ts'
-import { AUTO_NOTE } from '../app/spot.ts'
+import type { Scenario } from '../app/state/scenario.ts'
+import { AUTO_NOTE } from '../app/state/spot.ts'
 import { goodBase, type LlmConfig } from '../amap/config.ts'
 import { mask, timed } from '../amap/rest.ts'
 

@@ -1,8 +1,8 @@
 /** 首屏讲高德的那一行。先后：专用链接没复制全；没接高德；没接通；接驳方案的复核；末班核对。
  *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
 import type { ComponentChildren } from 'preact'
-import { about, denseNow, hm, model, packs, scenario, same, shown } from '../store.ts'
-import { tunedOf } from '../dense.ts'
+import { about, denseNow, hm, model, packs, scenario, same, shown } from '../state/store.ts'
+import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
 import {
   auto,
@@ -17,15 +17,15 @@ import {
   nightNow,
   redo,
   retryMap,
-} from '../live.ts'
+} from '../live/live.ts'
 import { amapState } from '../map/amap.ts'
-import { AMAP_COUNT, LINES_SAY } from '../amap-used.ts'
-import { open, small } from '../layout.ts'
-import { earlierSay, moreAll } from '../earlier.ts'
-import { at as clockText, placeText } from '../text.ts'
-import { rideHead } from '../after.ts'
+import { AMAP_COUNT, LINES_SAY } from '../live/amap-used.ts'
+import { open, small } from '../state/layout.ts'
+import { earlierSay, moreAll } from '../live/earlier.ts'
+import { at as clockText, placeText } from '../text/text.ts'
+import { rideHead } from '../live/after.ts'
 import { toAmap } from './NeedKey.tsx'
-import { checkNow } from '../recheck.ts'
+import { checkNow } from '../live/recheck.ts'
 import { CheckLine } from './Check.tsx'
 
 const Line = ({ children }: { children: ComponentChildren }) => (

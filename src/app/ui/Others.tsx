@@ -1,5 +1,5 @@
 /** 和已有做法差在哪：每一段都有人做过，强在哪照实写。原页 2026-12-24 都打开核过 */
-import './ahead.css'
+import '../styles/ahead.css'
 
 interface Other {
   id: string

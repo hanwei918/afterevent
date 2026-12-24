@@ -1,10 +1,10 @@
 /** 大地图上单看一条接驳路线时，旁边那张说明；和保障单里去那儿看的按钮 */
 import { useEffect } from 'preact/hooks'
-import { about, hm } from '../store.ts'
-import { open } from '../layout.ts'
-import { replanned } from '../live.ts'
-import { road, roadNow, roadsNow, seeRoad, startNow, WALKS, watchRoad } from '../road.ts'
-import { approachFrom, approaching, approachNow, approachSay, findApproach } from '../approach.ts'
+import { about, hm } from '../state/store.ts'
+import { open } from '../state/layout.ts'
+import { replanned } from '../live/live.ts'
+import { road, roadNow, roadsNow, seeRoad, startNow, WALKS, watchRoad } from '../state/road.ts'
+import { approachFrom, approaching, approachNow, approachSay, findApproach } from '../live/approach.ts'
 
 /** 点了去大地图上看。高德还没给路线的不出 */
 export function RoadLinks() {

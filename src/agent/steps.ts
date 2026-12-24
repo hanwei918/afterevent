@@ -1,7 +1,7 @@
 /** 把一次工具调用写成人看得懂的一句。高德的接口名照原样留着，方便对照官方文档 */
 import { TOOLS } from './tools.ts'
 import type { Step } from './agent.ts'
-import { dateText, lineText } from '../app/text.ts'
+import { dateText, lineText } from '../app/text/text.ts'
 
 const SAY: Record<string, (v: any) => string> = {
   venue: (v) => v,

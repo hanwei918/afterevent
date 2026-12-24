@@ -1,12 +1,12 @@
 /** 场馆近景的画法：看台、路上的人、队伍、没走成的人、列车、接驳车和站牌。
  *  人在哪里由 gate.ts 定，这里只管画；底下的街区由高德或 blocks.ts 画 */
 import type { Network } from '../../engine/network.ts'
-import type { Flow } from '../flow.ts'
-import type { View } from '../view.ts'
-import { doors } from '../doors.ts'
-import { gateAt } from '../flow.ts'
-import { night } from '../theme.ts'
-import { about, darkOn, lineTag, placeText } from '../text.ts'
+import type { Flow } from '../analysis/flow.ts'
+import type { View } from '../state/view.ts'
+import { doors } from '../live/doors.ts'
+import { gateAt } from '../analysis/flow.ts'
+import { night } from '../text/theme.ts'
+import { about, darkOn, lineTag, placeText } from '../text/text.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { cramped, lens, type Camera } from './camera.ts'
 import { hit, type Box } from './angle.ts'

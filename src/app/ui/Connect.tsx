@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
-import { about, base, denseNow, hm, model, num, packs, scenario, set, shown } from '../store.ts'
-import { lineText } from '../text.ts'
-import { moreAll, moreAt, moreSay } from '../earlier.ts'
-import { lastOf } from '../last.ts'
+import { about, base, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { lineText } from '../text/text.ts'
+import { moreAll, moreAt, moreSay } from '../live/earlier.ts'
+import { lastOf } from '../analysis/last.ts'
 import {
   alerts,
   extended,
@@ -23,10 +23,10 @@ import {
   stateOf,
   used,
   type Check,
-} from '../live.ts'
-import { asks, type Ask, type Kind } from '../amap.ts'
+} from '../live/live.ts'
+import { asks, type Ask, type Kind } from '../live/amap.ts'
 import { amapState } from '../map/amap.ts'
-import { setTraffic, trafficOn } from '../traffic.ts'
+import { setTraffic, trafficOn } from '../state/traffic.ts'
 import {
   canQuery,
   clearConfig,
@@ -40,7 +40,7 @@ import {
 import { needsReload } from '../../amap/jsapi.ts'
 import { heldPass } from '../../amap/pass.ts'
 import { shortLine, tally, verdictOf } from '../../amap/verify.ts'
-import { AMAP_COUNT, AMAP_NOW, AMAP_USED, type AmapUse } from '../amap-used.ts'
+import { AMAP_COUNT, AMAP_NOW, AMAP_USED, type AmapUse } from '../live/amap-used.ts'
 import { Recheck } from './Recheck.tsx'
 import { Talk } from './Talk.tsx'
 

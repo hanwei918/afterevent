@@ -1,7 +1,7 @@
 /** 把一场的结果拆成一个个点：一个点是几个人，家在哪，几点离开场馆，或者没走成。
  *  人数和时刻全部来自推演结果；点撒在车站周围的哪一格是示意 */
-import type { Flow } from '../flow.ts'
-import type { View } from '../view.ts'
+import type { Flow } from '../analysis/flow.ts'
+import type { View } from '../state/view.ts'
 import type { Pt } from './geo.ts'
 
 export interface Dot {

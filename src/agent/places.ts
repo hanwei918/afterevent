@@ -6,9 +6,9 @@ import type { AmapRest, LngLat, Nearby } from '../amap/rest.ts'
 import type { McpClient } from '../amap/mcp.ts'
 import { alike, bare, findPoi, isDoor, type Cand } from '../amap/poi.ts'
 import { searchUri } from '../amap/uri.ts'
-import type { Packs, Venue } from '../app/scenario.ts'
-import { inBeijing, spotId, stationsNear, venueIn } from '../app/spot.ts'
-import { bareText, placeText } from '../app/text.ts'
+import type { Packs, Venue } from '../app/state/scenario.ts'
+import { inBeijing, spotId, stationsNear, venueIn } from '../app/state/spot.ts'
+import { bareText, placeText } from '../app/text/text.ts'
 import { seek, unless } from './look.ts'
 
 export interface Spot {

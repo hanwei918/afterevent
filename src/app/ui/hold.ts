@@ -1,5 +1,5 @@
 /** 单子上头的内容变长变短时，让这一节留在眼前：尽量不动，下面露不全就往上挪，挪到顶为止 */
-import { small } from '../layout.ts'
+import { small } from '../state/layout.ts'
 
 const FOR = 8000
 let stop = () => {}

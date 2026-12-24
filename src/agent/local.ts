@@ -34,15 +34,15 @@ import {
   type Ctx,
 } from './tools.ts'
 import { AREAS, awayOf, awayText, byName, coordsOf, hallOf, namesOf, NICKNAMES, noArea, typo } from './places.ts'
-import { CASES } from '../app/cases.ts'
-import { BUS_LOAD, BUS_YUAN } from '../app/scenario.ts'
+import { CASES } from '../app/analysis/cases.ts'
+import { BUS_LOAD, BUS_YUAN } from '../app/state/scenario.ts'
 import { clock as hm, type PackStation } from '../engine/network.ts'
-import { bareText, lineText } from '../app/text.ts'
-import { serviceOf } from '../app/event.ts'
+import { bareText, lineText } from '../app/text/text.ts'
+import { serviceOf } from '../app/state/event.ts'
 import { seek, seekAll, swapAll, unless, type Pick } from './look.ts'
-import { POSTS } from '../app/posts.ts'
+import { POSTS } from '../app/sheet/posts.ts'
 import { plainer, sayings } from './sayings.ts'
-import { AMAP_COUNT, AMAP_USED } from '../app/amap-used.ts'
+import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
 import { whatif } from './whatif.ts'
 
 /** name 是 say 时不调工具，把 args.text 说给用户；要现算的写成函数 */

@@ -1,9 +1,9 @@
 /** 搜一个地方：场馆、常办活动的地方、地铁站。首屏「换个地方办」和全城图共用 */
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks'
 import { canQuery } from '../../amap/config.ts'
-import { askAmap, coverage, FAILED, findPlaces, sureOf, type Hit } from '../find.ts'
-import { amapRest, amapTools, config } from '../live.ts'
-import { packs } from '../store.ts'
+import { askAmap, coverage, FAILED, findPlaces, sureOf, type Hit } from '../state/find.ts'
+import { amapRest, amapTools, config } from '../live/live.ts'
+import { packs } from '../state/store.ts'
 
 /** 请高德找的那一次：问的是哪句，找到了哪几处，或者为什么用不了 */
 interface Asked {

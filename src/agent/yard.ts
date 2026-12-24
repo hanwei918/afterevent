@@ -1,7 +1,7 @@
 /** 上客点没定的时候，从哪起步。查行车时间、找上客点和配方案的高德复核用同一处，免得两个答案对不上 */
 import type { AmapRest } from '../amap/rest.ts'
 import { parkingNear, yardOf, type Parking } from '../amap/parking.ts'
-import type { Scenario, Venue } from '../app/scenario.ts'
+import type { Scenario, Venue } from '../app/state/scenario.ts'
 
 export type Yard = NonNullable<ReturnType<typeof yardOf>>
 type Near = Awaited<ReturnType<typeof parkingNear>>

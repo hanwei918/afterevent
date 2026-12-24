@@ -15,7 +15,7 @@ import {
   tally,
   versus,
   type AtlasData,
-} from '../atlas.ts'
+} from '../analysis/atlas.ts'
 import {
   atlas,
   bandNames,
@@ -37,14 +37,14 @@ import {
   pickOf,
   ringTable,
   SOONEST,
-} from '../city.ts'
-import { hallsNear, type Hit } from '../find.ts'
-import { amapRest, config } from '../amap.ts'
+} from '../state/city.ts'
+import { hallsNear, type Hit } from '../state/find.ts'
+import { amapRest, config } from '../live/amap.ts'
 import { canQuery } from '../../amap/config.ts'
 import { searchUri } from '../../amap/uri.ts'
-import { city } from '../page.ts'
-import { packs } from '../store.ts'
-import { placeText } from '../text.ts'
+import { city } from '../state/page.ts'
+import { packs } from '../state/store.ts'
+import { placeText } from '../text/text.ts'
 import { DARK, LAMPS, LIT } from '../map/atlas.ts'
 import type { MapData } from '../map/stage.ts'
 import { CityMap, only, showPick, strayed } from './CityMap.tsx'

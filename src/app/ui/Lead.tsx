@@ -1,8 +1,8 @@
 /** 保障单最上面：还没定下任何安排时，一个按钮把主办方自己能定的排进去，当场换成有安排的那张。
  *  三招还没比完、比下来都不管用的场次，不出这个按钮 */
 import { useState } from 'preact/hooks'
-import { about, eventKey, hasLevers, movesOf, scenario } from '../store.ts'
-import { BUSES, EARLY, FEW, type Moves } from '../moves.ts'
+import { about, eventKey, hasLevers, movesOf, scenario } from '../state/store.ts'
+import { BUSES, EARLY, FEW, type Moves } from '../analysis/moves.ts'
 import { adopt } from './Moves.tsx'
 
 const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `${BUSES} 辆车` }

@@ -1,6 +1,6 @@
 /** 接驳车行车时间：先查几个站校准，没查过的站按查过的折算。网页、命令行和 MCP Server 共用 */
 import { estimateDrive } from '../engine/levers.ts'
-import type { Model, Scenario } from '../app/scenario.ts'
+import type { Model, Scenario } from '../app/state/scenario.ts'
 
 const origin = (m: Model, s: Scenario) => s.pickup ?? m.venue(s.venue)
 const PROBES = [0, 1, 0.4, 0.8, 0.2, 0.6]

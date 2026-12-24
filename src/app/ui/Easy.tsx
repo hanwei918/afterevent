@@ -1,11 +1,11 @@
 /** 「怎么办」里三招后面的一小节：只要开口的两样，请地铁把加密多撑一会儿、把最慢的站口放开。单列，不排名 */
 import { useEffect } from 'preact/hooks'
 import { computed, signal } from '@preact/signals'
-import { ask } from '../client.ts'
-import { easeName, flip, taken, thenSay, whenSay, whoSay, type Easy as Found } from '../easy.ts'
-import { TIMES } from '../moves.ts'
-import { sooner } from '../scenario.ts'
-import { eventKey, failure, movesOf, scenario, set } from '../store.ts'
+import { ask } from '../state/client.ts'
+import { easeName, flip, taken, thenSay, whenSay, whoSay, type Easy as Found } from '../analysis/easy.ts'
+import { TIMES } from '../analysis/moves.ts'
+import { sooner } from '../state/scenario.ts'
+import { eventKey, failure, movesOf, scenario, set } from '../state/store.ts'
 import { Row } from './Row.tsx'
 
 const got = signal<{ of: string; x: Found } | null>(null)

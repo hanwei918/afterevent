@@ -1,5 +1,5 @@
 /** 大地图上单看一条接驳路线，或者从检票口走到上客点的几条路：镜头怎么摆，两头的点和路怎么画 */
-import { night } from '../theme.ts'
+import { night } from '../text/theme.ts'
 import { aim, distAt, scaleOf, zoomOf, type Camera, type Seen } from './camera.ts'
 import type { Pt } from './geo.ts'
 

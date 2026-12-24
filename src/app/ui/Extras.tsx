@@ -1,6 +1,6 @@
 /** 保障单里要用高德的几块：上客点、夜班公交、司机导航 */
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { hm, model, scenario, set, shown } from '../store.ts'
+import { hm, model, scenario, set, shown } from '../state/store.ts'
 import {
   amapRest,
   amapTools,
@@ -18,13 +18,13 @@ import {
   routes,
   spots,
   walkPaths,
-} from '../live.ts'
-import { bareText, placeText } from '../text.ts'
+} from '../live/live.ts'
+import { bareText, placeText } from '../text/text.ts'
 import { NeedKey } from './NeedKey.tsx'
 import { RideRows } from './Ride.tsx'
 import { RoadLinks, WalkLink } from './Road.tsx'
 import { isOther } from '../../amap/parking.ts'
-import type { Pickup } from '../scenario.ts'
+import type { Pickup } from '../state/scenario.ts'
 import { shareMap } from '../../amap/share.ts'
 import { MAX_PATHS, stillQuery, type Still } from '../../amap/still.ts'
 import type { LngLat } from '../../amap/rest.ts'

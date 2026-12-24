@@ -1,6 +1,6 @@
 /** 末班核对：拿高德给出的各段末班倒推最晚几点进站，和我们逐班算的放在一起 */
 import type { AmapRest, LngLat, Notice, Transit } from './rest.ts'
-import { bareOf, type Model, type Scenario } from '../app/scenario.ts'
+import { bareOf, type Model, type Scenario } from '../app/state/scenario.ts'
 
 export interface Verified {
   /** 两边比的是同一个站：场馆周边的哪一站进站；高德走的是别的站时是 null，改比走出场馆 */

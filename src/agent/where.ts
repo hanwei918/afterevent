@@ -1,4 +1,4 @@
-/** 同一场演出办在哪儿能散得更晚：读全城散场时刻图里算好的数，不推演。网页「全城」那一页是同一份，见 src/app/atlas.ts */
+/** 同一场演出办在哪儿能散得更晚：读全城散场时刻图里算好的数，不推演。网页「全城」那一页是同一份，见 src/app/analysis/atlas.ts */
 import {
   byRing,
   groupsOf,
@@ -11,10 +11,10 @@ import {
   versus,
   type AtlasData,
   type Pick,
-} from '../app/atlas.ts'
-import type { Packs, Service, Venue } from '../app/scenario.ts'
-import { stationsNear, venueIn } from '../app/spot.ts'
-import { placeText } from '../app/text.ts'
+} from '../app/analysis/atlas.ts'
+import type { Packs, Service, Venue } from '../app/state/scenario.ts'
+import { stationsNear, venueIn } from '../app/state/spot.ts'
+import { placeText } from '../app/text/text.ts'
 import { clock as hm } from '../engine/network.ts'
 
 /** 按哪个站看。「全城」那一页把首钢园标在新首钢站，别处都取离得最近的站 */

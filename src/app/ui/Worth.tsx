@@ -1,11 +1,11 @@
 /** 「怎么办」里的一块：要稳，得早散多少、派多少车。早散每多 10 分钟省下的包车费，就是那 10 分钟值多少钱 */
-import './worth.css'
+import '../styles/worth.css'
 import { signal } from '@preact/signals'
-import { ask } from '../client.ts'
-import { readyOf } from '../ready.ts'
-import { bareOf, endEarly, planned, sooner, type Scenario } from '../scenario.ts'
-import { adopt, eventKey, hm, scenario, targetOf, unadopt } from '../store.ts'
-import { sureSay, type Sure, type SureRow } from '../sure.ts'
+import { ask } from '../state/client.ts'
+import { readyOf } from '../state/ready.ts'
+import { bareOf, endEarly, planned, sooner, type Scenario } from '../state/scenario.ts'
+import { adopt, eventKey, hm, scenario, targetOf, unadopt } from '../state/store.ts'
+import { sureSay, type Sure, type SureRow } from '../analysis/sure.ts'
 
 /** 目标和「配几档方案」一开始那个一样：坐地铁的 5% */
 const SHARE = 0.05,

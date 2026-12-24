@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { about, base, hasLevers, hm, hover, model, num, scenario, selected, shown } from '../store.ts'
+import { about, base, hasLevers, hm, hover, model, num, scenario, selected, shown } from '../state/store.ts'
 import { Curve } from './Curve.tsx'
 import { Cases } from './Cases.tsx'
-import { heededEdges, moreAll, moreSay } from '../earlier.ts'
-import { tightest } from '../tight.ts'
-import { afterText, placeText } from '../text.ts'
+import { heededEdges, moreAll, moreSay } from '../live/earlier.ts'
+import { tightest } from '../analysis/tight.ts'
+import { afterText, placeText } from '../text/text.ts'
 import { AmapRoute } from './AmapRoute.tsx'
-import type { View } from '../view.ts'
+import type { View } from '../state/view.ts'
 
 export function Who() {
   const v = shown.value

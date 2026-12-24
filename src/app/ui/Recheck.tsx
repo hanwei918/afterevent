@@ -1,6 +1,6 @@
 /** 高德复核接驳车：同一套方案，换成高德此刻的行车时间再走一遍。方案和人数都不跟着变，除非人点「按这个路况重排」 */
-import './live.css'
-import { about, busy, hm, set, shown } from '../store.ts'
+import '../styles/live.css'
+import { about, busy, hm, set, shown } from '../state/store.ts'
 import { canQuery } from '../../amap/config.ts'
 import {
   backToPlan,
@@ -17,7 +17,7 @@ import {
   replanned,
   replanNote,
   yardNow,
-} from '../live.ts'
+} from '../live/live.ts'
 
 export function Recheck() {
   const v = shown.value

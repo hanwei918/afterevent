@@ -1,6 +1,6 @@
 /** 标题下面那一行：高德此刻的路况下，这套接驳方案几班接不上、约剩多少人；右边直接按路况重排 */
-import { about, hm } from '../store.ts'
-import { backToPlan, checkNow, driveNote, replan, replanNote } from '../recheck.ts'
+import { about, hm } from '../state/store.ts'
+import { backToPlan, checkNow, driveNote, replan, replanNote } from '../live/recheck.ts'
 import { toAmap } from './NeedKey.tsx'
 
 export function CheckLine() {

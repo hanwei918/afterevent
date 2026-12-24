@@ -1,9 +1,9 @@
 /** 先写下来，等那一晚过去再对：开演以前写下的三场，写下以后不改 */
-import './ahead.css'
-import { asStep } from '../address.ts'
-import { CHECKS, layout, rowsOf, shortOf, WRITTEN, type Show, type Written } from '../ahead.ts'
-import { repin } from '../axis.ts'
-import { moveTo } from '../move.ts'
+import '../styles/ahead.css'
+import { asStep } from '../state/address.ts'
+import { CHECKS, layout, rowsOf, shortOf, WRITTEN, type Show, type Written } from '../analysis/ahead.ts'
+import { repin } from '../state/axis.ts'
+import { moveTo } from '../state/move.ts'
 
 /** 照写下的那份设定打开，不看案例后来有没有改过 */
 const open = (x: Show) =>

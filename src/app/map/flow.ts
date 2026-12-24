@@ -1,10 +1,10 @@
 /** 人流的参考画法：整夜画成一条越走越细的河，某一刻画成会动的点，另有一张「场馆门口」小图。
  *  只认画布、投影函数和 flow.ts 的数据，不依赖 stage.ts */
 import type { Network } from '../../engine/network.ts'
-import type { Flow } from '../flow.ts'
-import { gateAt, leaving, passes } from '../flow.ts'
-import { night } from '../theme.ts'
-import { about } from '../text.ts'
+import type { Flow } from '../analysis/flow.ts'
+import { gateAt, leaving, passes } from '../analysis/flow.ts'
+import { night } from '../text/theme.ts'
+import { about } from '../text/text.ts'
 import { along, type Poly, type Pt } from './geo.ts'
 import { FONT, follow, type Box, type Frame } from './rails.ts'
 

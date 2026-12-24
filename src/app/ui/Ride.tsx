@@ -1,11 +1,11 @@
 /** 剩下的人半夜怎么回：先一句话，再每个片区一行。
  *  接上高德、采用方案以后自己会查；没采用方案时点一下就查。「怎么办」和保障单用的是同一份 */
-import { about, hasLevers, hm, packs, shown } from '../store.ts'
+import { about, hasLevers, hm, packs, shown } from '../state/store.ts'
 import { canQuery } from '../../amap/config.ts'
 import { dayText } from '../../amap/date.ts'
-import { config, findNight, nightNow } from '../live.ts'
-import { rideHome } from '../after.ts'
-import { at as clockText, placeText } from '../text.ts'
+import { config, findNight, nightNow } from '../live/live.ts'
+import { rideHome } from '../live/after.ts'
+import { at as clockText, placeText } from '../text/text.ts'
 
 /** 查到的结论、几点查的、每个片区一行 */
 export function RideRows() {

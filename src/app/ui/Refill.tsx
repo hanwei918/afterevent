@@ -1,8 +1,8 @@
 /** 散场后回填：保障单页最下面的一节。一格一格敲实际的数，和单子上估的并排，说先改哪一项。
  *  怎么比、怎么说在 review.ts，数存在哪在 refill.ts */
 import { useEffect, useState } from 'preact/hooks'
-import { ask } from '../client.ts'
-import { fill, real, wipe } from '../refill.ts'
+import { ask } from '../state/client.ts'
+import { fill, real, wipe } from '../state/refill.ts'
 import {
   adviceOf,
   clockOf,
@@ -16,12 +16,12 @@ import {
   type Change,
   type Fit,
   type Try,
-} from '../review.ts'
-import type { Runsheet } from '../runsheet.ts'
-import type { Scenario } from '../scenario.ts'
-import { at } from '../text.ts'
-import { model, same, scenario, set } from '../store.ts'
-import './refill.css'
+} from '../sheet/review.ts'
+import type { Runsheet } from '../sheet/runsheet.ts'
+import type { Scenario } from '../state/scenario.ts'
+import { at } from '../text/text.ts'
+import { model, same, scenario, set } from '../state/store.ts'
+import '../styles/refill.css'
 
 /** 让引擎试一遍改成多少。边打字边改的，停手半秒再算 */
 function useFit(s: Scenario, tries?: Try): Fit | null {

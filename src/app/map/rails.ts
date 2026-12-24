@@ -1,6 +1,6 @@
 /** 地图上几样公用的东西：每段轨道的走向、一帧画面、不打架的字 */
 import type { NetworkPack } from '../../engine/network.ts'
-import { segments } from '../flow.ts'
+import { segments } from '../analysis/flow.ts'
 import { poly, world, type Poly, type Pt } from './geo.ts'
 
 /** 往哪画、怎么投影。project 收 world() 的坐标，回屏幕像素；z 是线宽和字的倍数，和 stage.ts 的算法一样取 k / 330000 */

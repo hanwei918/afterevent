@@ -1,6 +1,6 @@
 /** 时间轴长高、收起。版面一次到位，地图只重新对准一次；看见的动作全靠位移，不逐帧排版，也不逐帧重画 */
 import { signal } from '@preact/signals'
-import { small, tall } from '../layout.ts'
+import { small, tall } from '../state/layout.ts'
 import { stage } from './MapView.tsx'
 
 const TIME = 420,

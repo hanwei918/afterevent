@@ -1,4 +1,4 @@
-import { about, busy, clock, hm, overview, shown, told } from '../store.ts'
+import { about, busy, clock, hm, overview, shown, told } from '../state/store.ts'
 
 /** 时间轴左边的读数，兼作曲线的图例：默认是整夜的合计；播放或拖时间轴时，是那一刻 */
 export function Clock() {

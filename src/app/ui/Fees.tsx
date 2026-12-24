@@ -1,6 +1,6 @@
 /** 保障单底下填单价：包车每辆多少、引导员每人多少。跟着网址走，只改钱，人数不重算 */
-import { busFee } from '../scenario.ts'
-import { num, scenario, set } from '../store.ts'
+import { busFee } from '../state/scenario.ts'
+import { num, scenario, set } from '../state/store.ts'
 
 export function Fee({
   unit = '元',

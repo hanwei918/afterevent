@@ -1,6 +1,6 @@
 /** 点云底上的场馆：照它真实的形状，用暖色的点把檐口、屋架、墙上的斜撑和看台描出来，是画面上最亮的一处。
  *  点钉在场馆身上，转镜头时不会顺着线爬 */
-import { night } from '../theme.ts'
+import { night } from '../text/theme.ts'
 import { frameOf, outline } from './blocks.ts'
 import { lens, type Camera } from './camera.ts'
 import type { Pt } from './geo.ts'

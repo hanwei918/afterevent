@@ -4,9 +4,9 @@ import weekend from '../../data/packs/network-weekend.json' with { type: 'json' 
 import venues from '../../data/app/venues.json' with { type: 'json' }
 import places from '../../data/app/places.json' with { type: 'json' }
 import people from '../../data/app/people.json' with { type: 'json' }
-import { DEFAULTS, Model, typical, type Packs, type Scenario } from '../app/scenario.ts'
-import { handle, type Job } from '../app/worker.ts'
-import type { View } from '../app/view.ts'
+import { DEFAULTS, Model, typical, type Packs, type Scenario } from '../app/state/scenario.ts'
+import { handle, type Job } from '../app/state/worker.ts'
+import type { View } from '../app/state/view.ts'
 import type { Walked } from '../engine/walk.ts'
 import { AmapRest, type Drive, type LngLat } from '../amap/rest.ts'
 import { amapMcp } from '../amap/mcp.ts'

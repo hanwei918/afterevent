@@ -1,10 +1,10 @@
-import './apart.css'
+import '../styles/apart.css'
 import { signal } from '@preact/signals'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { ask } from '../client.ts'
-import { busSay, howOf, rowsOf, type Apart as Four, type Row } from '../apart.ts'
-import { model, same, scenario } from '../store.ts'
-import type { Scenario } from '../scenario.ts'
+import { ask } from '../state/client.ts'
+import { busSay, howOf, rowsOf, type Apart as Four, type Row } from '../analysis/apart.ts'
+import { model, same, scenario } from '../state/store.ts'
+import type { Scenario } from '../state/scenario.ts'
 
 /** 算到哪儿给到哪儿；记着是哪一场的，换了场次就不再显示 */
 const four = signal<{ of: Scenario; x: Four } | null>(null)

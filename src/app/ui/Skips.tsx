@@ -1,7 +1,7 @@
 /** 接驳车开往哪几处：交管不让停、不想去的，在这里排除，去处当场重新挑 */
 import { signal } from '@preact/signals'
-import { about, busy, model, scenario, set, shown } from '../store.ts'
-import { bareText, placeText } from '../text.ts'
+import { about, busy, model, scenario, set, shown } from '../state/store.ts'
+import { bareText, placeText } from '../text/text.ts'
 
 /** 排除之前剩多少人：排除以后好说代价 */
 const was = signal<number | null>(null)

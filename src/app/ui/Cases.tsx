@@ -1,10 +1,10 @@
 import { useRef } from 'preact/hooks'
-import { asStep } from '../address.ts'
-import { repin } from '../axis.ts'
-import { CASES, caseScenario, isCase, type Case } from '../cases.ts'
-import { moveTo } from '../move.ts'
-import { about, eventKey, hm, scenario, unnoticed } from '../store.ts'
-import { lineText } from '../text.ts'
+import { asStep } from '../state/address.ts'
+import { repin } from '../state/axis.ts'
+import { CASES, caseScenario, isCase, type Case } from '../analysis/cases.ts'
+import { moveTo } from '../state/move.ts'
+import { about, eventKey, hm, scenario, unnoticed } from '../state/store.ts'
+import { lineText } from '../text/text.ts'
 import { hold } from './hold.ts'
 
 /** 每一场都从头摆起，上一场的对策不带过来；按返回能退回刚才那一场 */

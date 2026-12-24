@@ -1,7 +1,7 @@
 import { canQuery } from '../../amap/config.ts'
-import { config, measureWalks, useWalks, walked, walkNote, walkSwap } from '../live.ts'
-import { about, hm, num, scenario, set } from '../store.ts'
-import { swapSay, WALKS } from '../walks.ts'
+import { config, measureWalks, useWalks, walked, walkNote, walkSwap } from '../live/live.ts'
+import { about, hm, num, scenario, set } from '../state/store.ts'
+import { swapSay, WALKS } from '../live/walks.ts'
 
 /** 走到车站的路，换一种量法差多少，和千舆那晚对不对得上 */
 export function Far() {

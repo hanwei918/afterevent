@@ -1,6 +1,6 @@
 /** 没接高德时，近景里的街区：楼、路、水面、绿地、地铁走向和路名，还有从场馆走到站口的路。
  *  数据一个场馆一份，用到才加载；镜头和高德三维视图是同一个（camera.ts） */
-import { night } from '../theme.ts'
+import { night } from '../text/theme.ts'
 import { lens, type Camera } from './camera.ts'
 import { poly, world, type Poly, type Pt } from './geo.ts'
 import { KM } from './people.ts'

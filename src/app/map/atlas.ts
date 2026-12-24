@@ -2,8 +2,8 @@
  *  整座城是一面灯：每盏灯管一小块地，亮度看离它最近的那个站最晚几点散场，散得越晚越亮；拖到某个时刻，来不及的地方就灭。
  *  灯的明暗是紧挨着那个站办的数，离站远的要多走一段，得比它早散：图下面要带上 atlas.ts 的 noteOf() 那行小字 */
 import type { NetworkPack } from '../../engine/network.ts'
-import { night } from '../theme.ts'
-import { bareText } from '../text.ts'
+import { night } from '../text/theme.ts'
+import { bareText } from '../text/text.ts'
 import { world, type Poly, type Pt } from './geo.ts'
 import { FONT, follow, type Box, type Frame } from './rails.ts'
 

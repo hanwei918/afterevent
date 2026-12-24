@@ -1,11 +1,11 @@
 /** 放完以后时间轴上那一行：没坐上的人有多少，一个按钮让他们回家，再一个按钮去看协调会单 */
 import { useEffect, useRef } from 'preact/hooks'
-import { bringHome, easy, easyText, finale } from '../finale.ts'
-import { open, small } from '../layout.ts'
-import { FEW } from '../moves.ts'
-import { play, whole } from '../playback.ts'
-import { after, bare, base, selected, shown, tab, type Tab } from '../store.ts'
-import { about, gap } from '../text.ts'
+import { bringHome, easy, easyText, finale } from '../state/finale.ts'
+import { open, small } from '../state/layout.ts'
+import { FEW } from '../analysis/moves.ts'
+import { play, whole } from '../state/playback.ts'
+import { after, bare, base, selected, shown, tab, type Tab } from '../state/store.ts'
+import { about, gap } from '../text/text.ts'
 import { bring } from './unfold.ts'
 
 /** 右边的单子抽出来翻到哪一页；手机上翻到下面那一页 */

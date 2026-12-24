@@ -2,9 +2,9 @@
 import { useEffect, useMemo } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { signal } from '@preact/signals'
-import { base, clock, hm, hover, model, overview, selected, shown } from '../store.ts'
-import { small } from '../layout.ts'
-import { about, afterText, bareText, darkOn, lineTag, lineText, placeText } from '../text.ts'
+import { base, clock, hm, hover, model, overview, selected, shown } from '../state/store.ts'
+import { small } from '../state/layout.ts'
+import { about, afterText, bareText, darkOn, lineTag, lineText, placeText } from '../text/text.ts'
 import {
   aboard,
   changeOf,
@@ -17,12 +17,12 @@ import {
   type Panel,
   type Row,
   type Str,
-} from '../diagram.ts'
-import { ALL, keyLines, linesIn, look, riders, tripIn } from '../focus.ts'
+} from '../text/diagram.ts'
+import { ALL, keyLines, linesIn, look, riders, tripIn } from '../state/focus.ts'
 import { bring } from './unfold.ts'
-import type { Flow } from '../flow.ts'
+import type { Flow } from '../analysis/flow.ts'
 import type { Leg } from '../../engine/scan.ts'
-import type { BusRun, View } from '../view.ts'
+import type { BusRun, View } from '../state/view.ts'
 import type { ShuttleStopPlan } from '../../engine/levers.ts'
 
 /** 横轴。收起和展开共用一把，拖起来手感才一样 */

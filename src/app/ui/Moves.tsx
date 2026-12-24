@@ -1,5 +1,5 @@
 /** 「怎么办」的前两步：先比三招，哪一样最管用；再看自己能定的都做了，还值不值得去求地铁 */
-import './how.css'
+import '../styles/how.css'
 import { useEffect } from 'preact/hooks'
 import {
   askSay,
@@ -13,10 +13,10 @@ import {
   wanOf,
   type Move,
   type Moves as Compared,
-} from '../moves.ts'
-import { busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../scenario.ts'
-import { denseSay, matters, TEN } from '../dense.ts'
-import { easeName, taken } from '../easy.ts'
+} from '../analysis/moves.ts'
+import { busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../state/scenario.ts'
+import { denseSay, matters, TEN } from '../analysis/dense.ts'
+import { easeName, taken } from '../analysis/easy.ts'
 import {
   about,
   denseNow,
@@ -32,7 +32,7 @@ import {
   set,
   shown,
   tab,
-} from '../store.ts'
+} from '../state/store.ts'
 import { easyBusy, easyOfNow } from './Easy.tsx'
 import { Row } from './Row.tsx'
 

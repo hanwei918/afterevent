@@ -1,7 +1,7 @@
 /** 一张 A4 纸。屏幕上和打出来是同一份：排得下排不下由 sheet.ts 算，样子在 doc.css */
 import qrcode from 'qrcode-generator'
-import { about } from '../text.ts'
-import { codeGrid, keep, widthOf, type Block, type Mark, type Scale, type Sheet } from '../sheet.ts'
+import { about } from '../text/text.ts'
+import { codeGrid, keep, widthOf, type Block, type Mark, type Scale, type Sheet } from '../sheet/sheet.ts'
 
 const kept = new Map<string, string>()
 /** 二维码画成一条路径：打印时放多大都不糊 */

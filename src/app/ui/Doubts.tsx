@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks'
-import { about, band, model, scenario, sense, senseNow, shown, spread, same } from '../store.ts'
-import { DOUBTS, doubtsOf, spanOf } from '../doubt.ts'
+import { about, band, model, scenario, sense, senseNow, shown, spread, same } from '../state/store.ts'
+import { DOUBTS, doubtsOf, spanOf } from '../analysis/doubt.ts'
 
 /** 误差有多大，哪条假设最要紧：上面一排是一起变 48 次，下面一次只动一项，同一把尺子 */
 export function Doubts() {

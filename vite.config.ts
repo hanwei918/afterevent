@@ -4,7 +4,7 @@ import preact from '@preact/preset-vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { cpSync, readFileSync } from 'node:fs'
 import { LEGAL } from './tools/legal.ts'
-import { opening } from './src/app/ready.ts'
+import { opening } from './src/app/state/ready.ts'
 import { clock } from './src/engine/network.ts'
 export default defineConfig(({ mode }) => ({
   base: './',

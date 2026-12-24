@@ -1,6 +1,6 @@
 /** 「怎么办」：先比三招，再看要不要求地铁，再配几档方案；想自己一项项调的，都收在最后 */
 import { useEffect } from 'preact/hooks'
-import { config, driveSay } from '../live.ts'
+import { config, driveSay } from '../live/live.ts'
 import { canQuery } from '../../amap/config.ts'
 import { Moves } from './Moves.tsx'
 import { Ride } from './Ride.tsx'
@@ -10,10 +10,10 @@ import { Worth } from './Worth.tsx'
 import { Skips } from './Skips.tsx'
 import { Recheck } from './Recheck.tsx'
 import { NeedKey } from './NeedKey.tsx'
-import { BUS_LOAD, busFee, endEarly, gainNote, planned, sooner, withLine } from '../scenario.ts'
-import { afterText, lineText, placeText, worse } from '../text.ts'
-import { MAX_BUSES, type Steady } from '../worker.ts'
-import { extMax } from '../recommend.ts'
+import { BUS_LOAD, busFee, endEarly, gainNote, planned, sooner, withLine } from '../state/scenario.ts'
+import { afterText, lineText, placeText, worse } from '../text/text.ts'
+import { MAX_BUSES, type Steady } from '../state/worker.ts'
+import { extMax } from '../analysis/recommend.ts'
 import {
   about,
   after,
@@ -36,7 +36,7 @@ import {
   unguided,
   unguidedNow,
   valueAt,
-} from '../store.ts'
+} from '../state/store.ts'
 
 export function How() {
   const s = scenario.value,

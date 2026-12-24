@@ -2,8 +2,8 @@
  *  每分钟有多少人在哪里，全部来自人流流水（flow.ts），点数和它对得上；坐哪个座位、贴着路的哪一侧走是示意。
  *  坐标是以场馆为原点的米，x 向东，y 向南 */
 import type { Network } from '../../engine/network.ts'
-import type { Flow } from '../flow.ts'
-import type { View } from '../view.ts'
+import type { Flow } from '../analysis/flow.ts'
+import type { View } from '../state/view.ts'
 import type { Pt } from './geo.ts'
 import { KM, rand } from './people.ts'
 

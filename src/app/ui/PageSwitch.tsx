@@ -1,5 +1,5 @@
-import { page } from '../page.ts'
-import { play } from '../store.ts'
+import { page } from '../state/page.ts'
+import { play } from '../state/store.ts'
 
 const PAGES = [
   ['show', '这一场'],

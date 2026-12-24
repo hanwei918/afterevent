@@ -1,10 +1,10 @@
 /** 高德复核接驳车：方案一个字不动，只把同一张发车表放进高德此刻的行车时间里走一遍，看剩多少人、几班到站时接不上末班。
  *  网页、命令行和 MCP Server 共用。查不齐就整个不算，不拿半套高德、半套估算拼出一个数 */
-import type { Scenario } from '../app/scenario.ts'
-import type { Job } from '../app/worker.ts'
+import type { Scenario } from '../app/state/scenario.ts'
+import type { Job } from '../app/state/worker.ts'
 import type { TableRun, Walked } from '../engine/walk.ts'
 import { clock as hm } from '../engine/network.ts'
-import { about, placeText } from '../app/text.ts'
+import { about, placeText } from '../app/text/text.ts'
 import { AmapError, jamKm, type Drive } from './rest.ts'
 
 /** 一套方案最多查这么多个去处 */

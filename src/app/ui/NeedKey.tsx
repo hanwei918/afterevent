@@ -1,7 +1,7 @@
-import { tab } from '../store.ts'
+import { tab } from '../state/store.ts'
 import { canQuery } from '../../amap/config.ts'
-import { config } from '../live.ts'
-import { open } from '../layout.ts'
+import { config } from '../live/live.ts'
+import { open } from '../state/layout.ts'
 
 /** 翻到「依据」页的高德那一节 */
 export function toAmap() {

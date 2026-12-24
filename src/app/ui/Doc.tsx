@@ -19,29 +19,29 @@ import {
   unguided,
   unguidedNow,
   unnoticed,
-} from '../store.ts'
-import { ask } from '../client.ts'
-import { asText, runsheet, spanOf, type Runsheet } from '../runsheet.ts'
-import type { Late, Service } from '../scenario.ts'
-import { onDate } from '../event.ts'
-import type { View } from '../view.ts'
-import { dateText, placeText } from '../text.ts'
-import { brief, briefSheet, briefText, whatIf, type Risks } from '../brief.ts'
-import { waysOf } from '../moves.ts'
-import { onSheet } from '../onsheet.ts'
-import { postPage, postsOf, type Post } from '../posts.ts'
-import { annexPages } from '../annex.ts'
-import { sheetText, type Sheet } from '../sheet.ts'
-import { open, SHEET, small } from '../layout.ts'
+} from '../state/store.ts'
+import { ask } from '../state/client.ts'
+import { asText, runsheet, spanOf, type Runsheet } from '../sheet/runsheet.ts'
+import type { Late, Service } from '../state/scenario.ts'
+import { onDate } from '../state/event.ts'
+import type { View } from '../state/view.ts'
+import { dateText, placeText } from '../text/text.ts'
+import { brief, briefSheet, briefText, whatIf, type Risks } from '../sheet/brief.ts'
+import { waysOf } from '../analysis/moves.ts'
+import { onSheet } from '../sheet/onsheet.ts'
+import { postPage, postsOf, type Post } from '../sheet/posts.ts'
+import { annexPages } from '../sheet/annex.ts'
+import { sheetText, type Sheet } from '../sheet/sheet.ts'
+import { open, SHEET, small } from '../state/layout.ts'
 import { DriverMap, Night, PickupSpot } from './Extras.tsx'
 import { Fee, Fees } from './Fees.tsx'
-import { CAB_BAYS, CAB_MIN, cabsBasis, cabsSay } from '../cabs.ts'
+import { CAB_BAYS, CAB_MIN, cabsBasis, cabsSay } from '../analysis/cabs.ts'
 import { Lead, leadText } from './Lead.tsx'
 import { Paper } from './Paper.tsx'
 import { Skips } from './Skips.tsx'
 import { Refill } from './Refill.tsx'
-import { real } from '../refill.ts'
-import { mainOf, reviewPage } from '../review.ts'
+import { real } from '../state/refill.ts'
+import { mainOf, reviewPage } from '../sheet/review.ts'
 import {
   alerts,
   extended,
@@ -54,7 +54,7 @@ import {
   replanned,
   replanNote,
   toConfirm,
-} from '../live.ts'
+} from '../live/live.ts'
 
 /** 单子上另外要算的几样：晚散几分钟各剩多少人，延时没批、最近的站封了会怎样。算出几行先写几行 */
 function useMore(v: View | null) {
@@ -181,6 +181,9 @@ export function Doc() {
   const [done, setDone] = useState(''),
     [stuck, setStuck] = useState(false),
     [zoom, setZoom] = useState(zoomOf),
+    // 点打印时还有数没算完：记下要打哪一份，算完自己打开打印窗口
+    [due, setDue] = useState<'page' | 'all' | null>(null),
+    ready = useRef<((all: boolean) => void) | null>(null),
     desk = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const fit = () => setZoom(zoomOf())
@@ -197,6 +200,11 @@ export function Doc() {
       night.inert = false
     }
   }, [over])
+  useEffect(() => {
+    if (!due || !ready.current) return
+    setDue(null)
+    ready.current(due === 'all')
+  })
   const list = sheets.map(([k]) => k),
     pick: Key = list.includes(at.value) ? at.value : '协调会单'
   useLayoutEffect(() => desk.current?.scrollTo(0, 0), [pick])
@@ -252,6 +260,14 @@ export function Doc() {
       setStuck(!began)
     }, 500)
   }
+  ready.current = wait ? null : print
+  /** 没算完就等一等；再点一下，照现在的样子先打草稿 */
+  const ask = (k: 'page' | 'all') => {
+    if (!wait || due === k) {
+      setDue(null)
+      print(k === 'all')
+    } else setDue(k)
+  }
   const part = pick === '附件' ? `附件 ${mine.length} 页` : '这一页'
   return (
     <article class="doc">
@@ -274,11 +290,11 @@ export function Doc() {
       </details>
       <div class="doc-act no-print">
         {/* 最上面有主按钮时，打印先让一步 */}
-        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => print(false)}>
-          打印{part}
+        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('page')}>
+          {due === 'page' ? '先打印草稿' : `打印${part}`}
         </button>
-        <button class="quiet" onClick={() => print(true)}>
-          打印全部 {total} 页
+        <button class="quiet" onClick={() => ask('all')}>
+          {due === 'all' ? '先打印草稿' : `打印全部 ${total} 页`}
         </button>
         <button
           class="quiet"
@@ -292,14 +308,23 @@ export function Doc() {
         <p class={wait ? 'note strong' : 'note'} aria-live="polite">
           {stuck
             ? '这里不让打印。换成用浏览器直接打开本页，或者先复制文字。'
-            : wait
-              ? `${wait}还在算，十几秒后再打印、复制。`
-              : '要存成 PDF，在打印窗口里选「另存为 PDF」。'}
+            : due && wait
+              ? `${wait}还在算，算完自动打开打印窗口。`
+              : wait
+                ? `${wait}还在算，十几秒就好。点打印会等它算完。`
+                : '要存成 PDF，在打印窗口里选「另存为 PDF」。'}
         </p>
       </div>
       <div class="doc-list no-print" role="group" aria-label="看哪一张">
         {sheets.map(([k, xs]) => (
-          <button key={k} aria-pressed={k === pick} onClick={() => (at.value = k)}>
+          <button
+            key={k}
+            aria-pressed={k === pick}
+            onClick={() => {
+              setDue(null)
+              at.value = k
+            }}
+          >
             <i>{xs.length > 1 ? `${from(k)} 到 ${from(k) + xs.length - 1}` : from(k)}</i>
             <b>{k}</b>
             <span>{FOR[k]}</span>

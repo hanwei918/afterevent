@@ -1,8 +1,8 @@
 /** 「怎么办」的第三步：定个目标，配出几档方案带去开会 */
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { drivesFor } from '../live.ts'
-import { small } from '../layout.ts'
-import { busFee, planned, type Scenario } from '../scenario.ts'
+import { drivesFor } from '../live/live.ts'
+import { small } from '../state/layout.ts'
+import { busFee, planned, type Scenario } from '../state/scenario.ts'
 import {
   about,
   adopt,
@@ -18,9 +18,9 @@ import {
   tiers,
   tiersNow,
   unadopt,
-} from '../store.ts'
-import { wanOf } from '../moves.ts'
-import { bestOf, titleOf, type Tier } from '../tiers.ts'
+} from '../state/store.ts'
+import { wanOf } from '../analysis/moves.ts'
+import { bestOf, titleOf, type Tier } from '../analysis/tiers.ts'
 import { Row } from './Row.tsx'
 
 const STAGE = { own: '不另求地铁', one: '只求地铁一件事', all: '能求的都求' }

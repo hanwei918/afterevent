@@ -1,11 +1,11 @@
-import './curve.css'
+import '../styles/curve.css'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { PART } from '../cutoff.ts'
-import { doubtsOf } from '../doubt.ts'
-import { open, small } from '../layout.ts'
-import { calmOf, limitOf, RIBBON, spanAt, whole, type Rung } from '../ribbon.ts'
-import { fillRibbon, ribbonNow } from '../ribbon-now.ts'
-import { planned } from '../scenario.ts'
+import { PART } from '../analysis/cutoff.ts'
+import { doubtsOf } from '../analysis/doubt.ts'
+import { open, small } from '../state/layout.ts'
+import { calmOf, limitOf, RIBBON, spanAt, whole, type Rung } from '../analysis/ribbon.ts'
+import { fillRibbon, ribbonNow } from '../analysis/ribbon-now.ts'
+import { planned } from '../state/scenario.ts'
 import {
   about,
   after,
@@ -25,7 +25,7 @@ import {
   steepest,
   valueAt,
   type CurvePoint,
-} from '../store.ts'
+} from '../state/store.ts'
 import { long } from './Runs.tsx'
 
 /** 图的上面留两行：读数一行，放心散和底线的钟点一行，都不压在线上 */

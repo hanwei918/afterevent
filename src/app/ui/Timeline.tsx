@@ -20,23 +20,23 @@ import {
   shown,
   tab,
   told,
-} from '../store.ts'
-import { caption, moment, whole } from '../playback.ts'
+} from '../state/store.ts'
+import { caption, moment, whole } from '../state/playback.ts'
 import { Clock } from './Clock.tsx'
-import { small, tall, touring } from '../layout.ts'
-import { crowdest } from '../tour.ts'
-import { axisOf, plannedEnd } from '../axis.ts'
-import { afterText, lineText, placeText, darkOn, lineTag } from '../text.ts'
-import { halfAt, longer, missOf, ours, waysNear } from '../diagram.ts'
-import { countRiders, linesIn, tripIn } from '../focus.ts'
-import { canSing, encore, sing, singTo, SONG, songs, unsing } from '../encore.ts'
+import { small, tall, touring } from '../state/layout.ts'
+import { crowdest } from '../state/tour.ts'
+import { axisOf, plannedEnd } from '../state/axis.ts'
+import { afterText, lineText, placeText, darkOn, lineTag } from '../text/text.ts'
+import { halfAt, longer, missOf, ours, waysNear } from '../text/diagram.ts'
+import { countRiders, linesIn, tripIn } from '../state/focus.ts'
+import { canSing, encore, sing, singTo, SONG, songs, unsing } from '../analysis/encore.ts'
 import { LinePick, long, pointAt, Runs, timeAt, type Frame } from './Runs.tsx'
 import { folding, unfold } from './unfold.ts'
-import { finale } from '../finale.ts'
+import { finale } from '../state/finale.ts'
 import { Finale } from './Finale.tsx'
-import { dear, dearKey } from '../dear-now.ts'
-import type { Scenario } from '../scenario.ts'
-import type { View } from '../view.ts'
+import { dear, dearKey } from '../analysis/dear-now.ts'
+import type { Scenario } from '../state/scenario.ts'
+import type { View } from '../state/view.ts'
 
 const H_AREA = 62,
   GAP = 8,

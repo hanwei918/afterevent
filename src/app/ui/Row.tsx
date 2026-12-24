@@ -1,7 +1,7 @@
 /** 一种安排一行：叫什么、谁点头、还剩多少人；横条红的是还剩的，绿的是送走的。
  *  比三招时换成少了多少人：绿的是少掉的，细线是八成情形。三招和几档方案共用 */
 import type { ComponentChildren } from 'preact'
-import { about } from '../store.ts'
+import { about } from '../state/store.ts'
 
 export function Row({
   title,

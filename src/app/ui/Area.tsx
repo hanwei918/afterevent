@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { base, hm, model, selected, shown } from '../store.ts'
-import { small } from '../layout.ts'
-import { about, afterText, placeText } from '../text.ts'
+import { base, hm, model, selected, shown } from '../state/store.ts'
+import { small } from '../state/layout.ts'
+import { about, afterText, placeText } from '../text/text.ts'
 import { AmapRoute } from './AmapRoute.tsx'
 import { CheckOne } from './Connect.tsx'
-import { heeded, moreAt, moreSay } from '../earlier.ts'
-import { checked } from '../live.ts'
-import type { View } from '../view.ts'
+import { heeded, moreAt, moreSay } from '../live/earlier.ts'
+import { checked } from '../live/live.ts'
+import type { View } from '../state/view.ts'
 
 /** 屏幕窄的时候，卡片会压着标题：先收窄，收到底还压着就挪到标题下面 */
 const LEAST = 236

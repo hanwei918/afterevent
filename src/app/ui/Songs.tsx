@@ -1,13 +1,13 @@
 /** 「住这里，还能听几首返场」：首屏那一行，换成这种看法以后的大字和图例，存成图。
  *  给主办方开演前发给观众看，不是给谁一个人查路用的 */
 import { useEffect, useState } from 'preact/hooks'
-import { home, showSongs, stays } from '../home.ts'
-import { small } from '../layout.ts'
-import { poster, saveFile } from '../poster.ts'
-import { bigText, rowText, SONG, TIERS, type Stay } from '../songs.ts'
-import { about, hm } from '../store.ts'
-import { placeText } from '../text.ts'
-import { night } from '../theme.ts'
+import { home, showSongs, stays } from '../state/home.ts'
+import { small } from '../state/layout.ts'
+import { poster, saveFile } from '../sheet/poster.ts'
+import { bigText, rowText, SONG, TIERS, type Stay } from '../analysis/songs.ts'
+import { about, hm } from '../state/store.ts'
+import { placeText } from '../text/text.ts'
+import { night } from '../text/theme.ts'
 
 /** 站名是一块翻牌，点了换一站 */
 function Live({ name, onClick }: { name: string; onClick: () => void }) {
