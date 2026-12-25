@@ -1,7 +1,7 @@
 /** 问「为什么」的：某个站为什么排队久、为什么不只派车、为什么是 20 辆、为什么要早散。
  *  数字都现推演，只回答，不改设定 */
 import { bareOf, busFee, planned, type Scenario } from '../app/state/scenario.ts'
-import { BUSES, EARLY } from '../app/analysis/moves.ts'
+import { fleet, EARLY } from '../app/analysis/moves.ts'
 import { tunedOf } from '../app/analysis/dense.ts'
 import { gateRate } from '../app/state/knobs.ts'
 import { about, bareText, gap, lessOf, placeText } from '../app/text/text.ts'
@@ -58,16 +58,18 @@ async function carsText(c: Ctx, n: number): Promise<string> {
     [only, more, both] = [
       await leftOf(c, { ...s, buses: n }),
       await leftOf(c, { ...s, buses: n + 10 }),
-      await leftOf(c, { ...s, buses: BUSES, end: s.end - EARLY }),
+      await leftOf(c, { ...s, buses: fleet(c), end: s.end - EARLY }),
     ]
   if (base < 100) return `不做安排也只有约 ${about(base)} 人赶不上，散在很多方向，帮他们约车就行，不用派接驳车。${STAY}`
   return [
     `照原定 ${hm(planned(s))} 散、只派 ${n} 辆，赶不上的从约 ${about(base)} 人降到约 ${about(only)} 人，包车${yuan(s, n)}。`,
-    n === BUSES && more < only - 9 ? `再加 10 辆，只再少约 ${lessOf(only, more)} 人；人越剩越散，后面的车坐不满。` : '',
+    n === fleet(c) && more < only - 9
+      ? `再加 10 辆，只再少约 ${lessOf(only, more)} 人；人越剩越散，后面的车坐不满。`
+      : '',
     both < only - 9
-      ? `早 ${EARLY} 分钟散、派 ${BUSES} 辆，能降到约 ${about(both)} 人，包车${yuan(s, BUSES)}${n > BUSES ? '，车更少，人也更少' : ''}。散得早，更多人自己就坐得上末班，剩下的才用车送。`
-      : `早 ${EARLY} 分钟散再派 ${BUSES} 辆，剩约 ${about(both)} 人。`,
-    `${BUSES} 辆是比方案时先取的整数；要按目标配车，说「配一套方案」。要试一试，说「派 ${n} 辆接驳车」。${STAY}`,
+      ? `早 ${EARLY} 分钟散、派 ${fleet(c)} 辆，能降到约 ${about(both)} 人，包车${yuan(s, fleet(c))}${n > fleet(c) ? '，车更少，人也更少' : ''}。散得早，更多人自己就坐得上末班，剩下的才用车送。`
+      : `早 ${EARLY} 分钟散再派 ${fleet(c)} 辆，剩约 ${about(both)} 人。`,
+    `${fleet(c)} 辆是比方案时先取的整数；要按目标配车，说「配一套方案」。要试一试，说「派 ${n} 辆接驳车」。${STAY}`,
   ].join('')
 }
 
@@ -103,7 +105,7 @@ export function reasons(q: string): Call[] | null {
     !has(/往|到|去|送|开|堵|高德|千舆|引导|末班车|地铁/)
   )
     return n || has(/只派车|光派车|全派车|只用车/)
-      ? [say((c) => carsText(c, n ? Math.min(300, Number(n[1])) : BUSES))]
+      ? [say((c) => carsText(c, n ? Math.min(300, Number(n[1])) : fleet(c)))]
       : null
   if (
     has(/(?:要|得|非要|建议|推荐|必须)?(?:早|提前)[^，。]{0,8}(?:散|结束|收)/) &&

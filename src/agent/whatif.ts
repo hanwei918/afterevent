@@ -1,7 +1,7 @@
 /** 常追问的几句「会怎样」「为什么」：某条线提前收车、没人听引导、站口多放人、车为什么开到那儿、为什么不求地铁、
  *  对方不同意提前散。都只回答，不改设定 */
 import { bareOf, hasMoves, planned, sooner, type Scenario } from '../app/state/scenario.ts'
-import { BUSES, EARLY, FEW, SOON, type Moves } from '../app/analysis/moves.ts'
+import { fleet, EARLY, FEW, SOON, type Moves } from '../app/analysis/moves.ts'
 import { readyOf } from '../app/state/ready.ts'
 import { onwardText, runsheet } from '../app/sheet/runsheet.ts'
 import { lastAt, SLACK, type Cuts, type Shorter } from '../app/analysis/shorter.ts'
@@ -84,17 +84,17 @@ export async function stayText(c: Ctx): Promise<string> {
     bus = m.rows.find((x) => x.id === 'bus'),
     line = m.rows.find((x) => x.id === 'line') && m.line,
     way = line && c.model.extendName({ ...s, ...line.set }, line.name),
-    both = line && (await leftOf(c, { ...s, buses: bus ? BUSES : 0, ...line.set })),
+    both = line && (await leftOf(c, { ...s, buses: bus ? fleet(c) : 0, ...line.set })),
     worst = bus ? bus.left : m.base,
     best = bus ? m.own : (early?.left ?? m.base)
   return [
     head,
-    bus ? `自己还能定的是派车：派 ${BUSES} 辆接驳车，剩约 ${about(bus.left)} 人。` : '',
+    bus ? `自己还能定的是派车：派 ${fleet(c)} 辆接驳车，剩约 ${about(bus.left)} 人。` : '',
     early && worst - best >= 50
       ? `能早 ${EARLY} 分钟散${bus ? '再派车' : ''}，是剩约 ${about(best)} 人，差约 ${lessOf(worst, best)} 人，拿这个差数去谈。`
       : '',
     line && both != null
-      ? `还谈不下来，就去求地铁：${way}延时 ${line.minutes} 分钟${bus ? `，加上这 ${BUSES} 辆车` : ''}，剩约 ${about(both)} 人，要多开 ${line.trains} 列车。`
+      ? `还谈不下来，就去求地铁：${way}延时 ${line.minutes} 分钟${bus ? `，加上这 ${fleet(c)} 辆车` : ''}，剩约 ${about(both)} 人，要多开 ${line.trains} 列车。`
       : '',
     `要照原定时刻配齐，就说「不能提前散，配一套方案」。${STAY}`,
   ].join('')
@@ -104,7 +104,7 @@ export async function stayText(c: Ctx): Promise<string> {
 /** place 是问到的那一站；没说哪一站的，说送得最多的一处 */
 export async function whyStopText(c: Ctx, place: string): Promise<string> {
   const own = c.event.buses > 0,
-    s: Scenario = own ? c.event : { ...c.event, buses: BUSES },
+    s: Scenario = own ? c.event : { ...c.event, buses: fleet(c) },
     v = await solve(c, s),
     P = c.model.packs.networks[s.service].stations
   if (!v.shuttle?.stops.length)

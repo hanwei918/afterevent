@@ -1,7 +1,7 @@
 /** 主办方和场馆最常打的几句话：怎么认，怎么答。网页、命令行和 Skill 共用 */
 import { awayOf, hallOf } from './places.ts'
 import { typical, bareOf, BUS_YUAN, busFee, endEarly, type Scenario } from '../app/state/scenario.ts'
-import { askSay, BUSES, EARLY, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
+import { askSay, fleet, EARLY, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
 import { readyOf } from '../app/state/ready.ts'
@@ -96,13 +96,13 @@ export async function lateRideText(c: Ctx, way: { more?: number; times?: number;
     const has = c.event.buses > 0 && way.buses == null,
       plan = has
         ? c.event
-        : { ...c.event, ...(way.buses == null && { end: c.event.end - EARLY }), buses: way.buses ?? BUSES },
+        : { ...c.event, ...(way.buses == null && { end: c.event.end - EARLY }), buses: way.buses ?? fleet(c) },
       road = await c.refine(plan, c, true)
     if (road)
-      return `${has ? '' : way.buses == null ? `${c.event.buses ? '' : '现在的方案里还没有接驳车，'}照早 ${EARLY} 分钟散、派 ${BUSES} 辆试算。` : `照派 ${way.buses} 辆试算。`}${road}要问再慢多少会怎样，说「路上多花 20 分钟」。这一场的设定没有动。`
+      return `${has ? '' : way.buses == null ? `${c.event.buses ? '' : '现在的方案里还没有接驳车，'}照早 ${EARLY} 分钟散、派 ${fleet(c)} 辆试算。` : `照派 ${way.buses} 辆试算。`}${road}要问再慢多少会怎样，说「路上多花 20 分钟」。这一场的设定没有动。`
   }
   const own = c.event.buses > 0 && (way.buses == null || way.buses === c.event.buses),
-    s: Scenario = own ? c.event : { ...c.event, buses: way.buses ?? BUSES },
+    s: Scenario = own ? c.event : { ...c.event, buses: way.buses ?? fleet(c) },
     v = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve'),
     out = v.shuttle
   if (!out?.runs.length)
@@ -189,7 +189,7 @@ async function amapNightText(c: Ctx): Promise<string> {
 // ── 核对高德的末班 ──
 /** 「核对一下高德的末班」：没说去哪 */
 const VERIFY =
-  /(?:帮我|请|再|去|能不能|可以)*(?:核对|复核|核实|验证|对)(?:一?下|一遍)?(?:高德|地图|上|给|里|说|写|的|和|跟|我们|你们|一?下)*(?=末班|首末班|时刻|$|[，。])/
+  /(?:帮我|请|再|去|能不能|可以)*(?:核对|复核|核实|验证|对)(?:一?下|一遍|一?对)?(?:高德|地图|上|给|里|说|写|的|和|跟|我们|你们|一?下)*(?=末班|首末班|时刻|$|[，。])/
 /** 有 Key 就拿赶不上的人最多的三处现查；没有就说要接上，再给已经核对过的结论 */
 export async function verifyText(c: Ctx): Promise<string> {
   const known =
@@ -264,7 +264,7 @@ export const NO_GUIDE =
   /(?:没有?|不安排|不设|缺)(?:人|引导员|志愿者|工作人员)?(?:来|去|在)?[^，。]{0,2}引导|没有?(?:引导员|志愿者|人喊|人带)/
 /** 有引导和没引导各算一遍。只回答，不改设定 */
 export async function aloneText(c: Ctx, buses?: number): Promise<string> {
-  const n = buses ?? (c.event.buses || BUSES),
+  const n = buses ?? (c.event.buses || fleet(c)),
     s: Scenario = { ...c.event, buses: n },
     v = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve')
   if (!v.shuttle?.runs.length)
@@ -292,11 +292,42 @@ async function earlyText(c: Ctx): Promise<string> {
     then = await c.run<View>({ kind: 'solve', scenario: { ...c.event, end } }, 'agent-solve')
   return `两种做法。提前开演：要改票面时间、检票开门和安检到岗，票卖出去以后就难改了，要尽早定。删返场：开演后也来得及，要艺人方事先点头，还要写明谁来叫停。两种都由主办方定，不用求地铁。早 10 分钟、${hm(end)} 散，赶不上的从约 ${about(now.totals.strandedAll)} 人变成约 ${about(then.totals.strandedAll)} 人。`
 }
+/** 接驳车会不会从散场的人堆里穿过去，怎么绕 */
+async function aroundText(c: Ctx): Promise<string> {
+  const s = c.event.buses > 0 ? c.event : { ...firstPlan(c), rev: c.event.rev },
+    lead = c.event.buses > 0 ? '' : `现在还没派车，先按${planSay(c)}查。`
+  if (!c.rest || !c.detour)
+    return `人往地铁站走的路和车走的路会撞在一起：做法是请高德步行规划量出人走的几条路，圈成避让区域，再请高德驾车规划绕开。这一步要接上高德才能查，${c.hint ?? '在「依据」页填 Key'}。没接时，封哪几条路按交管的安排。`
+  const xs = await c.detour(s, c).catch(() => null)
+  if (!xs) return `${lead}高德这次没有查成，过一会儿再问一次。`
+  const S = c.model.packs.networks[s.service].stations,
+    name = (x: number) => placeText(S[x].n)
+  if (!xs.length) return `${lead}照高德的路线，这几条接驳线都不从散场人流里穿过去，不用绕。`
+  return `${xs.map((x) => name(x.stop)).join('、')}这 ${xs.length} 条线，照平时的路要从散场人流里穿过去。${lead}请高德避开人走的路再算：${xs
+    .map(
+      (x) =>
+        `去${name(x.stop)} ${Math.round(x.was.minutes)} 分钟${x.now ? `，绕开 ${Math.round(x.now.minutes)} 分钟` : '，没有绕开的路'}`,
+    )
+    .join(
+      '；',
+    )}。${xs.some((x) => x.via) ? '司机的导航链接里已经加上核过的绕行点，说「给司机发导航」就能拿到。' : '一个途经点绕不开的，发车前跟司机口头说清。'}封哪几条路，以交管的安排为准。`
+}
+const firstPlan = (c: Ctx): Scenario => ({
+  ...bareOf(c.event),
+  ...endEarly(bareOf(c.event), EARLY),
+  buses: fleet(c),
+})
+const planSay = (c: Ctx) => `早 10 分钟散、派 ${fleet(c)} 辆车`
 /** 接驳车按此刻的路况赶不赶得上：高德现查，和首屏那句同一次复核 */
 async function roadsText(c: Ctx): Promise<string> {
   const none = !(c.event.buses > 0)
+  if (none && c.rest && c.refine) {
+    const said = await c.refine(firstPlan(c), c, true)
+    if (said)
+      return `${said}现在还没派车，这是照${planSay(c)}查的；要用它，说「早 10 分钟散，派 ${fleet(c)} 辆接驳车」。`
+  }
   if (none || !c.rest || !c.refine) {
-    const plan = none ? { ...c.event, buses: BUSES } : c.event,
+    const plan = none ? { ...c.event, buses: fleet(c) } : c.event,
       solve = (x: Scenario) => c.run<View>({ kind: 'solve', scenario: x }, 'agent-solve'),
       r = runsheet(c.model, await solve(bareOf(plan)), await solve(plan)),
       each = r.stops.map((x) => {
@@ -304,14 +335,14 @@ async function roadsText(c: Ctx): Promise<string> {
         return `${x.stop}约 ${Math.round(x.drive)} 分钟${until.length ? `，${hm(Math.max(...until))} 以后发的车接不上地铁` : ''}`
       })
     if (none)
-      return `现在还没派车。要是派 ${BUSES} 辆，按估的单程：${each.join('；')}。这不是此刻的路况。想按路况核，先说「派 ${BUSES} 辆接驳车」，再问一次${c.rest ? '' : `；${c.hint ?? '还要在「依据」页填 Key'}`}。`
+      return `现在还没派车。要是派 ${fleet(c)} 辆，按估的单程：${each.join('；')}。这不是此刻的路况。想按路况核，先说「派 ${fleet(c)} 辆接驳车」，再问一次${c.rest ? '' : `；${c.hint ?? '还要在「依据」页填 Key'}`}。`
     return `按估的单程，${each.join('；')}。这是照直线距离和路口估的，不是此刻的路况：要请高德核，${c.hint ?? '在「依据」页填 Key'}。定稿前核一次。`
   }
   return (await c.refine(c.event, c, true)) ?? '高德这次没有查成，发车表先照估的单程时间走，等一会儿再问一次。'
 }
 /** 每个方向最晚几点发的车还换得上地铁 */
 async function lastRideText(c: Ctx): Promise<string> {
-  const n = c.event.buses > 0 ? c.event.buses : BUSES,
+  const n = c.event.buses > 0 ? c.event.buses : fleet(c),
     plan = { ...c.event, buses: n },
     solve = (x: Scenario) => c.run<View>({ kind: 'solve', scenario: x }, 'agent-solve'),
     r = runsheet(c.model, await solve(bareOf(plan)), await solve(plan)),
@@ -404,7 +435,7 @@ async function noDenseText(c: Ctx): Promise<string> {
   const solve = async (x: Scenario) => (await c.run<View>({ kind: 'solve', scenario: x }, 'agent-solve')).totals,
     off = { ...bareOf(c.event), rushMin: 0 },
     none = await solve(off),
-    twin = { ...off, ...endEarly(off, EARLY), buses: BUSES },
+    twin = { ...off, ...endEarly(off, EARLY), buses: fleet(c) },
     kept = await solve(twin),
     // 和「怎么办」那一页同一个数：车还照原来的去处开
     was = readyOf(bareOf(c.event))?.moves?.bare ?? kept.strandedAll,
@@ -421,8 +452,8 @@ async function noDenseText(c: Ctx): Promise<string> {
   return `${
     own
       ? `改用备用方案：${[x.orig ? `早 ${x.orig - x.end} 分钟、${hm(x.end)} 散` : '', x.buses ? `派 ${x.buses} 辆接驳车` : ''].filter(Boolean).join('，')}，剩约 ${about(left)} 人${left > target ? `，还没压到坐地铁的 5%（${about(target)} 人）` : ''}${x.buses ? `，包车约 ${money(x.buses * busFee(c.event))}` : ''}，不靠地铁。`
-      : `早散 ${EARLY} 分钟、再派 ${BUSES} 辆车，还剩约 ${about(was)} 人；要再少，只能更早散场。`
-  }这是按地铁一列不加算的：不做安排约 ${about(none.strandedAll)} 人赶不上；只早 ${EARLY} 分钟、派 ${BUSES} 辆，剩约 ${about(was)} 人。平时的末班车照开。这一场的设定没有动。`
+      : `早散 ${EARLY} 分钟、再派 ${fleet(c)} 辆车，还剩约 ${about(was)} 人；要再少，只能更早散场。`
+  }这是按地铁一列不加算的：不做安排约 ${about(none.strandedAll)} 人赶不上；只早 ${EARLY} 分钟、派 ${fleet(c)} 辆，剩约 ${about(was)} 人。平时的末班车照开。这一场的设定没有动。`
 }
 /** 同一场，两个人数各算一遍，第一句说哪个更糟、差多少 */
 async function crowdText(c: Ctx, [a, b]: [number, number], wet: boolean): Promise<string> {
@@ -489,12 +520,12 @@ export async function rainText(c: Ctx, plan = false, more: RainWith = {}): Promi
     )
   if (!t) throw new Error('这次推演被新的任务打断了，再问一次。')
   const own = t.tiers.find((x) => !x.trains && x.buses > 0),
-    few = await left({ ...bare, buses: BUSES }),
+    few = await left({ ...bare, buses: fleet(c) }),
     head = own
-      ? `要派 ${own.buses} 辆接驳车：${own.what}，剩约 ${about(own.left)} 人${own.left > t.target && about(own.left) !== about(t.target) ? `，还没压到 ${about(t.target)} 人的目标` : ''}，包车约 ${money(own.yuan)}。时刻不动、只派 ${BUSES} 辆，剩约 ${about(few)} 人。`
+      ? `要派 ${own.buses} 辆接驳车：${own.what}，剩约 ${about(own.left)} 人${own.left > t.target && about(own.left) !== about(t.target) ? `，还没压到 ${about(t.target)} 人的目标` : ''}，包车约 ${money(own.yuan)}。时刻不动、只派 ${fleet(c)} 辆，剩约 ${about(few)} 人。`
       : slow <= t.target
-        ? `可以不派车：赶不上的人不到坐地铁的 5%。想稳一点，派 ${BUSES} 辆，剩约 ${about(few)} 人。`
-        : `光靠早散和派车压不到坐地铁的 5%；派 ${BUSES} 辆，剩约 ${about(few)} 人。`
+        ? `可以不派车：赶不上的人不到坐地铁的 5%。想稳一点，派 ${fleet(c)} 辆，剩约 ${about(few)} 人。`
+        : `光靠早散和派车压不到坐地铁的 5%；派 ${fleet(c)} 辆，剩约 ${about(few)} 人。`
   return `下雨天${head}不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要照雨天配，就说「改成下雨，配一套方案」。这一场的设定没有动。`
 }
 
@@ -516,7 +547,7 @@ const priceText = (each: number, said?: number, purse?: number) => (c: Ctx) => {
     return `每辆按 ${money(each)}，${money(purse)}能包 ${k} 辆。${k ? `要按这个数配，就说「最多 ${Math.min(k, 300)} 辆车，配一套方案」。` : ''}这一场的设定没有动。`
   }
   if (!n)
-    return `每辆按 ${money(each)}，现在的方案里还没有接驳车。派 ${BUSES} 辆就是 ${money(each * BUSES)}。这一场的设定没有动。`
+    return `每辆按 ${money(each)}，现在的方案里还没有接驳车。派 ${fleet(c)} 辆就是 ${money(each * fleet(c))}。这一场的设定没有动。`
   return `每辆按 ${money(each)}，${said ? '' : '现在派 '}${n} 辆，一共 ${money(each * n)}。${each === BUS_YUAN ? '' : `我们平时按每辆约 ${money(BUS_YUAN)}的参考价算。`}这一场的设定没有动。`
 }
 
@@ -568,7 +599,7 @@ export async function purseText(c: Ctx, total: number): Promise<string> {
 }
 /** 包车一共花这么多，值不值：多送走一个人合多少钱 */
 const worthText = async (c: Ctx, total: number, said?: number): Promise<string> => {
-  const n = said ?? (c.event.buses || BUSES),
+  const n = said ?? (c.event.buses || fleet(c)),
     now = { ...c.event, buses: n },
     [a, b] = [
       await c.run<View>({ kind: 'solve', scenario: { ...c.event, buses: 0 } }, 'agent-solve'),
@@ -642,12 +673,12 @@ const hallsText = (end: number) => async (c: Ctx) => {
 }
 /** 还没派车就问「派车往哪开」：先按 20 辆试算一遍，不改设定 */
 export const wouldGo = async (c: Ctx): Promise<string> => {
-  const s = { ...c.event, buses: BUSES },
+  const s = { ...c.event, buses: fleet(c) },
     x = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve'),
     was = await c.run<View>({ kind: 'solve', scenario: c.event }, 'agent-solve'),
     S = c.model.packs.networks[s.service].stations
   if (!x.shuttle?.stops.length) return '这一场哪个方向都凑不满一辆车，不用派接驳车。'
-  return `派 ${BUSES} 辆的话，开往${x.shuttle.stops.map((y) => `${placeText(S[y.stop].n)}（${y.runs} 班，约 ${about(y.riders)} 人）`).join('、')}，赶不上的从约 ${about(was.totals.strandedAll)} 人降到约 ${about(x.totals.strandedAll)} 人。这是试算，还没有派；要照它排，说「派 ${BUSES} 辆接驳车」。`
+  return `派 ${fleet(c)} 辆的话，开往${x.shuttle.stops.map((y) => `${placeText(S[y.stop].n)}（${y.runs} 班，约 ${about(y.riders)} 人）`).join('、')}，赶不上的从约 ${about(was.totals.strandedAll)} 人降到约 ${about(x.totals.strandedAll)} 人。这是试算，还没有派；要照它排，说「派 ${fleet(c)} 辆接驳车」。`
 }
 /** 问到几点散行不行、哪个场馆合适的，只比给他看，不改设定。k 是把钟点换成 # 的那一句 */
 export function tillAsk(c: Ctx, k: string, till: number): Call[] | null {
@@ -690,6 +721,13 @@ export function sayings(c: Ctx, q: string): Call[] | null {
     !has(FLEET)
   )
     return [say(heedText)]
+  // 「接驳车会不会从人流里穿过去，怎么绕开」
+  if (
+    has(
+      /(?:人流|人堆|人群|散场的人)[^，。]{0,8}(?:穿|绕|避|撞|冲突|交叉)|(?:穿过|绕开|避开|绕过|撞上)[^，。]{0,8}(?:人流|人堆|人群|散场的人)/,
+    )
+  )
+    return [say(aroundText)]
   // 「按现在的路况往哪派最好」「接驳车几点以后接不上地铁」
   if (has(ROADS) && has(/往哪|派到?哪|派去哪|怎么派|去哪几/)) return [say(roadsText)]
   if (has(FLEET) && has(/几点(?:以后|之后|后)?[^，。]{0,8}(?:接不上|换不上|赶不上|没地铁|接得上|换得上|换乘)/))
@@ -818,7 +856,7 @@ export function sayings(c: Ctx, q: string): Call[] | null {
     has(/值不值|值得?吗|划算|划不划|贵不贵|(?:每|一)个?人(?:合|要|摊)?多少钱/) &&
     !PRICE().test(q)
   )
-    return [say((x) => worthText(x, (buses() ?? (x.event.buses || BUSES)) * busFee(x.event), buses()))]
+    return [say((x) => worthText(x, (buses() ?? (x.event.buses || fleet(c))) * busFee(x.event), buses()))]
   // 车价：数字是钱，不是人数
   const price = PRICE().exec(q)
   if (price) {
@@ -939,7 +977,7 @@ export function sayings(c: Ctx, q: string): Call[] | null {
   ) {
     const m = new RegExp(`(?:提前|早)[^，。]{0,3}?(${SPAN})`).exec(q),
       ext = new RegExp(`延[^，。]{0,3}?(${SPAN})`).exec(q),
-      n = buses() ?? (c.event.buses || BUSES),
+      n = buses() ?? (c.event.buses || fleet(c)),
       way = {
         ...(sooner && { sooner: (m && spanOf(m[1])) || 15 }),
         ...(ride && { buses: n }),
@@ -1043,7 +1081,8 @@ export function sayings(c: Ctx, q: string): Call[] | null {
 
   // 「核对一下高德的末班」：没说去哪；说了的，换成听得懂的那句
   if (
-    has(/核对|复核|核实|验证|对一?下|对一遍|差(?:多少|几)|准不准|准吗|准不|对得上|一致/) &&
+    (has(/核对|复核|核实|验证|对一?下|对一?对|对一遍|差(?:多少|几)|准不准|准吗|准不|对得上|一致/) ||
+      (has(/高德/) && has(/比一?比|比一?下|一样|对比/))) &&
     has(/高德|末班|时刻/) &&
     !has(/号线|协调|名单/)
   ) {
@@ -1051,7 +1090,7 @@ export function sayings(c: Ctx, q: string): Call[] | null {
       .replace(/[，。]/g, '')
       .replace(VERIFY, '')
       .replace(
-        /核对|复核|核实|验证|对一?下|对一遍|差(?:多少|几)(?:分钟?)?|对得上|一致|准[吗不]|高德|首末班车?|末班车?|时刻表?|数据|结果|准不准|对不对|是不是|一样|地铁|地图|那天|今晚|晚上|一下|一遍|帮我|请|这一?场|场馆|所有|全部|各条?线?|我们|你们|他们|时间/g,
+        /核对|复核|核实|验证|对比|对一?下|对一?对|比一?比|比一?下|对一遍|差(?:多少|几)(?:分钟?)?|对得上|一致|准[吗不]|高德|首末班车?|末班车?|时刻表?|数据|结果|准不准|对不对|是不是|一样|地铁|地图|那天|今晚|晚上|一下|一遍|帮我|请|这一?场|场馆|所有|全部|各条?线?|我们|你们|他们|时间/g,
         '',
       )
       .replace(/[的吗呢吧啊了和跟与里上去到往]/g, '')

@@ -14,6 +14,8 @@ import { AmapRest, type Drive, type LngLat } from '../amap/rest.ts'
 import { amapMcp } from '../amap/mcp.ts'
 import { dateFor } from '../amap/date.ts'
 import { heldSay, verify } from '../amap/verify.ts'
+import { detours, type Detour } from '../amap/detour.ts'
+import { crowdWays, type WalkPart } from '../amap/skirt.ts'
 import { startSay } from '../amap/parking.ts'
 import { examine, holds, recheckMore, recheckSay, reroute, whenSay, type Trial } from '../amap/recheck.ts'
 import { beijing, type Ctx } from '../agent/tools.ts'
@@ -46,8 +48,44 @@ export function makeContext(env: Record<string, string | undefined> = process.en
     hint: '设置环境变量 AMAP_WEB_KEY，填高德「Web 服务」Key',
   }
   c.refine = refiner()
+  c.detour = detourer()
   c.earlier = asker()
   return c
+}
+
+/** 哪几条接驳线要穿过散场人流。人走的路从场馆中心往周边各站量，车从上客点起步；同一套安排二十分钟内不重查 */
+function detourer(): NonNullable<Ctx['detour']> {
+  const known = new Map<string, { at: number; r: Detour[] }>()
+  return async (s, c) => {
+    if (!c.rest || !(s.buses > 0)) return null
+    const id = JSON.stringify({ ...s, rev: 0 }),
+      had = known.get(id)
+    if (had && Date.now() - had.at < 20 * 60e3) return had.r
+    const plan = (await c.run<View>({ kind: 'solve', scenario: s }, 'detour')).shuttle
+    if (!plan) return null
+    const rest = c.rest,
+      v = c.model.venue(s.venue),
+      S = c.model.packs.networks[s.service].stations,
+      from =
+        s.pickup ?? (await yardFor(rest, v, s, () => c.log?.('高德 Web 服务', 'place/around', { near: v.name }))) ?? v,
+      at: LngLat = [from.lng, from.lat],
+      to = (x: number): LngLat => [S[x].x!, S[x].y!],
+      walks: WalkPart[][] = [],
+      drives: [number, Drive][] = []
+    for (const a of v.access) {
+      const x = S.find((y) => y.n === a.station)
+      if (x?.x == null) continue
+      c.log?.('高德 Web 服务', 'direction/walking', { to: a.station })
+      walks.push((await rest.walk([v.lng, v.lat], [x.x, x.y!])).parts)
+    }
+    for (const { stop } of plan.stops) {
+      c.log?.('高德 Web 服务', 'direction/driving', { to: S[stop].n })
+      drives.push([stop, await rest.drive(at, to(stop))])
+    }
+    const r = await detours(rest, at, crowdWays(walks), drives, to)
+    known.set(id, { at: Date.now(), r })
+    return r
+  }
 }
 
 /** 查一个片区最晚几点走时，顺手请高德按同一天倒推一遍，更早就照它。同一场同一个片区二十分钟内不重查；查不成就用自己算的 */

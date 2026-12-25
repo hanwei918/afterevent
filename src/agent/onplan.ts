@@ -1,6 +1,6 @@
 /** 定了安排以后再问延线：照现在这套往下算，再延一条线还能少几人。数和「怎么办」页「再请××延时」是同一个算法出的 */
 import { atop, moreMin, type Atop, type More } from '../app/analysis/atop.ts'
-import { askSay, BUSES, EARLY, FEW, SOON, type Moves } from '../app/analysis/moves.ts'
+import { askSay, busesOf, EARLY, FEW, SOON, type Moves } from '../app/analysis/moves.ts'
 import { readyOf } from '../app/state/ready.ts'
 import { bareOf, lineBar, sooner, type Scenario } from '../app/state/scenario.ts'
 import { about, lineText } from '../app/text/text.ts'
@@ -20,7 +20,7 @@ function pageOf(c: Ctx, s: Scenario): Moves | null {
   if (!m || m.wait || m.n < SOON || !m.mine.length) return null
   const on =
     sooner(s) === (m.mine.includes('early') ? EARLY : 0) &&
-    s.buses === (m.mine.includes('bus') ? BUSES : 0) &&
+    s.buses === (m.mine.includes('bus') ? busesOf(m) : 0) &&
     !Object.values(s.extend).some((x) => x > 0) &&
     !s.specials &&
     !s.lane &&

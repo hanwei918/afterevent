@@ -68,7 +68,6 @@ export function limits(c: Ctx, said: string): Call[] | null {
   return [
     ...rest(c, ks.map(front)),
     ...(wet && c.event.pace > 46 ? [{ name: 'simulate_event', args: { walk_speed: 46 }, quiet: true } as Call] : []),
-    { name: 'say', args: { text: `照你说的来配：${given.join('，')}。` } },
     {
       name: 'recommend',
       args: {
@@ -78,5 +77,6 @@ export function limits(c: Ctx, said: string): Call[] | null {
         ...(n && !broke && { max_buses: n }),
       },
     },
+    { name: 'say', args: { text: `照你说的来配：${given.join('，')}。` } },
   ]
 }

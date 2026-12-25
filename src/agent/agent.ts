@@ -1,4 +1,5 @@
 /** 问答：有大模型就让它自己挑工具（推演引擎 + 高德 MCP），没有就用本地指令理解 */
+import { clock as hm } from '../engine/network.ts'
 import {
   ArgError,
   callTool,
@@ -233,8 +234,21 @@ async function byRules(c: Ctx, text: string, steps: Step[]): Promise<Answer> {
   // 问够不够、问怎么办的，第一行先给结论，改了什么排在后面
   const say = told.join('\n\n'),
     cut = lead && calls.some((x) => x.first || (x.name === 'recommend' && !x.quiet)) ? say.indexOf('\n') : -1
+  // 散场时刻是前面哪一句改掉的：答数的时候说一声，免得拿它和首屏原来的数比
+  const at = (t: number) => `${hm(t)} 散`,
+    from = c.memo?.past.find((x) => x.venue === was.venue)?.end,
+    late =
+      !lead &&
+      good > 0 &&
+      c.event.end === was.end &&
+      from != null &&
+      from !== was.end &&
+      !say.slice(0, 50).includes(at(was.end))
+        ? `现在按 ${at(was.end)}算，原定 ${hm(from)}；要改回，说「${at(from)}场」。`
+        : '',
+    said = late ? say.replace(/。/, `。${late}`) : say
   return {
-    text: `${cut > 0 ? `${say.slice(0, cut)}\n${lead}${say.slice(cut).replace(/^\n+/, '\n')}` : lead + say}${note && `\n${note}`}`,
+    text: `${cut > 0 ? `${say.slice(0, cut)}\n${lead}${say.slice(cut).replace(/^\n+/, '\n')}` : lead + said}${note && `\n${note}`}`,
     steps,
     by: 'local',
     station,
@@ -253,6 +267,8 @@ const SYSTEM = `你是「胡不归」的调度助手，帮场馆和主办方安�
 - 问同一场办在哪里能散得更晚，用 latest_end，比几处就把地名写进 places。它只看地铁，没管场地坐不坐得下，要照样说。
 - 返场一首歌按 5 分钟算，回答里要说明。问最多能加演多久、最晚几点必须散，用 recommend，allow_metro 和 allow_buses 都写 false。
 - 工具给的 uri.amap.com 链接原样给用户，每个单独占一行，前面写清楚是看什么的。
+- 问「怎么算的」「凭什么说」「为什么是这么多人」，讲方法，不要把人数再念一遍：坐地铁的人逐分钟走路、排队、进站，去赶逐班时刻表上的末班，数出上不了车的人；多少人出来就没车、多少人被排队耽误；没有当晚的进站数可以核对，换 48 组假设重算过；每项假设在「依据」页。
+- 散场时刻是前面几句改过的，回答时先说现在按几点散算。
 - 工具报错时，把原因照实告诉用户，不要编一个数字补上。
 - 回答用中文，先说结论，两三句话说完；给出能照着做的时刻、线路和车辆数。说「赶不上」，不说「回不去」。不要用表格和标题。`
 
@@ -448,7 +464,10 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
       .map((x) => String(x.content ?? ''))
     messages.push(m)
     if (!m.tool_calls?.length) {
-      const out = String(m.content ?? '').trim(),
+      // 答案当纯文字显示：加粗、标题这些记号去掉
+      const out = String(m.content ?? '')
+          .replace(/\*\*|__|^#+\s+/gm, '')
+          .trim(),
         odd = strays(out, heard)
       if (odd.length && draft === Infinity) {
         draft = messages.length - 1

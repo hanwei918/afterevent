@@ -25,7 +25,7 @@ import { gateRate } from '../app/state/knobs.ts'
 import { FIT, parseGates, tune } from '../app/analysis/tune.ts'
 import { steepestOf, STEP, valueAt, type CurvePoint } from '../app/analysis/curve.ts'
 import { slowExtra, type View } from '../app/state/view.ts'
-import { about, afterText, bareText, dateText, lineText, placeText } from '../app/text/text.ts'
+import { about, afterText, bareText, dateText, lessOf, lineText, placeText } from '../app/text/text.ts'
 import { onDate, serviceOf } from '../app/state/event.ts'
 import { parseTickets } from '../app/analysis/tickets.ts'
 import { AUTO_NOTE, closeUp, fairWalk, inBeijing, spotId, stationsNear, venueIn } from '../app/state/spot.ts'
@@ -51,6 +51,7 @@ import { distKm } from '../engine/plans.ts'
 import type { AmapRest } from '../amap/rest.ts'
 import { dateFor, dayText } from '../amap/date.ts'
 import { nightPlan, oddSay, shortLine, verdictOf, verify } from '../amap/verify.ts'
+import type { Detour } from '../amap/detour.ts'
 import { busUri, driveUri, searchUri, type UriPoint } from '../amap/uri.ts'
 import type { McpClient } from '../amap/mcp.ts'
 import {
@@ -83,6 +84,8 @@ export interface Ctx {
   hint?: string
   /** 派车前先请高德查好行车时间，返回一句说明；没接高德时没有。设定里还没定派几辆时，把常见的几档都查上。full 是连哪几班、最堵哪一段一起说 */
   refine?: (s: Scenario, c: Ctx, full?: boolean) => Promise<string | null>
+  /** 哪几条接驳线要从散场人流里穿过去，绕开几分钟，给司机的链接加哪个途经点。没接高德、没查成是 null */
+  detour?: (s: Scenario, c: Ctx) => Promise<Detour[] | null>
   /** 高德给这个片区的末班更早时，照它最晚几点走出场馆；不早的是一句话，说查到了什么；没核过是 null。网页里用已经核过的，命令行里现查 */
   earlier?: (d: number, v: View, c: Ctx) => Promise<number | string | null>
   /** 高德核过的几个片区加起来：查了几个、几个比我们早、照它走再多几个人。一个都没查过是 null */
@@ -684,8 +687,8 @@ async function summary(c: Ctx, was?: Scenario): Promise<ToolResult> {
     else
       out.push(
         moved
-          ? `${pub.length ? `光靠延到的末班，还有约 ${about(n0)} 人赶不上；别的对策` : `其中不做安排会有约 ${about(n0)} 人赶不上，对策`}多送约 ${about(n0 - n)} 人到家。`
-          : `赶不上地铁的人从约 ${about(n0)} 降到约 ${about(n)}，多送约 ${about(n0 - n)} 人到家。`,
+          ? `${pub.length ? `光靠延到的末班，还有约 ${about(n0)} 人赶不上；别的对策` : `其中不做安排会有约 ${about(n0)} 人赶不上，对策`}多送约 ${lessOf(n0, n)} 人到家。`
+          : `赶不上地铁的人从约 ${about(n0)} 降到约 ${about(n)}，多送约 ${lessOf(n0, n)} 人到家。`,
       )
   } else if (pub.length) {
     const bits = [...(moved ? [] : [leftText(n)]), ...(same(bare, n) ? [] : [`要是不延时，会有约 ${about(bare)} 人`])]
@@ -744,7 +747,7 @@ function brief(c: Ctx) {
 }
 
 /** 接驳车开往哪里 */
-async function shuttleText(c: Ctx): Promise<{ text: string; data?: unknown }> {
+async function shuttleText(c: Ctx): Promise<{ text: string; data?: { to: string }[] }> {
   if (!(c.event.buses > 0)) return { text: '' }
   const v = await view(c, c.event)
   if (!v.shuttle?.stops.length)
@@ -1093,7 +1096,7 @@ export const TOOLS: Tool[] = [
       const v = await view(c, c.event),
         slow = slowText(c)
       return {
-        text: `${setting(c)}，约 ${about(v.totals.strandedAll)} 人赶不上。这是仿真估算，没有用现场客流校准过。把各项假设同时随机改动 ${n} 次，八成情形在 ${about(band.low)} 到 ${about(band.high)} 人之间。「最晚几点走」按逐班时刻表算，比人数可靠${slow ? `；${slow}` : ''}。`,
+        text: `${setting(c)}，约 ${about(v.totals.strandedAll)} 人赶不上。${c.model.venue(c.event.venue).id === 'birdnest' ? '站口放人快慢照高德千舆的到访数据定过，' : ''}总人数是仿真估算，还没有当晚的进站数可以核对。把各项假设同时随机改动 ${n} 次，八成情形在 ${about(band.low)} 到 ${about(band.high)} 人之间。「最晚几点走」按逐班时刻表算，比人数可靠${slow ? `；${slow}` : ''}。`,
         data: {
           stranded: Math.round(v.totals.strandedAll),
           low: Math.round(band.low),
@@ -1263,7 +1266,7 @@ export const TOOLS: Tool[] = [
           win = r.find((x) => x.line === few[0]),
           next = r.find((x) => x.line === few[1])
         return {
-          text: `${lead}各自单独延 ${m} 分钟：${few.map((l) => `${lineText(l)}${gain(l)}`).join('；')}。${
+          text: `${
             !win
               ? '这几条都不值得去求。'
               : few.length > 1
@@ -1271,7 +1274,7 @@ export const TOOLS: Tool[] = [
                   ? '两条差不多。'
                   : `先谈${lineText(win.line)}。`
                 : ''
-          }${win && r[0].line !== win.line ? `全部线路里最管用的是${lineText(r[0].line)}，多送约 ${about(r[0].saved)} 人。` : ''}这一场的设定没有动。`,
+          }各自单独延 ${m} 分钟：${few.map((l) => `${lineText(l)}${gain(l)}`).join('；')}。${win && r[0].line !== win.line ? `全部线路里最管用的是${lineText(r[0].line)}，多送约 ${about(r[0].saved)} 人。` : ''}${lead}这一场的设定没有动。`,
           data: data.filter((x) => few.includes(x.line)),
         }
       }
@@ -1283,11 +1286,11 @@ export const TOOLS: Tool[] = [
           by = none.filter((l) => near.has(l)),
           low = [...r].reverse().slice(0, 3)
         return {
-          text: `${lead}只延一条线 ${m} 分钟，最不划算的是${
+          text: `只延一条线 ${m} 分钟，最不划算的是${
             none.length
               ? `这 ${none.length} 条，一条多送不到 10 人：${[...by, ...none.filter((l) => !near.has(l))].slice(0, 6).map(lineText).join('、')}${none.length > 6 ? '等' : ''}`
               : `${low.map((x) => `${lineText(x.line)}（${gain(x.line)}）`).join('、')}`
-          }。${none.length && low.length ? `有点用但不多的是${low.map((x) => `${lineText(x.line)}（多送约 ${about(x.saved)} 人）`).join('、')}。` : ''}${r.length ? `最管用的是${lineText(r[0].line)}（${gain(r[0].line)}）。` : ''}这一场的设定没有动。`,
+          }。${none.length && low.length ? `有点用但不多的是${low.map((x) => `${lineText(x.line)}（多送约 ${about(x.saved)} 人）`).join('、')}。` : ''}${r.length ? `最管用的是${lineText(r[0].line)}（${gain(r[0].line)}）。` : ''}${lead}这一场的设定没有动。`,
           data: [...data].reverse(),
         }
       }
@@ -1295,7 +1298,7 @@ export const TOOLS: Tool[] = [
         const k = r.findIndex((x) => x.line === one),
           best = r[0]
         return {
-          text: `${setting(c)}。不做安排约 ${about(base)} 人赶不上。${k < 0 ? `只延${lineText(one)} ${m} 分钟，基本帮不上忙。` : `只延${lineText(one)} ${m} 分钟，多送约 ${about(r[k].saved)} 人到家，在各条线里排第 ${k + 1}。${r[k].ways ? `${gainNote(r[k])}${other(r[k])}。` : ''}`}${best && best.line !== one ? `最管用的是${lineText(best.line)}，多送约 ${about(best.saved)} 人。` : k === 0 ? '要延就先延它。' : ''}`,
+          text: `${k < 0 ? `只延${lineText(one)} ${m} 分钟，基本帮不上忙。` : `只延${lineText(one)} ${m} 分钟，多送约 ${about(r[k].saved)} 人到家，在各条线里排第 ${k + 1}。${r[k].ways ? `${gainNote(r[k])}${other(r[k])}。` : ''}`}${best && best.line !== one ? `最管用的是${lineText(best.line)}，多送约 ${about(best.saved)} 人。` : k === 0 ? '要延就先延它。' : ''}${setting(c)}，不做安排约 ${about(base)} 人赶不上。`,
           data,
         }
       }
@@ -1315,10 +1318,12 @@ export const TOOLS: Tool[] = [
         firm = `把假设换 ${t.n} 组重算：不管哪一组都先延${lineText(top1.line)}，${t.lose < 10 ? '和当组最好的选择几乎没有差别' : `平均只比当组最好的选择少送约 ${about(t.lose)} 人`}。`
       }
       return {
-        text: `${setting(c)}。不做安排约 ${about(base)} 人赶不上。只延一条线 ${m} 分钟，最管用的是${r
-          .slice(0, 4)
+        text: `先谈${lineText(top1.line)}：末班延 ${m} 分钟，多送约 ${about(top1.saved)} 人到家${top1.only != null ? `，${gainNote(top1)}` : ''}。${r.length > 1 ? '往下是' : ''}${r
+          .slice(1, 4)
           .map((x) => `${lineText(x.line)}（多送约 ${about(x.saved)} 人${x.only != null ? `，${gainNote(x)}` : ''}）`)
-          .join('、')}。${far ? `${lineText(top1.line)}并不经过场馆，说明很多人是在换乘时断掉的。` : ''}${firm}`,
+          .join(
+            '、',
+          )}${r.length > 1 ? '。' : ''}${setting(c)}，不做安排约 ${about(base)} 人赶不上，每条都是单独延。${far ? `${lineText(top1.line)}并不经过场馆，说明很多人是在换乘时断掉的。` : ''}${firm}`,
         data,
       }
     },
@@ -1560,8 +1565,12 @@ export const TOOLS: Tool[] = [
         firm = `换 ${xs.length} 组假设重算，有 ${xs.filter((x) => x.stranded <= target).length} 组能压到目标以内。`
       }
       c.seen = true
+      // 先给结果：剩多少人、花多少钱、车开去哪；目标和每一步排在后面
+      const head = n
+        ? `赶不上的人从约 ${about(base)} 降到约 ${about(final)}${ok ? '' : `，压不到 ${about(target)} 人的目标`}${s.buses ? `，包车约 ${yuan(s.buses)}` : ''}${bus.data ? `，车开往${bus.data.map((x) => x.to).join('、')}` : ''}。\n`
+        : ''
       return {
-        text: `${goal}${
+        text: `${head}${goal}${
           no.length
             ? `${
                 no.length > 5
@@ -1682,7 +1691,11 @@ export const TOOLS: Tool[] = [
                 c.log?.('高德 Web 服务', 'place/around', { venue: c.model.venue(c.event.venue).name, radius: 1500 }),
               ),
         [title, lines] = shuttleLines(c.model, v, yard),
-        links = lines.map((l) => ({ to: l.title, url: driveUri(l.stops[0], l.stops[1]) }))
+        round = c.rest ? ((await c.detour?.(c.event, c).catch(() => null)) ?? []) : [],
+        links = lines.map((l, i) => {
+          const d = round.find((x) => x.stop === v.shuttle!.stops[i]?.stop)
+          return { to: l.title, url: driveUri(l.stops[0], l.stops[1], d?.via), ...(d?.via && { around: true }) }
+        })
       let whole: string | null = null,
         why = ''
       if (c.mcp)
@@ -1697,7 +1710,14 @@ export const TOOLS: Tool[] = [
           ? `上客点还没和场地方敲定，链接暂按「${yard.name}」入口起步。定下来了，说一句「上客点定在某某停车场」就从那里起。`
           : '上客点还没定，链接先从场馆中心点起。说一句「上客点定在某某停车场」就从那里起。'
       return {
-        text: `${whole ? `全部线路在一张高德专属地图里，用手机上的高德地图打开：${whole}\n` : why ? `专属地图没做成（${why}），先用逐条的导航链接。\n` : ''}${links.map((l) => `${l.to}：${l.url}`).join('\n')}\n${from}高德按小客车算路，大巴的限高、限行和停靠要由车队核对。`,
+        text: `${whole ? `全部线路在一张高德专属地图里，用手机上的高德地图打开：${whole}\n` : why ? `专属地图没做成（${why}），先用逐条的导航链接。\n` : ''}${links.map((l) => `${l.to}：${l.url}`).join('\n')}\n${
+          links.some((l) => l.around)
+            ? `${links
+                .filter((l) => l.around)
+                .map((l) => l.to.split('，')[0])
+                .join('、')}：平时的路要从散场人流里穿过去，链接里已经加了一个绕行点，从上客点出发时再点开。`
+            : ''
+        }${from}高德按小客车算路，大巴的限高、限行和停靠要由车队核对。`,
         data: { links, map: whole },
       }
     },
@@ -2034,7 +2054,12 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
   // 极限那一班只到附近某站，剩下的路自己走；想坐到底的，时刻要早一些
   const near = x.plan && x.plan.off !== d ? `，坐到${st(n(x.plan.off))}再${by(x.plan)}` : '',
     whole = near && x.strict >= s.end ? `想坐到${home}，要在 ${hm(x.strict)} 前走` : '',
-    part = near + (whole && `；${whole}`)
+    part = near + (whole && `；${whole}`),
+    /** 说了几点出来：离最晚那一刻还有几分钟。最晚那条只坐到附近的，说清坐到本站还剩几分钟 */
+    left =
+      leave == null
+        ? ''
+        : `还有 ${x.at - leave} 分钟余量${near && x.strict < x.at ? `（只坐到附近；${x.strict < leave ? `坐到${home}已经来不及` : `坐到${home}只剩 ${x.strict - leave} 分钟`}）` : ''}`
   let text: string,
     ok: 'yes' | 'maybe' | 'no' | null = null
   if (leave != null) {
@@ -2047,11 +2072,11 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
     else if (late)
       text = `来不及了。${x.at < 0 ? `这个时段从${venue}坐地铁已经到不了${p.name}` : `从${venue}去${p.name}，最晚 ${hm(x.at)} 就要走出场馆，${hm(leave)} 出来已经没有地铁`}，请约车。${hub ? `也可以先坐到${st(n(hub.station))}，离${p.name}直线约 ${hub.km.toFixed(1)} 公里，再打车。` : ''}`
     else if (ok === 'maybe')
-      text = `时刻表上来得及，但车站要排队，不一定赶得上。从${venue}去${p.name}，最晚 ${hm(x.at)} 走出场馆，${hm(leave)} 出来还有 ${x.at - leave} 分钟余量。${queue}这样坐：${how(j)}。`
+      text = `时刻表上来得及，但车站要排队，不一定赶得上。从${venue}去${p.name}，最晚 ${hm(x.at)} 走出场馆，${hm(leave)} 出来${left}。${queue}这样坐：${how(j)}。`
     else if (j && j.off !== d)
       text = `坐不到${home}了，还能坐到${st(n(j.off))}，再${by(j)} ${j.lastKm.toFixed(1)} 公里。${hm(leave)} 从${venue}出来，这样坐：${how(j)}。${x.strict >= 0 ? `想坐到${home}，要在 ${hm(x.strict)} 前走。` : ''}`
     else
-      text = `来得及，还有 ${x.at - leave} 分钟余量，出场直接去${j ? st(n(j.station)) : '车站'}。${hm(leave)} 从${venue}出来，这样坐：${how(j)}。去${p.name}最晚 ${hm(x.at)} 走出场馆${part}。`
+      text = `来得及，${left}，出场直接去${j ? st(n(j.station)) : '车站'}。${hm(leave)} 从${venue}出来，这样坐：${how(j)}。去${p.name}最晚 ${hm(x.at)} 走出场馆${part}。`
   } else if (x.ride != null)
     text =
       x.at < s.end
@@ -2084,6 +2109,8 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
   const limit = x.sure >= 0 ? Math.min(x.sure, x.at) : x.at
   if (x.at >= s.end && ok !== 'no')
     text += `没算安检和下站台，${limit - 5 >= s.end ? '请再早 5 分钟' : '最好散场前就先走'}。`
+  // 说了几点出来的，给那一趟；没说的，给最后一趟
+  const way = (leave != null && leave <= x.at && c.model.journey(s, d, leave, x.ride != null)) || x.plan
   return {
     text: from + text,
     station: d,
@@ -2098,10 +2125,10 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
       stranded: Math.round(v.stranded[d]),
       ...(x.ride != null ? { ride_or_taxi_km: Number(x.ride.toFixed(1)) } : {}),
       ...(leave != null ? { leave: hm(leave), in_time: ok } : {}),
-      journey: x.plan && {
-        walk_min: x.plan.walk,
-        enter: n(x.plan.station),
-        legs: x.plan.legs.map((l) => ({
+      journey: way && {
+        walk_min: way.walk,
+        enter: n(way.station),
+        legs: way.legs.map((l) => ({
           line: P.lines[l.line].n,
           from: n(l.from),
           dep: hm(l.dep),
@@ -2282,6 +2309,24 @@ export async function whyText(c: Ctx): Promise<string> {
     k = tightest(c, v)
   if (!k) return '各个去向的末班断得有早有晚，散场越往后，断掉的去向越多。'
   return `${scene(c)}，约 ${about(v.totals.strandedAll)} 人赶不上，很多人卡在同一趟末班车上：坐地铁的约 ${about(v.totals.demand)} 人里，约 ${about(k.n)} 人最晚都得坐它，${k.train}。走过去约 ${k.walk} 分钟，过了 ${hm(k.at)} 走出场馆就赶不上了，进站还要排队。散场后约 ${c.event.clearMin} 分钟人才走空，所以散场越往后，错过它的人越多。`
+}
+/** 「怎么算的」「凭什么说 4,000 人」：四句，数是现算的。头一句先把这个数从哪来说完 */
+export async function howText(c: Ctx): Promise<string> {
+  const s = c.event,
+    v = await view(c, s),
+    { demand, strandedAll: n } = v.totals,
+    gone = v.tooLate.reduce((a, x) => a + x, 0)
+  return [
+    n < 1
+      ? `把坐地铁的约 ${about(demand)} 人逐分钟送去赶逐班时刻表上的末班，人人都赶得上。`
+      : `约 ${about(n)} 人，是把坐地铁的约 ${about(demand)} 人逐分钟送去赶逐班时刻表上的末班，数出来上不了车的人。`,
+    `${scene(c)}，按 ${Math.round(s.metroShare * 100)}% 的人坐地铁算。`,
+    n < 1
+      ? ''
+      : `${gone < 1 ? '' : `约 ${about(gone)} 人走出场馆时，回家方向的末班已经赶不上；`}约 ${lessOf(n, gone)} 人本来来得及，走过去、排队进站，排过了末班。`,
+    '换散场时刻、延时、接驳车，用同一套办法重算一遍，所以前后的差能直接比。',
+    '还没有当晚的进站数可以核对，这是仿真估算；问「准不准」，就把主要假设换成 48 组再算。每一项假设和出处在「依据」页，都能改。',
+  ].join('')
 }
 /** 「这个数算多吗」「严不严重」：换成好掂量的说法 */
 export async function scaleText(c: Ctx): Promise<string> {
