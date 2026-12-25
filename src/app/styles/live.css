@@ -528,3 +528,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.asked.is-brief {
+  padding: 8px 14px;
+}
+.asked.is-brief .asked-more {
+  margin: 0;
+  white-space: nowrap;
+}
+.head .live-line.is-brief b {
+  margin-right: 12px;
+  font-size: 14px;
+}

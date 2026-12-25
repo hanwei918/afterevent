@@ -189,6 +189,15 @@ export async function addRows(rows: Row[]): Promise<void> {
     counting.value = new Set([...counting.peek()].filter((id) => id !== x.id))
   }
 }
+/** 头一回存、又没配安排的，顺手把自己能定的那套也算出来并排摆上，免得右边空着。接了高德的不落盘，不算 */
+export function keepWithPlan(): Show {
+  const fresh = !savedAs.peek(),
+    s = scenario.peek(),
+    x = keep()
+  if (fresh && !hasLevers(s) && driveSource.peek() !== 'amap' && !canQuery(config.peek()))
+    void addRows([{ s, notes: [] }])
+  return x
+}
 /** 网址里只换名字那一项 */
 const rename = (hash: string, name?: string): string =>
   [

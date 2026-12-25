@@ -94,7 +94,27 @@ function skirting(): Solo | null {
   const x = skirt.value
   if (!x || x.of !== planKey(scenario.value)) return null
   const on = (path: [number, number][]) => path.map((p) => world(p[0], p[1])) as Pt[],
-    crowd = x.ways.map(on)
+    crowd = x.ways.map(on),
+    S = model.packs.networks[scenario.value.service].stations,
+    [xs, ys] = [0, 1].map((k) => crowd.flat().map((q) => q[k])),
+    box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+    tags: Solo['ends'] = []
+  // 每条线的字写在画面里能看见的那一头；几条线走同一条路出去的，合成一句
+  for (const y of x.cross) {
+    if (!y.now) continue
+    const pts = on(y.now.path),
+      out = pts.findIndex((q) => q[0] < box[0] || q[0] > box[2] || q[1] < box[1] || q[1] > box[3]),
+      at = pts[out < 0 ? pts.length - 1 : Math.max(0, out - 1)],
+      near = tags.find((z) => Math.hypot(z.at[0] - at[0], z.at[1] - at[1]) < (box[3] - box[1]) * 0.15),
+      name = placeText(S[y.stop].n),
+      say = `${Math.round(y.was.minutes)} 变 ${Math.round(y.now.minutes)}`
+    if (near)
+      Object.assign(near, { name: `${near.name}、${name}`, count: `${near.count.replace(' 分钟', '')}，${say} 分钟` })
+    else tags.push({ name, count: `${say} 分钟`, at })
+  }
+  // 「散场人流」写在离这些字最远的地方，不和绿线叠在一起
+  const away = (q: Pt) => Math.min(...tags.map((z) => Math.hypot(z.at[0] - q[0], z.at[1] - q[1]))),
+    flow = crowd.flat().sort((a, b) => away(b) - away(a))[0]
   return {
     stop: SKIRT,
     walks: [],
@@ -102,7 +122,7 @@ function skirting(): Solo | null {
     around: x.cross.flatMap((y) => (y.now ? [on(y.now.path)] : [])),
     all: crowd.flat(),
     most: 16,
-    ends: [],
+    ends: [...(flow ? [{ name: '散场人流', count: '', at: flow }] : []), ...tags],
   }
 }
 

@@ -8,8 +8,9 @@ import { swapSay, WALKS } from '../live/walks.ts'
 export function Far() {
   return (
     <Fold
+      id="walk-ways"
       title={WALKS.title}
-      say={`${WALKS.rows.length} 种量法，赶不上的人从约 ${about(Math.min(...WALKS.rows.map((x) => x.people)))} 到 ${about(Math.max(...WALKS.rows.map((x) => x.people)))} 人。`}
+      say={`${WALKS.rows.length} 种量法，加上照千舆重定站口，赶不上的人从约 ${about(Math.min(...WALKS.rows.map((x) => x.people)))} 到 ${about(WALKS.again)} 人。`}
     >
       <table class="areas bs-far">
         <thead>

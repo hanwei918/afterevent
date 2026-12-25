@@ -22,6 +22,7 @@ import {
   drop,
   dropPlan,
   keep,
+  keepWithPlan,
   keptNow,
   linkTo,
   planSay,
@@ -228,7 +229,7 @@ function Now() {
             '正在算……'
           )}
         </p>
-        <button class="primary" disabled={!t || keptNow.value} onClick={() => keep()}>
+        <button class="primary" disabled={!t || keptNow.value} onClick={() => keepWithPlan()}>
           {keptNow.value ? '已存' : had ? (hasMoves(s) ? '把这种安排加进去比' : '更新这一场') : '存下这一场'}
         </button>
         <button class="quiet" onClick={back}>

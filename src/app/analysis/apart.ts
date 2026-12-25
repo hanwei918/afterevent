@@ -2,7 +2,7 @@
  *  前两条照现在这一场算；后两条只跟接驳车有关，还没派车的先试派。只在「依据」页算，不改任何默认的数 */
 import { walkTable } from '../../engine/walk.ts'
 import { SHUTTLE_DEFAULT } from '../../engine/levers.ts'
-import { BUSES, EARLY, SOONEST } from './moves.ts'
+import { EARLY, fleetOf, SOONEST } from './moves.ts'
 import { endEarly, hasMoves, sooner, type Model, type Scenario } from '../state/scenario.ts'
 import { about, gap, placeText } from '../text/text.ts'
 import { lastExit } from '../state/view.ts'
@@ -50,11 +50,16 @@ export interface Apart {
   } | null
 }
 
-/** 有车就用现在这套；没有就试派：什么对策都没做的早 10 分钟散、派 20 辆，已经做了几样的只加 20 辆 */
-export const withBus = (s: Scenario): Scenario =>
+/** 有车就用现在这套；没有就试派：什么对策都没做的早 10 分钟散、派一队车（最多 20 辆），已经做了几样的只加车 */
+export const withBus = (model: Model, s: Scenario): Scenario =>
   s.buses > 0
     ? s
-    : { ...s, ...(!hasMoves(s) && s.end - EARLY >= SOONEST && endEarly(s, EARLY)), busStops: s.busStops, buses: BUSES }
+    : {
+        ...s,
+        ...(!hasMoves(s) && s.end - EARLY >= SOONEST && endEarly(s, EARLY)),
+        busStops: s.busStops,
+        buses: fleetOf(model, s),
+      }
 
 /** 换乘多留几分钟，「最晚几点走」会提前多少 */
 function movedBy(model: Model, s: Scenario): { from: Int32Array; to: Int32Array; n: number } {
@@ -96,7 +101,7 @@ export async function apart(model: Model, s0: Scenario, step: (now: Apart) => Pr
   // 最后几公里填 0，就是一直坐到本站
   if (await put({ change: { ...change, strict: movedBy(model, { ...s, lastMile: 0 }).n } })) return null
 
-  const x = model.locked(withBus(s0)),
+  const x = model.locked(withBus(model, s0)),
     { shuttle, stranded } = model.solve(x)
   if (!shuttle) {
     await put({ bus: null })

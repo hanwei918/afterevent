@@ -28,6 +28,7 @@ import {
 } from '../state/store.ts'
 import { caption, moment, whole } from '../state/playback.ts'
 import { Clock } from './Clock.tsx'
+import { drawn } from '../state/seen.ts'
 import { near, open, small, tall, touring } from '../state/layout.ts'
 import { crowdest } from '../state/tour.ts'
 import { axisOf, plannedEnd } from '../state/axis.ts'
@@ -76,7 +77,7 @@ export function Timeline() {
     }
   }, [])
   useEffect(countRiders, [])
-  const v = shown.value,
+  const v = drawn.value,
     s = facing.value,
     { w, top, vh } = size,
     big = tall.value,

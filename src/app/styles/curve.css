@@ -10,10 +10,6 @@
   stroke-width: 1.25;
   stroke-dasharray: 4 3;
 }
-.curve .curve-mid-name {
-  fill: var(--ink-2);
-  font-size: 14px;
-}
 .curve-tenth {
   stroke: var(--ink-2);
   stroke-width: 1;
@@ -75,7 +71,7 @@
   border-top: 1.75px solid var(--keep);
 }
 .curve-key .curve-key-mid {
-  border-top: 1px solid var(--band-mid);
+  border-top: 1.5px dashed var(--ink-2);
 }
 .curve-key b {
   white-space: nowrap;

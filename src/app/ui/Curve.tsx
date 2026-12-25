@@ -91,7 +91,6 @@ export function Curve() {
     [r, w, max],
   )
   // 线画到头，后面还放得下三个字，才直接标在线尾
-  const last = done48 && rungs.length && x(rungs[rungs.length - 1].end) < w - 52 ? rungs[rungs.length - 1] : null
   const st = steepest.value
   const show = at ?? s.end
   // 0:30 以后散场的，曲线没画到那里，读数取当前这一场算好的结果
@@ -202,11 +201,6 @@ export function Curve() {
             <>
               <path d={pr.area} class="curve-band" />
               <path d={pr.mid} class="curve-mid" />
-              {last && (
-                <text x={x(last.end) + 5} y={y(last.mid) + 4} class="curve-mid-name">
-                  正中间
-                </text>
-              )}
             </>
           )}
           {st && <rect x={x(st.from)} width={x(st.to) - x(st.from)} y={y(0)} height={5} class="curve-steep" />}
@@ -252,6 +246,12 @@ export function Curve() {
           <i class={lev ? 'curve-key-old' : 'curve-key-now'} />
           {lev ? '不做安排' : '标题的数在这条线上'}
         </li>
+        {pr && (
+          <li>
+            <i class="curve-key-mid" />
+            多数情形的正中间
+          </li>
+        )}
       </ul>
       {/* 还没算出来的先占好位子，算好时下面的字不跳 */}
       {(marks.length > 0 || !done48) && (

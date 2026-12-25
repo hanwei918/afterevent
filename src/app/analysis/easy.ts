@@ -2,7 +2,7 @@
  *  和三招分开算、不排名：默认假设下看着很管用，换了假设多半没这么多，排在一起会把人带偏 */
 import { bandOf, draws } from './doubt.ts'
 import { TEN } from './dense.ts'
-import { BUSES, EARLY, FEW, LEAST, TIMES, type Moves } from './moves.ts'
+import { BUSES, EARLY, fleetOf, FEW, LEAST, TIMES, type Moves } from './moves.ts'
 import { bareOf, endEarly, rushTo, type Model, type Scenario } from '../state/scenario.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { about, lessOf } from '../text/text.ts'
@@ -85,7 +85,7 @@ export async function easy(
   const both: Scenario = {
       ...s,
       ...(mine.includes('early') && endEarly(s, EARLY)),
-      ...(mine.includes('bus') && { buses: BUSES }),
+      ...(mine.includes('bus') && { buses: fleetOf(model, s) }),
     },
     // 和页面上先采用那几样、再采用这一样是同一场，接驳去处按这一场排
     own = model.left(model.locked(both)),

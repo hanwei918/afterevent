@@ -3,6 +3,7 @@
 import { doors } from '../live/doors.ts'
 import { rideHome } from '../live/after.ts'
 import { looked, nightKey, planKey, replanned, yardNow } from '../live/recheck.ts'
+import { skirt } from '../live/skirt.ts'
 import { model, scenario } from '../state/store.ts'
 import type { Check, Extra } from './runsheet.ts'
 import type { Recheck } from '../../amap/recheck.ts'
@@ -55,7 +56,7 @@ export function checkOf(
 }
 
 /** 眼前这一场，单子上能写的几样 */
-export function onSheet(v: View): Pick<Extra, 'check' | 'ride' | 'mouths' | 'fee'> {
+export function onSheet(v: View): Pick<Extra, 'check' | 'around' | 'ride' | 'mouths' | 'fee'> {
   const s = v.scenario,
     S = model.packs.networks[s.service].stations,
     re = replanned.value,
@@ -69,6 +70,10 @@ export function onSheet(v: View): Pick<Extra, 'check' | 'ride' | 'mouths' | 'fee
       yard: yardNow.value,
       name: (stop) => S[stop].n,
     }),
+    around:
+      skirt.value?.of === planKey(s)
+        ? skirt.value.cross.map((x) => ({ stop: placeText(S[x.stop].n), via: x.via }))
+        : [],
     ride: ride?.of === nightKey(v) ? { at: ride.at, say: ride.say } : null,
     mouths: near?.venue === s.venue ? near.of : null,
     fee: { name, busYuan, crewYuan, cabBays, cabMin },

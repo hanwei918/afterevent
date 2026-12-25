@@ -1,7 +1,8 @@
 /** 「依据」页：先说为什么要算这笔账，再说核对过什么、说明不了什么、误差多大，最后才是可以改的假设。
  *  字尽量少：每条一句结果、一句局限，怎么比的点开看 */
 import { useState } from 'preact/hooks'
-import { about, carsNow, denseNow, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { about, carsNow, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { dateText } from '../text/text.ts'
 import { short as shortOf } from '../analysis/cars.ts'
 import { bareOf, DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
 import { lineText } from '../text/text.ts'
@@ -183,22 +184,19 @@ function Tuned() {
 function TuneOwn() {
   const s = scenario.value,
     gates = model.gates(s),
-    [text, setText] = useState(''),
+    [text, setText] = useState<Record<string, string>>({}),
+    [copied, setCopied] = useState(false),
+    /** 在千舆里照着问的那一句 */
+    ask1 = `${model.venue(s.venue).name}${s.date ? dateText(s.date) : '某一场'}散场，${hm(s.end)} 到次日 0 点，${gates.map((g) => g.station).join('、')}这几个地铁站，站口周围 200 米内各有多少到访设备？按设备去重，列出每个站的数量和占比。`,
     [say, setSay] = useState(''),
     [fit, setFit] = useState<Fit | null>(null),
     pct = (x: number) => `${Math.round(x * 100)}%`
   const go = async () => {
     const all = model.gates({ ...s, gateAs: undefined }),
-      { got, miss } = parseGates(
-        text,
-        all.map((g) => g.station),
-      ),
+      got = new Map(all.flatMap((g) => (Number(text[g.station]) > 0 ? [[g.station, Number(text[g.station])]] : []))),
       on = all.filter((g) => got.has(g.station))
     setFit(null)
-    if (on.length < 2 || miss.length)
-      return setSay(
-        `${miss.length ? `没认出：${miss.slice(0, 4).join('、')}。` : ''}至少写两个站。这里的站口有${all.map((g) => g.station).join('、')}。`,
-      )
+    if (on.length < 2) return setSay('至少填两个站。')
     setSay('正在一遍一遍推演，要几秒钟。')
     try {
       const bare = { ...bareOf(s), gateAs: undefined },
@@ -217,29 +215,58 @@ function TuneOwn() {
             ? '本来就对得上，差得最多的站也不到 3 个百分点，不用改。'
             : '怎么调站口都不会更像，没有改。多半是走路远近或观众去向的事。',
         )
+      const left = async (x: Scenario) => (await ask<View>({ kind: 'solve', scenario: x }, 'tune')).totals.strandedAll,
+        was = await left(bare),
+        to = await left({ ...bare, gateAs: r.gateAs })
       set({ gateAs: r.gateAs })
-      setSay(`已经照它算：差得最多的站，从差 ${pct(r.before)} 降到 ${pct(r.after)}。`)
+      setSay(
+        `已经照它算：差得最多的站，从差 ${pct(r.before)} 降到 ${pct(r.after)}；不做安排时赶不上的人，从约 ${about(was)} 变成约 ${about(to)}。`,
+      )
     } catch {
       setSay('没算完，再点一次。')
     }
   }
   return (
-    <details>
-      <summary>贴上自己那场的站口占比</summary>
-      <p class="note">
-        在高德千舆里圈出场馆周边各个地铁站口，查散场后两小时的到访设备数，贴在这里。先把上面的人数和散场时刻改成那一场的。
+    <details id="tune-own">
+      <summary>换成自己那一场的千舆数据</summary>
+      <p class="note">先把上面的人数和散场时刻改成那一场的，再到高德千舆里问下面这一句，把各站的占比或设备数填进来。</p>
+      <p class="tune-ask">
+        {ask1}
+        <button
+          class="quiet"
+          onClick={() =>
+            void navigator.clipboard?.writeText(ask1).then(
+              () => setCopied(true),
+              () => {},
+            )
+          }
+        >
+          {copied ? '已复制' : '复制这一句'}
+        </button>
       </p>
-      <textarea
-        class="tickets"
-        rows={4}
-        aria-label="各站口占比，每行一个站"
-        placeholder={gates
-          .slice(0, 4)
-          .map((g, i) => `${g.station} ${[45, 24, 19, 12][i]}%`)
-          .join('\n')}
-        value={text}
-        onInput={(e) => setText(e.currentTarget.value)}
-      />
+      <div class="tune-in">
+        {gates.map((g) => (
+          <label key={g.station}>
+            <span>{g.station}</span>
+            <input
+              inputMode="decimal"
+              aria-label={`${g.station}的占比`}
+              value={text[g.station] ?? ''}
+              onInput={(e) => setText({ ...text, [g.station]: e.currentTarget.value })}
+              // 整段贴进哪一格都行，按站名分到各格
+              onPaste={(e) => {
+                const { got } = parseGates(
+                  e.clipboardData?.getData('text') ?? '',
+                  gates.map((x) => x.station),
+                )
+                if (got.size < 2) return
+                e.preventDefault()
+                setText(Object.fromEntries([...got].map(([k, n]) => [k, String(n)])))
+              }}
+            />
+          </label>
+        ))}
+      </div>
       <div class="row">
         <button class="quiet" onClick={() => void go()}>
           照它定站口

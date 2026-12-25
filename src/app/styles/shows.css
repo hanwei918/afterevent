@@ -34,9 +34,8 @@
   .mine > * {
     max-width: 1400px;
   }
-  /* 和全城那一页同一个起点，来回切时不跳 */
   .mine-head .head-top {
-    margin-left: -12px;
+    margin-left: 0;
     margin-bottom: 22px;
   }
   .mine-head h1 {

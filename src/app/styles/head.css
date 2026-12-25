@@ -1061,3 +1061,28 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* 问答里封了站，挂在条件后面，一点就恢复 */
+.head-shut {
+  pointer-events: auto;
+  min-height: 32px;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--lost, #ff6b5a);
+  border-radius: 3px;
+  background: none;
+  font-size: 14px;
+  color: var(--night-ink);
+  white-space: nowrap;
+}
+.head-shut i {
+  margin-left: 4px;
+  font-style: normal;
+}
+/* 条件和几个去处摆在一行：右边只有问答框，够宽就别折 */
+@media (min-width: 1181px) {
+  .app:not(.is-open) .head-set {
+    width: max-content;
+    max-width: calc(100vw - var(--spine-w) - 400px);
+  }
+}

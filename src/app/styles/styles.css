@@ -83,7 +83,7 @@
   --band-mid: #cf6f6c;
   --steep: #d3c99f;
   --sans: 'AE Num', 'AE Sans', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
-  --spine-w: 56px;
+  --spine-w: 64px;
   --sheet-w: 468px;
 }
 /* 能改的数是一块翻牌：两侧正中各有一个小缺口，露出底下的颜色 */
@@ -422,6 +422,7 @@ th {
     font-size: 14px;
     letter-spacing: 0.16em;
     color: var(--ink-2);
+    opacity: 0.6;
   }
 }
 .tabs {
@@ -2037,6 +2038,11 @@ tr.off td {
 .ask-top b {
   font-weight: 400;
 }
+.ask-from {
+  flex: 1;
+  margin-left: 12px;
+  color: var(--ink-2);
+}
 .ask-top button {
   min-height: 32px;
   border: 0;
@@ -2285,4 +2291,43 @@ tr.off td {
 /* 单看一条接驳路线时，右上角让给说明 */
 .app:has(.road) .ask-play {
   display: none;
+}
+
+/* 换成自己那一场的千舆数据：一句照着问的话，几格占比 */
+.tune-ask {
+  padding: 10px 12px;
+  background: var(--quote);
+  line-height: 1.7;
+}
+.tune-ask button {
+  margin-left: 8px;
+}
+.tune-in {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 10px 0;
+}
+.tune-in label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.tune-in input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--track);
+  border-radius: 0;
+  background: var(--field);
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+/* 矮手机：首屏只留大数和一句怎么办，别压着场馆 */
+@media (max-width: 860px) and (max-height: 700px) {
+  .map.is-near ~ .head > :is(.head-why, .head-band) {
+    display: none;
+  }
 }

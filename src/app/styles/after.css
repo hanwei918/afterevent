@@ -349,3 +349,7 @@
   text-align: left;
   cursor: pointer;
 }
+/* 路线卡不长，关闭按钮不垫底色，免得盖住下一行的字 */
+.road .area-x {
+  background: none;
+}

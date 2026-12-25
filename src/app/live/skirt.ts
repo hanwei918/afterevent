@@ -3,7 +3,8 @@
 import { computed, signal } from '@preact/signals'
 import type { Drive, LngLat } from '../../amap/rest.ts'
 import { examine, type Recheck } from '../../amap/recheck.ts'
-import { avoidAreas, crowdWays, meets, type WalkPart } from '../../amap/skirt.ts'
+import { crowdWays, type WalkPart } from '../../amap/skirt.ts'
+import { detours, type Detour } from '../../amap/detour.ts'
 import { ask } from '../state/client.ts'
 import { model, packs, shown } from '../state/store.ts'
 import type { View } from '../state/view.ts'
@@ -15,7 +16,7 @@ import { walled } from '../map/gate.ts'
 export interface Skirt {
   /** 哪一套方案 */ of: string
   /** 人走的几条路 */ ways: LngLat[][]
-  /** 原来要从人流里穿过去的几个去处 */ cross: { stop: number; was: Drive; now: Drive | null }[]
+  /** 原来要从人流里穿过去的几个去处 */ cross: Detour[]
   /** 照绕开的时间再走一遍 */ r?: Recheck
 }
 export const skirt = signal<Skirt | null>(null)
@@ -48,19 +49,8 @@ export async function skirtFor(
   const api = amapRest()
   if (!api || skirt.peek()?.of === id) return
   const ways = await waysOf(v.scenario.venue),
-    areas = avoidAreas(ways),
     S = packs.peek()!.networks[v.scenario.service].stations,
-    cross: Skirt['cross'] = []
-  for (const [stop, was] of drives)
-    if (meets(was.path, areas))
-      cross.push({
-        stop,
-        was,
-        now: await api.drive(from, [S[stop].x!, S[stop].y!], signal, false, areas).catch((e) => {
-          if (signal.aborted) throw e
-          return null
-        }),
-      })
+    cross = await detours(api, from, ways, drives, (x) => [S[x].x!, S[x].y!], signal)
   if (signal.aborted) return
   const swap = new Map(cross.flatMap((x) => (x.now ? [[x.stop, x.now] as const] : [])))
   const out = swap.size
@@ -78,7 +68,7 @@ export async function skirtFor(
 
 /** 眼前这套方案的几句话，给单子和大地图旁边的卡片用 */
 export const skirtSay = computed(
-  (): { head: string; rows: { name: string; was: number; now: number | null }[] } | null => {
+  (): { head: string; rows: { name: string; was: number; now: number | null; via: boolean }[] } | null => {
     const x = skirt.value,
       v = shown.value
     if (!x || !v?.shuttle) return null
@@ -87,6 +77,7 @@ export const skirtSay = computed(
         name: placeText(S[y.stop].n),
         was: Math.round(y.was.minutes),
         now: y.now && Math.round(y.now.minutes),
+        via: !!y.via,
       }))
     return {
       head: rows.length

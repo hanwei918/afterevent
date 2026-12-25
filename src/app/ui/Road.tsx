@@ -93,7 +93,7 @@ function WalkCard() {
 const skirtLeft = () => {
   const r = skirt.value?.r
   return r
-    ? `绕开走，同一张发车表${r.late ? `有 ${r.late} 班接不上末班，` : `${r.runs} 班仍都能把人送到家，`}剩约 ${about(r.left)} 人`
+    ? `绕开走，同一张发车表${r.late ? `有 ${r.late} 班接不上末班，` : ` ${r.runs} 班仍都能把人送到家，`}剩约 ${about(r.left)} 人`
     : ''
 }
 /** 协调会单和「怎么办」里的一段：哪几条接驳线要穿过人流，绕开要多几分钟 */
@@ -111,6 +111,11 @@ export function Skirt() {
               .map((x) => `去${x.name} ${x.was} 分钟${x.now == null ? '，没有绕开的路' : `变 ${x.now} 分钟`}`)
               .join('；')}
             。{skirtLeft() && `${skirtLeft()}。`}
+            {say.rows.some((x) => x.via) &&
+              `${say.rows
+                .filter((x) => x.via)
+                .map((x) => x.name)
+                .join('、')}的司机导航码里已经加上绕行点，加了以后再问过一遍高德，不穿人流。`}
           </>
         )}
       </p>

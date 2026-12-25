@@ -32,7 +32,7 @@ import {
 } from './gate.ts'
 import { along, poly, world, type Poly, type Pt } from './geo.ts'
 import { Litter, spotFor } from './labels.ts'
-import { fixedOn, FONT, hungAt, knobOf, Near, signsAt, stayText, type Sign, type Train } from './near.ts'
+import { fits, fixedOn, FONT, hungAt, knobOf, Near, signsAt, stayText, type Sign, type Train } from './near.ts'
 import { drawShell } from './shell.ts'
 import { drawSolo, type Solo } from './road.ts'
 import { CELL, changingAt, depart, dotsOf, gather, KM, type Crowd, type Dot } from './people.ts'
@@ -1290,7 +1290,9 @@ export class Stage {
       hall = hallOf(this.venue.id),
       { pitch, s } = this.seatSize,
       [cx, cy] = this.project(this.venueAt)
-    this.signs = this.scene && f ? signsAt(this.scene, f, v, this.ran, this.lasts, t, this.whole) : []
+    // 封了站、撤了车，新结果先到、人流后到的那一会儿，站数对不上，牌子先不画
+    this.signs =
+      this.scene && f && fits(this.scene, v) ? signsAt(this.scene, f, v, this.ran, this.lasts, t, this.whole) : []
     // 刚打开时只标在排队的，最多两处；播放起来、动过以后别的站再出来
     if (this.hush) {
       const wait = this.signs.filter((x) => /^排队/.test(x.count)).sort((a, b) => b.size - a.size)

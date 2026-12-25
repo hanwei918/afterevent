@@ -1,22 +1,34 @@
+import { drawn } from '../state/seen.ts'
 import { small } from '../state/layout.ts'
 import { about, busy, clock, hm, overview, shown, told } from '../state/store.ts'
 
 /** 时间轴左边的读数，兼作曲线的图例：默认是整夜的合计；播放或拖时间轴时，是那一刻 */
 export function Clock() {
-  const v = shown.value,
+  const v = drawn.value,
     t = clock.value,
     // 标题里的两个数比这一夜的细账先到，有就用它，两处一直是同一个数。都没到就空着，地方先占好
-    sum = told.value ?? (v && { demand: v.totals.demand, now: v.totals.strandedAll }),
+    swap = v !== shown.value,
+    sum = (swap ? null : told.value) ?? (v && { demand: v.totals.demand, now: v.totals.strandedAll }),
     bus = v?.totals.byBus ?? 0
   if (overview.value || !v)
     return (
-      <div class={`clock is-whole${v && busy.value ? ' is-old' : ''}${bus >= 1 ? ' is-four' : ''}`}>
-        <p class="clock-time">整夜合计</p>
+      <div class={`clock is-whole${v && busy.value ? ' is-old' : ''}${bus >= 1 && small.value ? ' is-four' : ''}`}>
+        <p class="clock-time">
+          {bus >= 1 && !small.value && sum ? (
+            <>
+              整夜<small>{about(sum.demand)} 人坐地铁</small>
+            </>
+          ) : (
+            '整夜合计'
+          )}
+        </p>
         <dl>
-          <div>
-            <dt class="k-exit">打算坐地铁走</dt>
-            <dd>{sum ? about(sum.demand) : ' '}</dd>
-          </div>
+          {(bus < 1 || small.value) && (
+            <div>
+              <dt class="k-exit">打算坐地铁走</dt>
+              <dd>{sum ? about(sum.demand) : ' '}</dd>
+            </div>
+          )}
           {bus >= 1 && (
             <div>
               <dt class="k-bus">改坐接驳车</dt>

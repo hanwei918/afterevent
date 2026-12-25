@@ -15,6 +15,9 @@ export function toBasis(id: string) {
       // 那一节收着就先翻开
       const fold = el?.querySelector<HTMLDetailsElement>(':scope > details') ?? el?.closest('details')
       if (fold) fold.open = true
+      // 收在里面一层的，外头那层也翻开
+      const outer = fold?.parentElement?.closest('details')
+      if (outer) outer.open = true
       el?.scrollIntoView({ block: 'start' })
     }),
   )

@@ -25,7 +25,8 @@ import { about, busy, driveSource, model, packs, scenario, shown } from '../stat
 import { driveKey, type Pickup, type Scenario } from '../state/scenario.ts'
 import { lessOf, placeText } from '../text/text.ts'
 import type { View } from '../state/view.ts'
-import { skirtFor } from './skirt.ts'
+import type { Detour } from '../../amap/detour.ts'
+import { skirt, skirtFor } from './skirt.ts'
 
 /** 接驳车单程时间的前提，凡是用到高德行车时间的地方都要带上 */
 export const CAR_NOTE = '高德按小客车算路，大巴会慢一些；限高、限行和停靠要由车队核对'
@@ -263,6 +264,21 @@ async function around(v: View, c: AbortController) {
   const { lng, lat } = origin(v.scenario)
   await skirtFor(v, id, [lng, lat], x.drives, c.signal).catch(() => {})
 }
+/** 问答里用：这套方案哪几条线要穿过人流。首屏已经查过同一套的，直接用 */
+export async function detourFor(s: Scenario): Promise<Detour[] | null> {
+  const id = planKey(s)
+  if (skirt.peek()?.of === id) return skirt.peek()!.cross
+  if (!amapRest() || !(s.buses > 0)) return null
+  const v = await ask<View | null>({ kind: 'solve', scenario: s }, 'detour')
+  if (!v?.shuttle) return null
+  if (!kept.get(id)) {
+    const out = await look(v, 'walk-ask')
+    if (!out) return null
+    kept.set(id, { ...out, at: Date.now() })
+  }
+  await around(v, new AbortController())
+  return skirt.peek()?.of === id ? skirt.peek()!.cross : null
+}
 export interface Gain {
   was: number
   left: number
@@ -345,6 +361,8 @@ export async function foresee(plan: Scenario): Promise<void> {
     )
     if (x) keepTrial(id, x)
     if (!gone()) ahead.value = { of: id, plan, r: out.r, up: x && gainOf(v, out.r, x) }
+    // 末班、路况都说完了，再看哪几条线要从散场人流里穿过去
+    if (!gone()) await around(v, new AbortController())
   } catch {
     // 没查成就不说这一句，采用以后照常复核
   } finally {

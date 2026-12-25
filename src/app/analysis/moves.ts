@@ -19,6 +19,30 @@ import { about, gap, lessOf } from '../text/text.ts'
 
 export const EARLY = 10,
   BUSES = 20
+const fleets = new WeakMap<Model, Map<string, number>>()
+/** 这一场配几辆：先按 BUSES 辆排班，排不上班的不订。小场子四五辆就够，不让人为空车签字、付钱 */
+export function fleetOf(model: Model, s0: Scenario): number {
+  const s = bareOf(s0),
+    key = JSON.stringify({ ...s, rev: undefined }),
+    known = fleets.get(model) ?? new Map<string, number>()
+  fleets.set(model, known)
+  const had = known.get(key)
+  if (had != null) return had
+  const same = [s, ...(s.end - EARLY >= SOONEST ? [{ ...s, ...endEarly(s, EARLY) }] : [])].map((x) => {
+      const y = { ...x, buses: BUSES }
+      return { x, used: new Set(model.solve(y).shuttle?.runs.map((r) => r.bus)).size, left: model.left(y) }
+    }),
+    most = Math.max(...same.map((y) => y.used))
+  let n = most > 0 ? most : BUSES
+  // 车少了换一种排法会多剩人的，加到不多剩为止
+  while (n < BUSES && same.some((y) => model.left({ ...y.x, buses: n }) - y.left >= 10)) n++
+  if (known.size > 40) known.clear()
+  known.set(key, n)
+  return n
+}
+export const fleet = (c: { model: Model; event: Scenario }): number => fleetOf(c.model, c.event)
+/** 比出来的这一套派几辆 */
+export const busesOf = (m: Pick<Moves, 'buses'> | null | undefined): number => m?.buses ?? BUSES
 /** 剩下的人不到坐地铁人数的这么多，这一套才算够用。和「定个目标」一开始的那个一样 */
 export const ENOUGH = 0.05
 /** 再求地铁能多送这么多人，才算值得开口 */
@@ -65,6 +89,8 @@ export interface Moves {
   mine: ('early' | 'bus')[]
   /** 上面这几样都做了还剩几人 */
   own: number
+  /** 派车那一样派几辆；没写就是 BUSES 辆 */
+  buses?: number
   /** 同样这么做，地铁散场时要是一列都不加密，剩几人；本来就没有加密的场次没有这个数 */
   bare?: number
   /** 那以后再求地铁，求哪条，又少几人。照默认假设重新挑一条，和上面那条一起换假设算，哪条有用的组数多就说哪条 */
@@ -98,8 +124,8 @@ export const wanOf = (yuan: number): number => Number((yuan / 1e4).toFixed(1))
 export function waysOf(model: Model, s: Scenario, m: Moves | null | undefined, fee = busFee(s)): Way[] {
   if (!m || m.wait || m.base < FEW || !m.rows.length) return []
   const early = `早 ${EARLY} 分钟散（${hm(planned(s) - EARLY)}）`,
-    bus = `派 ${BUSES} 辆接驳车`,
-    yuan = `包车约 ${wanOf(BUSES * fee)} 万元`
+    bus = `派 ${busesOf(m)} 辆接驳车`,
+    yuan = `包车约 ${wanOf(busesOf(m) * fee)} 万元`
   return [
     ...m.rows.map(
       (x): Way => ({
@@ -130,7 +156,7 @@ export function dropSay(m: Moves, s: Scenario, now: number): string | null {
     !m.mine.length ||
     !(s.specials > 0 || Object.values(s.extend).some((x) => x > 0)) ||
     sooner(s) !== (m.mine.includes('early') ? EARLY : 0) ||
-    s.buses !== (m.mine.includes('bus') ? BUSES : 0) ||
+    s.buses !== (m.mine.includes('bus') ? busesOf(m) : 0) ||
     s.lane > 0 ||
     (s.rushMore ?? 0) > 0 ||
     Object.values(s.gateTo ?? {}).some((x) => x > 0) ||
@@ -203,7 +229,8 @@ export async function moves(
   const s = bareOf(s0),
     base = model.left(s),
     early: Partial<Scenario> | null = s.end - EARLY >= SOONEST ? endEarly(s, EARLY) : null,
-    bus: Partial<Scenario> = { buses: BUSES }
+    buses = base < FEW ? BUSES : fleetOf(model, s),
+    bus: Partial<Scenario> = { buses }
   if (base < FEW) return { base, rows: [], line: null, mine: [], own: base, ask: null, more: 0, n: 0, worth: 0 }
   // 自己能定的两样不用挑，先算出来给人看；二十几条线要一条条试，随后到
   let done = 0
@@ -244,6 +271,7 @@ export async function moves(
       line: null,
       mine,
       own: model.left(both),
+      ...(buses < BUSES && { buses }),
       ...bare,
       ask: null,
       more: 0,
@@ -337,6 +365,7 @@ export async function moves(
       line,
       mine,
       own: now.own,
+      ...(buses < BUSES && { buses }),
       ...bare,
       ask: swap ? spare : ask,
       more: swap ? now.also : now.more,

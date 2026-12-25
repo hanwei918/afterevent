@@ -8,7 +8,7 @@ import { driveUri } from '../../amap/uri.ts'
 import { RULE } from '../analysis/proof.ts'
 import { fits, RULER, squeeze, type Block, type Mark, type Scale, type Sheet } from './sheet.ts'
 import { AUTO_NOTE } from '../state/spot.ts'
-import { type Core, type Extra, type Late, type Runsheet, type Stop } from './runsheet.ts'
+import { type Core, type Extra, type Face, type Late, type Runsheet, type Stop } from './runsheet.ts'
 import type { Way } from '../analysis/moves.ts'
 import { cabsOf, cabsJam, cabsPoints } from '../analysis/cabs.ts'
 
@@ -28,6 +28,17 @@ export const CREW = {
 }
 /** 包车价的出处。公告没写座位数，也没说包不包夜间，所以只能叫「估」 */
 const YUAN_FROM = '北京经开区 2025 年 3 月的成交价'
+
+/** 方向牌的一面管的那一拨车 */
+export interface Leg {
+  face: '正面' | '反面'
+  change: string
+  call: string
+  first: string
+  last: string
+  until: string
+  runs: number
+}
 
 export interface Ask {
   who: string
@@ -77,7 +88,8 @@ export interface Brief {
       /** 广播里叫的名字 */ call: string
       first: string
       last: string
-      /** 最晚几点发的车还接得上地铁 */ until: string
+      /** 最晚几点发的车还接得上地铁；要翻面的看 legs */ until: string
+      legs: Leg[]
       runs: number
       cars: number
       /** 单程几分钟 */ drive: number
@@ -310,7 +322,15 @@ function asksOf(r: Runsheet): Ask[] {
     /** 没提前成：车还照这张单发，和车跟着改点，差得多，两个数都写，免得和「怎么办」那一页对不上 */
     stay = (): Pick<Ask, 'risk' | 'left' | 'most'> => {
       const a = late && left(r, late),
-        b = c.kept
+        b = c.kept,
+        h = late?.hold
+      // 加密撑到几点最要紧：和「现场指挥」那一页写同样两个数
+      if (c.orig && a != null && h != null && c.dense?.until && worse(a, h))
+        return {
+          risk: `不提前：剩${people(a)}；加密仍到 ${hm(c.dense.until)} 收：剩${people(h)}`,
+          left: Math.max(a, c.plan),
+          most: h,
+        }
       if (!c.orig || a == null || b == null || a - b < 50) return risk(c.orig ? '不提前' : '晚 10 分钟', a)
       return {
         risk: `不提前，车也不改点：剩${people(a)}；车跟着改点：剩${people(b)}`,
@@ -541,21 +561,31 @@ const callOf = (x: Stop, all: Stop[]): string => {
   return (own.length ? own : names).reduce((a, y) => (a.length + y.length < 7 ? `${a}、${y}` : a))
 }
 /** 到站以后换哪条线 */
-const changeOf = (x: Stop): string => list([...new Set(x.faces.flatMap((f) => f.change.map((y) => y.line)))])
-/** 最晚几点发的车还接得上地铁。隔一阵再发、去处不同的两拨，各写各的；到最后一班都接得上的写「全部」 */
-const untilOf = (x: Stop): string => {
-  if (!x.faces.some((f) => f.change.length)) return '不用换'
-  const all = x.faces.map((f) => {
-    const ts = f.change.flatMap((y) =>
-      y.until ? [{ line: f.change.length > 1 ? `${y.line} ` : '', at: y.until }] : [],
-    )
-    return ts.sort((a, b) => a.at - b.at)[0] ?? null
-  })
-  if (all.every((t) => t == null)) return '全部'
-  // 后一拨有断的写后一拨的，不然写前一拨的。只断了一条线的，写明是哪条
-  const cut = all[1] ?? all.find((t) => t != null)!
-  return `${cut.line}${hm(cut.at)} 及以前`
+const changeOf = (fs: Face[]): string => list([...new Set(fs.flatMap((f) => f.change.map((y) => y.line)))])
+/** 这一面的车，最晚几点发的还接得上地铁。到最后一班都接得上的写「全部」；只断了一条线的，写明是哪条 */
+const untilOf = (f: Face): string => {
+  if (!f.change.length) return '不用换'
+  const [cut] = f.change.filter((y) => y.until).sort((a, b) => a.until! - b.until!)
+  return cut ? `${f.change.length > 1 ? `${cut.line} ` : ''}${hm(cut.until!)} 及以前` : '全部'
 }
+const keptOf = (f: Face): string[] => {
+  const xs = f.big.filter((y) => !f.cut.some((z) => z.names.includes(y)))
+  return (xs.length ? xs : f.big).slice(0, 2)
+}
+/** 牌子要翻面的方向，前后两拨车去的不是一处、断的钟点也不同：一面一行，和牌子上写的对得上 */
+const legsOf = (x: Stop): Leg[] =>
+  x.faces.length < 2
+    ? []
+    : x.faces.map((f, i) => ({
+        face: i ? ('反面' as const) : ('正面' as const),
+        change: changeOf([f]),
+        // 中途要划掉的不写，免得和接着送它的那个方向重名
+        call: list(keptOf(f)),
+        first: hm(f.first),
+        last: hm(f.last),
+        until: untilOf(f),
+        runs: f.runs,
+      }))
 
 /** 一页协调会单。ways 是还能怎么办，只在什么安排都没定的时候写 */
 export function brief(r: Runsheet, ways: Way[] = []): Brief {
@@ -613,15 +643,16 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
           why: r.stops.flatMap((x) => (x.why ? [`${x.why}。`] : [])).join(''),
           rows: r.stops.map((x) => ({
             stop: x.stop,
-            change: changeOf(x),
+            change: changeOf(x.faces),
             call: callOf(x, r.stops),
             first: hm(x.first),
             last: hm(x.last),
-            until: untilOf(x),
+            until: untilOf(x.faces[0]),
+            legs: legsOf(x),
             runs: x.runs,
             cars: x.cars,
             drive: Math.round(x.drive),
-            nav: driveUri(null, x.to),
+            nav: driveUri(null, x.to, c.around.find((y) => y.stop === x.stop)?.via),
           })),
           note: `${r.stops.some((x) => x.faces.some((y) => y.change.some((z) => z.until))) ? WHICH : ''}${checkSay(c)}。共 ${runs} 班${trips > 1 ? `，一辆车最多跑 ${trips} 趟（几辆按第一趟算）` : ''}，一班按坐 ${BUS_LOAD} 人算，约 ${about(runs * BUS_LOAD)} 个座位${c.idle > 0 ? `，另有 ${c.idle} 辆${c.idle > Math.max(2, c.buses * 0.1) ? '没排上班，可以少订' : '机动'}` : ''}。上客点${c.pickup ? `在${c.pickup}，从场馆走约 ${c.walk} 分钟` : `还没定，按从场馆走 ${c.walk} 分钟算`}`,
         }
@@ -701,15 +732,16 @@ const AFTER = '更晚发的车只坐家在下车站附近的人，下车走路�
 /** 接驳车方向太多、一张纸放不下时，只列班次最多的几个 */
 const BUS_ROWS = 4
 /** 一页单的几块。岗位页也用其中几块。放不下时，tight 1 换成短句，别处已经写了的先省掉；
- *  2、3 再把接驳车少列几行，别的方向在车队那一页 */
+ *  2、3 再把接驳车少列几行，最多 stops 个方向，别的在车队那一页 */
 export function blocksOf(
   b: Brief,
   tight: 0 | 1 | 2 | 3 = 0,
+  stops = BUS_ROWS,
 ): Record<'asks' | 'tonight' | 'buses' | 'late' | 'cost' | 'ways', Block | null> {
   const [x0] = b.late,
     short = tight > 0,
     all = b.buses?.rows ?? [],
-    rows = tight < 2 ? all : [...all].sort((x, y) => y.runs - x.runs).slice(0, tight > 2 ? 2 : BUS_ROWS),
+    rows = tight < 2 ? all : [...all].sort((x, y) => y.runs - x.runs).slice(0, stops),
     rest = all.filter((x) => !rows.includes(x)),
     keep = <T extends { again?: boolean }>(xs: T[]) => (short ? xs.filter((x) => !x.again) : xs),
     asks = keep(b.asks),
@@ -741,20 +773,32 @@ export function blocksOf(
     },
     buses: b.buses && {
       title: '接驳车',
-      head: ['导航到', '到站换', '广播里叫', '首班', '末班', short ? '能换地铁到' : '这些班能换地铁', '几班', '几辆', '单程'],
+      head: [
+        '导航到',
+        '到站换',
+        '广播里叫',
+        '首班',
+        '末班',
+        short ? '能换地铁到' : '这些班能换地铁',
+        '几班',
+        '几辆',
+        '单程',
+      ],
       cols: [25, 31, 27, 15, 15, 26, 11, 16, 20],
-      rows: rows.map((x) => [
-        x.stop,
-        x.change || '下车就到',
-        x.call,
-        x.first,
-        x.last,
-        short ? x.until.replace(/ 及以前/g, '') : x.until,
-        `${x.runs}`,
-        x.cars ? `${x.cars}` : '跑回来的',
-        `约 ${x.drive} 分钟`,
-      ]),
-      note: `${tight < 2 && rows.some((x) => /\d:/.test(x.until)) ? AFTER : ''}${rest.length ? `另外 ${rest.length} 个方向在车队那一页：${list(rest.map((x) => x.stop))}。` : ''}${tight > 2 ? '' : b.buses.why}${tight > 1 ? b.buses.note.replace(WHICH, '') : b.buses.note}。`,
+      rows: rows.flatMap((x) =>
+        (x.legs.length ? x.legs : [{ ...x, face: '' }]).map((y, i) => [
+          y.face ? `${x.stop}（${y.face}）` : x.stop,
+          y.change || '下车就到',
+          y.call,
+          y.first,
+          y.last,
+          short ? y.until.replace(/ 及以前/g, '') : y.until,
+          `${y.runs}`,
+          i ? '同一批车' : x.cars ? `${x.cars}` : '跑回来的',
+          i ? '一样' : `约 ${x.drive} 分钟`,
+        ]),
+      ),
+      note: `${tight < 2 && rows.some((x) => [x, ...x.legs].some((y) => /\d:/.test(y.until))) ? AFTER : ''}${rest.length ? `另外 ${rest.length} 个方向在车队那一页：${list(rest.map((x) => x.stop))}。` : ''}${tight > 2 ? '' : b.buses.why}${tight > 1 ? b.buses.note.replace(WHICH, '') : b.buses.note}。`,
       grid: true,
     },
     late:
@@ -794,8 +838,8 @@ const five = (n: number): number => (n < 20 ? n : Math.round(n / 5) * 5)
 const OFTEN = /，(八成情形[^。]*)(?=。$)/
 /** 排成一张 A4。签字那一栏空着 */
 export function briefSheet(b: Brief): Sheet {
-  const page = (k: 0 | 1 | 2 | 3, more = false, todo = b.todo.length > 0): Sheet => {
-    const { asks, tonight, buses, late, cost, ways } = blocksOf(b, k)
+  const page = (k: 0 | 1 | 2 | 3, more = false, todo = b.todo.length > 0, stops = BUS_ROWS): Sheet => {
+    const { asks, tonight, buses, late, cost, ways } = blocksOf(b, k, stops)
     return {
       title: b.title,
       end: b.end,
@@ -822,7 +866,9 @@ export function briefSheet(b: Brief): Sheet {
       page(0, false, false),
       page(1, false, false),
       squeeze(page(2, false, false)),
-    ].find(fits) ?? squeeze(page(3, false, false))
+      squeeze(page(3, false, false)),
+      squeeze(page(3, false, false, 3)),
+    ].find(fits) ?? squeeze(page(3, false, false, 2))
   )
 }
 
@@ -847,10 +893,12 @@ export function briefText(b: Brief): string {
         ? [
             '',
             '接驳车',
-            ...b.buses.rows.map(
-              (x) =>
-                `开往${x.stop}${x.change ? `，到站换${/^\d/.test(x.change) ? ' ' : ''}${x.change}` : ''}（广播叫${x.call}）：${x.first}${x.last === x.first ? '' : ` 到 ${x.last}`}${/\d:/.test(x.until) ? `，还能换地铁的是${x.until}发的车` : ''}，${x.runs} 班，${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`,
-            ),
+            ...b.buses.rows.flatMap((x) => [
+              ...(x.legs.length ? x.legs : [{ ...x, face: '' }]).map(
+                (y, i) =>
+                  `开往${x.stop}${y.face ? `（牌子${y.face}）` : ''}${y.change ? `，到站换${/^\d/.test(y.change) ? ' ' : ''}${y.change}` : ''}（广播叫${y.call}）：${y.first}${y.last === y.first ? '' : ` 到 ${y.last}`}${/\d:/.test(y.until) ? `，还能换地铁的是${/^\d/.test(y.until) ? ' ' : ''}${y.until}发的车` : ''}，${y.runs} 班，${i ? '同一批车' : `${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`}`,
+              ),
+            ]),
             `${b.buses.note}。司机导航的链接在车队那一页。`,
           ]
         : []),

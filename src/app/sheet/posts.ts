@@ -231,22 +231,19 @@ const MAKE: Record<Post, (r: Runsheet, b: Brief, level: Level) => Page> = {
         {
           title: '出了岔子怎么办',
           head: ['出了什么事', '会剩多少人', '怎么办'],
-          cols: [44, 32, 110],
+          cols: [40, 44, 102],
           rows: [
             ...rest.map((x, i) => [
               `${at(x.end)} 才散场`,
               // 加密撑到几点是谈好了写在公告里的，晚散了不会自己往后挪：先按不挪算，肯挪的另写
-              people(x.hold ?? (c.any ? x.plan : x.none)),
+              x.hold != null && worse(c.any ? x.plan : x.none, x.hold)
+                ? `${people(c.any ? x.plan : x.none)}；加密仍 ${hm(c.dense?.until ?? c.end)} 收，${people(x.hold)}`
+                : people(x.hold ?? (c.any ? x.plan : x.none)),
               [
                 i
                   ? '同上，先请网约车加派'
                   : `按新时刻重出一张单子。${c.buses ? '来不及就把发车往后推同样几分钟；' : '来不及就照这一张做：'}换版、停止往车站引的钟点都不变，末班车不等人`,
-                x.hold != null && worse(c.any ? x.plan : x.none, x.hold)
-                  ? `${i ? '' : `这是地铁加密仍到 ${hm(c.dense?.until ?? c.end)} 就收的数；`}地铁肯跟着往后撑，${people(c.any ? x.plan : x.none)}`
-                  : '',
-              ]
-                .filter(Boolean)
-                .join('。'),
+              ].join(''),
             ]),
             ...hit(
               c.told.length ? '另外请延的没批下来' : '延时没批下来',
@@ -388,7 +385,7 @@ const MAKE: Record<Post, (r: Runsheet, b: Brief, level: Level) => Page> = {
             x.cars ? `${x.cars}` : '跑回来的',
             `${Math.round(x.drive)} 分钟`,
           ]),
-          note: `${r.stops.flatMap((x) => (x.why ? [`${x.why}。`] : [])).join('')}${c.drive}。司机用高德地图 App 或手机相机扫下面的码，在手机上看就直接点，从他当时的位置开始导航${c.meet ? `；上客点那个码按名字搜，点开搜到的那一处再导航` : ''}。${full ? '' : '每辆车几点发，看附件里的逐班发车表。'}${level.tight && r.stops.some((x) => x.faces.some((y) => y.change.some((z) => z.until))) ? '写着「几点及以前发车」的，再晚发的车到站就没有地铁了，乘客要骑车或打车，路上先说清楚。' : ''}`,
+          note: `${aroundSay(r)}${r.stops.flatMap((x) => (x.why ? [`${x.why}。`] : [])).join('')}${c.drive}。司机用高德地图 App 或手机相机扫下面的码，在手机上看就直接点，从他当时的位置开始导航${c.meet ? `；上客点那个码按名字搜，点开搜到的那一处再导航` : ''}。${full ? '' : '每辆车几点发，看附件里的逐班发车表。'}${level.tight && r.stops.some((x) => x.faces.some((y) => y.change.some((z) => z.until))) ? '写着「几点及以前发车」的，再晚发的车到站就没有地铁了，乘客要骑车或打车，路上先说清楚。' : ''}`,
           codes: [
             ...(c.meet ? [{ name: '上客点', url: searchUri(c.meet.name, c.meet.near) }] : []),
             ...b.buses!.rows.map((x) => ({ name: x.stop, url: x.nav })),
@@ -540,4 +537,12 @@ export function postPage(r: Runsheet, post: Post): Sheet | null {
     if (fits({ ...page, dense: true })) return { ...page, dense: true }
   }
   return squeeze(page)
+}
+
+/** 哪几个方向要绕开散场人流：码里加了途经点的，要从上客点出发时再扫 */
+function aroundSay(r: Runsheet): string {
+  const xs = r.core.around.filter((x) => r.stops.some((y) => y.stop === x.stop)),
+    yes = xs.filter((x) => x.via).map((x) => x.stop),
+    no = xs.filter((x) => !x.via).map((x) => x.stop)
+  return `${yes.length ? `去${yes.join('、')}的车，平时的路要从散场人流里穿过去：下面的码已经加了一个绕行点，从上客点出发时再扫。` : ''}${no.length ? `去${no.join('、')}的车，平时的路要穿过散场人流，一个绕行点绕不开，发车前先和交管说好走哪条路。` : ''}`
 }

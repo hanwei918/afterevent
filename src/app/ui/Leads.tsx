@@ -2,11 +2,11 @@
  *  自己配了对策以后收起来，不和标题抢 */
 import { useEffect } from 'preact/hooks'
 import { showSongs } from '../state/home.ts'
-import { BUSES, EARLY, FEW, LEAST, type Moves } from '../analysis/moves.ts'
+import { BUSES, busesOf, EARLY, FEW, LEAST, type Moves } from '../analysis/moves.ts'
 import { small } from '../state/layout.ts'
 import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
-import { bringHome, easy, going } from '../state/finale.ts'
+import { bringHome, easy, finale, going } from '../state/finale.ts'
 import { toPage } from './Finale.tsx'
 import { ahead, planKey } from '../live/recheck.ts'
 import { seenOn, showSeen } from '../state/seen.ts'
@@ -15,6 +15,11 @@ import { adopt, mineText } from './Moves.tsx'
 
 const SONGS = '还能听几首返场'
 
+/** 手机上要一行写得下：「早 10 分钟加 20 辆车」 */
+const tiny = (m: Moves): string =>
+  [m.mine.includes('early') && `早 ${EARLY} 分钟`, m.mine.includes('bus') && `${busesOf(m)} 辆车`]
+    .filter(Boolean)
+    .join('加 ') || mineText(m)
 /** 眼下这一场配好的几招 */
 const now = () => movesOf.peek()?.m ?? readyOf(scenario.peek())?.moves
 const helps = (m?: Moves | null) => !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST
@@ -69,16 +74,16 @@ export function Leads() {
       )}
       {can && (
         <p class="lead-do">
-          <span class="bit">{mineText(m!)}，</span>
+          <span class="bit">{small.value ? tiny(m!) : mineText(m!)}，</span>
           <span class="bit">
-            {short ? '还剩约 ' : '能降到约 '}
+            {short ? '还剩约 ' : small.value ? '剩约 ' : '能降到约 '}
             <b>{about(m!.own)}</b> 人{short && '，不够'}
           </span>
           {!short && road && <span class="bit lead-road">{road}</span>}
         </p>
       )}
       {/* 手机上地图底下已经有同一个按钮，这里不再放一个 */}
-      {!small.value && (
+      {!small.value && finale.value !== 'end' && (
         <p class="lead-act">
           <button
             type="button"

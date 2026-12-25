@@ -41,10 +41,11 @@ import { SongsHead, SongsRow } from './Songs.tsx'
 import { liveAt, songsOn } from '../state/home.ts'
 import { caption, overview, playing } from '../state/playback.ts'
 import { touring } from '../state/layout.ts'
+import { placeText } from '../text/text.ts'
 import { fallen, finale } from '../state/finale.ts'
 import { atCrest, tourText } from './Timeline.tsx'
 import { landOn, TopLine } from './PageSwitch.tsx'
-import { keep, keptNow } from '../state/shows.ts'
+import { keptNow, keepWithPlan } from '../state/shows.ts'
 import { page } from '../state/page.ts'
 import { dryNow } from '../state/rain.ts'
 
@@ -74,8 +75,12 @@ function trim(el: HTMLElement) {
     return
   }
   if (!tl) return
-  const line = tl.getBoundingClientRect().top - 6
-  for (const x of xs) if (x.getBoundingClientRect().bottom > line) x.style.visibility = 'hidden'
+  // 接了高德，左下角是它的标志，去处那一排停在标志上面；近景里那一行有自己的位置
+  const line = tl.getBoundingClientRect().top - 6,
+    mark = document.querySelector('.map-amap') ? 38 : 0
+  for (const x of xs)
+    if (x.getBoundingClientRect().bottom > line - (x.classList.contains('lead-go') ? mark : 0))
+      x.style.visibility = 'hidden'
 }
 export function Headline() {
   const s = facing.value,
@@ -246,6 +251,12 @@ export function Headline() {
             ]}
           />
         </span>
+        {!!s.closed?.length && (
+          <button type="button" class="head-shut" title="恢复开站" onClick={() => set({ closed: undefined })}>
+            {s.closed.length > 1 ? `${placeText(s.closed[0])}等 ${s.closed.length} 站` : `${placeText(s.closed[0])}站`}
+            封站 <i>×</i>
+          </button>
+        )}
         {sooner(s) > 0 && <span class="head-orig">（原定 {hm(planned(s))}）</span>}
         <span class={`head-acts${s.notice?.length ? ' is-told' : ''}`}>
           <button type="button" class="head-other" onClick={() => setFind('venue')}>
@@ -256,16 +267,17 @@ export function Headline() {
             <button
               type="button"
               class="head-other head-try"
+              title="没核对过步行距离的场馆，接了高德就当场量路、重算"
               onClick={() => moveTo(s.venue === 'birdnest' ? 'shougang' : 'birdnest')}
             >
-              {s.venue === 'birdnest' ? '去首钢园，看高德现场量路' : '回到鸟巢'}
+              {s.venue === 'birdnest' ? '去首钢园试试' : '回到鸟巢'}
             </button>
           )}
           <button
             type="button"
             class="head-other head-save"
             onClick={() => {
-              keep()
+              keepWithPlan()
               page.value = 'mine'
               landOn('mine')
             }}

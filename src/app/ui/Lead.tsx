@@ -7,14 +7,13 @@ import type { Scenario } from '../state/scenario.ts'
 import { open } from '../state/layout.ts'
 import { drivesFor } from '../live/live.ts'
 import { bestOf } from '../analysis/tiers.ts'
-import { BUSES, EARLY, ENOUGH, FEW, type Moves } from '../analysis/moves.ts'
+import { busesOf, EARLY, ENOUGH, FEW, type Moves } from '../analysis/moves.ts'
 import { adopt } from './Moves.tsx'
 import { fallsShort } from './enough.ts'
 
-const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `${BUSES} 辆车` }
 /** 「早 10 分钟散、20 辆车」。没有值得做的是空的 */
-export const leadText = (m: Pick<Moves, 'mine' | 'base'>): string =>
-  m.base < FEW ? '' : m.mine.map((id) => NAMES[id]).join('、')
+export const leadText = (m: Pick<Moves, 'mine' | 'base' | 'buses'>): string =>
+  m.base < FEW ? '' : m.mine.map((id) => (id === 'early' ? `早 ${EARLY} 分钟散` : `${busesOf(m)} 辆车`)).join('、')
 
 /** 点开协调会单时还什么安排都没定：先照建议的那一套排好，开会的人第一眼看到的就是能签字的单子。
  *  这只是看：没点「采用这套」就离开单子，散场时刻和安排都退回原样 */

@@ -18,7 +18,18 @@ import { endEarly } from '../state/scenario.ts'
 import { showSeen } from '../state/seen.ts'
 import { usualOf } from '../state/move.ts'
 import { look } from './Gate.tsx'
-import { amapRest, amapTools, check, checked, checkKey, config, exits, refineFor, used } from '../live/live.ts'
+import {
+  amapRest,
+  amapTools,
+  check,
+  checked,
+  checkKey,
+  config,
+  exits,
+  detourFor,
+  refineFor,
+  used,
+} from '../live/live.ts'
 
 interface Talk {
   id: number
@@ -69,6 +80,18 @@ interface Tale {
 }
 let tape = 0
 const taping = signal(false)
+/** 重放前正看着的那一场。放完可以回去，收起时也回去；人自己动过设定就不管了 */
+const before = signal<{ s: Scenario; at: number } | null>(null)
+let staged: Scenario | null = null
+function goBack() {
+  const b = before.peek()
+  before.value = null
+  if (!b || !staged || !same(bare(scenario.peek()), bare(staged))) return
+  batch(() => {
+    scenario.value = { ...b.s, rev: scenario.peek().rev }
+    clock.value = b.at
+  })
+}
 export async function replay() {
   if (talks.peek().some((t) => !t.a && !t.error)) return
   taping.value = true
@@ -93,7 +116,7 @@ export async function replay() {
       if (!same(bare(scenario.peek()), bare(mineIs))) return
       mineIs = { ...s, rev: scenario.peek().rev }
       batch(() => {
-        scenario.value = mineIs
+        scenario.value = staged = mineIs
         clock.value = s.end
       })
     },
@@ -119,6 +142,9 @@ export async function replay() {
     }
   memo.past.push(scenario.peek())
   open.value = true
+  before.value = same(bare(scenario.peek()), bare({ ...nest, rev: 0 }))
+    ? null
+    : { s: scenario.peek(), at: clock.peek() }
   stage(nest)
   let id = -1
   for (const x of log.turns as Tale[]) {
@@ -212,6 +238,7 @@ export async function say(q: string) {
           return note
         }
       : undefined,
+    detour: rest ? (s) => detourFor(s) : undefined,
     run: async (job, channel) => {
       const r = await ask<any>(
         job,
@@ -440,7 +467,9 @@ export function Ask() {
         <>
           <div class="ask-top">
             <b>问答</b>
-            <button onClick={() => (stopTale(), (open.value = false))}>收起</button>
+            {before.value && <span class="ask-from">重放的是鸟巢周末那一场</span>}
+            {before.value && !taping.value && <button onClick={goBack}>回到我刚才那一场</button>}
+            <button onClick={() => (stopTale(), goBack(), (open.value = false))}>收起</button>
           </div>
           <div class="ask-list" ref={list} aria-live="polite">
             {T.map((t) => (
@@ -550,7 +579,7 @@ export function Ask() {
       >
         <input
           aria-label="用一句话提问或下指令"
-          placeholder="返场多唱两首，多少人回不了家？"
+          placeholder={taping.value ? '正在重放' : '返场多唱两首，多少人回不了家？'}
           value={draft}
           onInput={(e) => setDraft(e.currentTarget.value)}
           onFocus={() => {

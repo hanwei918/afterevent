@@ -2,6 +2,7 @@
 import { useEffect, useMemo } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { signal } from '@preact/signals'
+import { drawn, drawnFlow } from '../state/seen.ts'
 import { base, clock, hm, hover, model, overview, selected, shown } from '../state/store.ts'
 import { small } from '../state/layout.ts'
 import { about, afterText, bareText, darkOn, lineTag, lineText, placeText } from '../text/text.ts'
@@ -232,9 +233,10 @@ export function pointAt(at: Pt | null) {
 }
 
 export function Runs({ f, top, h }: { f: Frame; top: number; h: number }) {
-  const v = shown.value,
+  const v = drawn.value,
     x = riders.value
   if (!v) return null
+  if (v !== shown.value) return <Drawn f={f} top={top} h={h} v={v} flow={drawnFlow.value} />
   // 换了设定先留着旧图，等新的人数算好一起换，线不会先细一下再粗回来
   const cur = x && (x.v === v || x.v.scenario.venue === v.scenario.venue) ? x : { v, f: null }
   return <Drawn f={f} top={top} h={h} v={cur.v} flow={cur.f} />

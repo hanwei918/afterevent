@@ -341,10 +341,11 @@ function Pair() {
   const d = model.packs.networks[v.scenario.service].stations.findIndex((x) => x.n === '天通苑'),
     own = d < 0 ? null : lastOf(model, v, d),
     at = own?.at ?? -1,
-    /** 时刻表那个数是坐到附近、再走一段也算；下面核对表里是一直坐到这一站，要说清 */
-    straight = own && own.strict >= 0 && own.strict !== at ? own.strict : null,
     got = checked.value.get(d),
-    amap = got && !got.error && got.told == null ? exits(got).amap : null,
+    pairs = got && !got.error && got.told == null ? exits(got) : null,
+    amap = pairs?.amap ?? null,
+    /** 核对表里比的是和高德同一个走法，和我们最晚的那一条可能不是一条，要说清 */
+    mineAt = pairs && pairs.ours >= 0 ? pairs.ours : null,
     early = amap != null && at >= 0 && amap < at,
     live = canQuery(config.value)
   // 接了高德，这一处也现查一遍：卡片上写的和问答里答的是同一个时刻
@@ -364,7 +365,7 @@ function Pair() {
           {at < 0
             ? '眼前这一场，散场时已经没有地铁。'
             : early
-              ? `眼前这一场，最晚 ${hm(amap)} 走出场馆：按时刻表是 ${hm(at)}${straight == null ? '' : `（坐到附近几站也算，一直坐到这一站是 ${hm(straight)}）`}，高德给的更早，照早的写。`
+              ? `眼前这一场，最晚 ${hm(amap)} 走出场馆。${mineAt != null && mineAt !== at ? `和高德从同一站进，我们算 ${hm(mineAt)}；换近处别的走法最晚 ${hm(at)}，高德没有给这条，不敢照写。` : `按时刻表是 ${hm(at)}，`}高德给的更早，照早的写。`
               : `眼前这一场，${live ? '' : '按时刻表'}最晚 ${hm(at)} 走出场馆${live ? '' : '，接上高德再核一遍'}。`}
           末班过了，再请高德查夜班公交和打车费。
         </p>

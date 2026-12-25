@@ -54,6 +54,7 @@ export {
   planKey,
   recheck,
   recheckNow,
+  detourFor,
   refineFor,
   replan,
   replanned,

@@ -1140,3 +1140,10 @@ button.tl-chip:hover,
     margin-right: 4px;
   }
 }
+.clock-time small {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--night-2);
+  white-space: nowrap;
+}

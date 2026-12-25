@@ -1,9 +1,11 @@
 /** 「怎么办」的前两步：先比三招，哪一样最管用；再看自己能定的都做了，还值不值得去求地铁 */
 import '../styles/how.css'
+import type { ComponentChildren } from 'preact'
 import { useEffect } from 'preact/hooks'
 import {
   askSay,
   BUSES,
+  busesOf,
   dropSay,
   EARLY,
   FEW,
@@ -44,32 +46,34 @@ import { Dots, dotOf } from './Dots.tsx'
 import { Row } from './Row.tsx'
 import { Steady } from './Worth.tsx'
 
-const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `派 ${BUSES} 辆接驳车` }
+const nameOf = (id: 'early' | 'bus', m: Pick<Compared, 'buses'> | null | undefined) =>
+  id === 'early' ? `早 ${EARLY} 分钟散` : `派 ${busesOf(m)} 辆接驳车`
 
 /** 主办方自己能定的、管用的那几样一起采用；line 是连地铁那条一起，off 是都退回去 */
-export const adopt = (m: Pick<Compared, 'mine' | 'ask'>, what: 'both' | 'line' | 'off') =>
+export const adopt = (m: Pick<Compared, 'mine' | 'ask' | 'buses'>, what: 'both' | 'line' | 'off') =>
   set({
     ...endEarly(scenario.peek(), what === 'off' || !m.mine.includes('early') ? 0 : EARLY),
-    buses: what === 'off' || !m.mine.includes('bus') ? 0 : BUSES,
+    buses: what === 'off' || !m.mine.includes('bus') ? 0 : busesOf(m),
     extend: {},
     oneWay: {},
     specials: 0,
     ...(what === 'line' && m.ask!.set),
   })
 /** 「早 10 分钟散，再派 20 辆接驳车」 */
-export const mineText = (m: Pick<Compared, 'mine'>): string => m.mine.map((id) => NAMES[id]).join('，再')
+export const mineText = (m: Pick<Compared, 'mine' | 'buses'>): string => m.mine.map((id) => nameOf(id, m)).join('，再')
 
 /** 这一样现在采用了没有 */
 const isOn = (id: Move['id'], now: Scenario, line: Compared['line'], x?: Move): boolean =>
   id === 'early'
     ? sooner(now) === EARLY
     : id === 'bus'
-      ? now.buses === BUSES
+      ? now.buses === (x?.set.buses ?? BUSES)
       : !!line && now.extend[line.name] === line.minutes && now.oneWay?.[line.name] === x?.set.oneWay?.[line.name]
 
 /** 从 b 降到 a，少几个人：和写出来的两个数对得上 */
 const less = (a: number, b: number) => gap(a, b).toLocaleString('zh-CN')
-export function Moves() {
+/** children 排在三张方案卡后面、「拆开看」前面 */
+export function Moves({ children }: { children?: ComponentChildren }) {
   const s = scenario.value,
     x = movesOf.value
   // 场次一变就重新比；还在拖的时候先等等
@@ -85,38 +89,43 @@ export function Moves() {
     end = hm(planned(was))
   if (m && !m.wait && (m.base < FEW || !m.rows.length))
     return (
-      <section class="moves">
-        <h2>这一场不用大动</h2>
-        {m.base < 20 ? (
-          <p>{end} 散，几乎人人都赶得上末班地铁。想看人数从什么时候开始变多，拖动时间轴上的散场时刻。</p>
-        ) : (
-          <>
-            <p>
-              {end} 散，约 {about(m.base)} 人赶不上末班地铁，散在很多方向
-              {m.base < FEW ? '，凑不满几辆车。' : `。早散、派车、给一条线延时都试算过，各做一样都少不到 ${LEAST} 人。`}
-              不用派接驳车，也不用求地铁延时。
-            </p>
-            <p>
-              散场前把这几个方向最晚几点走打上大屏，剩下的人帮他们约车就行。
-              <button class="link" onClick={() => (tab.value = 'who')}>
-                看是哪几个方向
-              </button>
-            </p>
-          </>
-        )}
-      </section>
+      <>
+        <section class="moves">
+          <h2>这一场不用大动</h2>
+          {m.base < 20 ? (
+            <p>{end} 散，几乎人人都赶得上末班地铁。想看人数从什么时候开始变多，拖动时间轴上的散场时刻。</p>
+          ) : (
+            <>
+              <p>
+                {end} 散，约 {about(m.base)} 人赶不上末班地铁，散在很多方向
+                {m.base < FEW
+                  ? '，凑不满几辆车。'
+                  : `。早散、派车、给一条线延时都试算过，各做一样都少不到 ${LEAST} 人。`}
+                不用派接驳车，也不用求地铁延时。
+              </p>
+              <p>
+                散场前把这几个方向最晚几点走打上大屏，剩下的人帮他们约车就行。
+                <button class="link" onClick={() => (tab.value = 'who')}>
+                  看是哪几个方向
+                </button>
+              </p>
+            </>
+          )}
+        </section>
+        {children}
+      </>
     )
   const line = m?.line,
     ask = m?.ask,
     wayOf = (x: typeof line) => (x ? model.extendName({ ...was, ...x.set }, x.name) : ''),
     way = wayOf(line),
-    name = (id: Move['id']) => (id === 'line' ? `${way}延时 ${line!.minutes} 分钟` : NAMES[id]),
+    name = (id: Move['id']) => (id === 'line' ? `${way}延时 ${line!.minutes} 分钟` : nameOf(id, m)),
     who = (id: Move['id']) => (id === 'line' ? '要地铁公司答应' : '主办方自己能定'),
     note = (id: Move['id']) =>
       id === 'early'
         ? '提前开演要改票面，删返场要艺人点头'
         : id === 'bus'
-          ? `包车约 ${wanOf(BUSES * busFee(s))} 万元${eachBus()}`
+          ? `包车约 ${wanOf(busesOf(m) * busFee(s))} 万元${eachBus()}`
           : `多开 ${line!.trains} 列车`,
     /** 48 组假设都换完了，才写八成情形。大数一律是采用以后标题会少的那个数 */
     sure = !!m && m.n >= 48 && m.rows.every((r) => r.cut),
@@ -125,20 +134,29 @@ export function Moves() {
   /** 多送走一个人合多少钱 */
   const eachBus = () => {
     const r = m?.rows.find((x) => x.id === 'bus'),
-      x = r && m && m.base - r.left >= 20 ? Math.round((BUSES * busFee(s)) / (m.base - r.left)) : 0
+      x = r && m && m.base - r.left >= 20 ? Math.round((busesOf(m) * busFee(s)) / (m.base - r.left)) : 0
     return x ? `，多送走一人约 ${x} 元${x > 100 ? '，先和打车补贴比价' : ''}` : ''
   }
   const toggle = (r: Move) => {
     const on = isOn(r.id, scenario.peek(), line ?? null, r)
     if (r.id === 'early') set(endEarly(scenario.peek(), on ? 0 : EARLY))
-    else if (r.id === 'bus') set({ buses: on ? 0 : BUSES })
+    else if (r.id === 'bus') set({ buses: on ? 0 : busesOf(m) })
     else set(withLine(scenario.peek(), line!.name, on ? 0 : line!.minutes, r.set.oneWay?.[line!.name]))
   }
   /** 主办方自己能定的、管用的那几样 */
   const mine = m?.mine ?? [],
     /** 这一套换 48 组假设，几组压得到坐地铁的 5% */
     sure48 = readyOf(bareOf(s))?.own?.ok,
-    done = mine.length > 0 && mine.every((id) => isOn(id, s, null)),
+    done =
+      mine.length > 0 &&
+      mine.every((id) =>
+        isOn(
+          id,
+          s,
+          null,
+          m!.rows.find((x) => x.id === id),
+        ),
+      ),
     say = m && askSay(m, wayOf(ask)),
     /** 两样都做了以后，地铁那条也加上了没有 */
     all = done && !!ask && s.extend[ask.name] === ask.minutes && s.oneWay?.[ask.name] === ask.set.oneWay?.[ask.name],
@@ -181,7 +199,7 @@ export function Moves() {
               <small>
                 {sure48 != null && `48 组假设里 ${sure48} 组能压到约 ${about(targetOf(s, 0.05))} 人以内，`}
                 主办方自己能定
-                {mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
+                {mine.includes('bus') ? `，包车约 ${wanOf(busesOf(m) * busFee(s))} 万元` : '，不花包车钱'}
                 {redone != null && `。按高德 ${hm(replanned.value!.at)} 的路况重排过，原来约 ${about(m.own)} 人`}
               </small>
               {done && !all && !longer ? (
@@ -223,13 +241,8 @@ export function Moves() {
             一格约 {dotOf(m.base)} 人。
             <i class="is-red" /> 还是赶不上 <i /> 这样安排能到家
           </p>
-          {m.rows.some((r) => r.id !== 'line' && !mine.includes(r.id as 'early' | 'bus')) && (
-            <p class="note">
-              做了这一样，再{mine.includes('early') ? NAMES.bus : NAMES.early}也少不到 {LEAST} 人，不用做。
-            </p>
-          )}
           {m.bare != null && m.bare - m.own >= 50 && (
-            <p class="note">地铁散场时照惯例的加密要先说定撑到几点：一列不加，这么做还剩约 {about(m.bare)} 人。</p>
+            <p class="note">前提是地铁散场时照惯例加密，要先说定：一列不加，还剩约 {about(m.bare)} 人。</p>
           )}
           <p class={`verdict${!m.wait && say!.go ? ` is-${say!.go}` : ''}`} aria-live="polite">
             {m.wait ? '再求地铁延末班还有没有用，等几条线试完就知道。' : `${say!.text}${say!.why}`}
@@ -254,6 +267,7 @@ export function Moves() {
           )}
         </section>
       )}
+      {children}
       <section class="moves">
         <h2>
           {!m || m.wait || m.rows.length > 1
@@ -300,8 +314,8 @@ export function Moves() {
         {m && !m.wait && m.rows.length < 3 && (
           <p class="note">
             {[
-              !m.rows.some((r) => r.id === 'early') && (planned(was) - EARLY >= SOONEST ? NAMES.early : ''),
-              !m.rows.some((r) => r.id === 'bus') && NAMES.bus,
+              !m.rows.some((r) => r.id === 'early') && (planned(was) - EARLY >= SOONEST ? nameOf('early', m) : ''),
+              !m.rows.some((r) => r.id === 'bus') && nameOf('bus', m),
               !m.rows.some((r) => r.id === 'line') && '给一条线延时',
             ]
               .filter(Boolean)
@@ -309,11 +323,6 @@ export function Moves() {
             也试算过，少不到 {LEAST} 人，不列。
           </p>
         )}
-        {m && !m.wait && <p class="note">{rankSay(m, name)}</p>}
-        {sure && (
-          <p class="note">大数和首屏 {about(m!.base)} 人用同一组假设。换了假设，效果多半小一些，报预算照正中间估。</p>
-        )}
-        {bareOn && <p class="note">{denseSay(bareOn)}</p>}
       </section>
       {mine.includes('early') && sooner(s) > 0 && (
         <p class="note">
@@ -323,10 +332,28 @@ export function Moves() {
           </button>
         </p>
       )}
-      <p class="note">
-        每个数都是把安排放回去、整场重新仿真得到的，不是把各项效果相加。包车按每辆 {num(busFee(s))} 元
-        {s.busYuan != null ? '，是你填的价' : '估'}。
-      </p>
+      <details class="more">
+        <summary>这些数怎么来的</summary>
+        <p class="note">
+          每个数都是把安排放回去、整场重新仿真得到的，不是把各项效果相加。包车按每辆 {num(busFee(s))} 元
+          {s.busYuan != null ? '，是你填的价' : '估'}。
+        </p>
+        {m && !m.wait && <p class="note">{rankSay(m, name)}</p>}
+        {sure && (
+          <p class="note">大数和首屏 {about(m!.base)} 人用同一组假设。换了假设，效果多半小一些，报预算照正中间估。</p>
+        )}
+        {bareOn && <p class="note">{denseSay(bareOn)}</p>}
+        {m && mine.length > 0 && (
+          <>
+            {m.rows.some((r) => r.id !== 'line' && !mine.includes(r.id as 'early' | 'bus')) && (
+              <p class="note">
+                做了这一样，再{mine.includes('early') ? nameOf('bus', m) : nameOf('early', m)}也少不到 {LEAST}{' '}
+                人，不用做。
+              </p>
+            )}
+          </>
+        )}
+      </details>
     </>
   )
 }

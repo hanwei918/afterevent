@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks'
-import { loose, seenOn, showSeen } from '../state/seen.ts'
+import { drawn, drawnFlow, loose, seenOn, showSeen } from '../state/seen.ts'
 import { effect, signal } from '@preact/signals'
 import { Stage, type MapData } from '../map/stage.ts'
 import { aim, distAt, flight, ground, pace, scaleOf, zoomOf, type Camera } from '../map/camera.ts'
@@ -303,7 +303,7 @@ export function MapView({ data }: { data: MapData }) {
     }
     const stopSync = effect(() => {
       const s = scenario.value,
-        v = shown.value
+        v = drawn.value
       if (!v) return
       st.setNetwork(model.network(v.scenario))
       const place = model.venue(s.venue)
@@ -326,7 +326,7 @@ export function MapView({ data }: { data: MapData }) {
       ask()
     })
     const stopFlow = effect(() => {
-      if (flowNow.value) st.setFlow(flowNow.value)
+      if (drawnFlow.value) st.setFlow(drawnFlow.value)
       again()
       ask()
     })

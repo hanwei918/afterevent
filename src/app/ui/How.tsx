@@ -46,11 +46,12 @@ export function How() {
   if (!v || !b) return <p class="wait">正在推算第一场散场……</p>
   return (
     <>
-      <Moves />
+      <Moves>
+        <Worth />
+        <Tiers />
+      </Moves>
       <Ride />
       <Easy />
-      <Tiers />
-      <Worth />
       {s.buses > 0 && <Shuttle />}
       <details class="hand">
         <summary>自己一项项调</summary>

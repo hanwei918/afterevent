@@ -174,6 +174,9 @@ export interface Face {
   until: number
   /** 这一面管的车几点开始发 */
   first: number
+  /** 这一面管的车最后一班几点发，一共几班 */
+  last: number
+  runs: number
   /** 大字：广播里叫的名字；广播没单独叫的，写人最多的两处 */
   big: string[]
   /** 小字：和大字加起来最多几个大站，前面写是哪条线 */
@@ -199,6 +202,11 @@ export interface Check {
   off: boolean
   /** 发车表已经按这个路况重排过 */
   redone?: true
+}
+/** 照平时的路要从散场人流里穿过去的方向。via 是核过的途经点，只写进当次的导航码 */
+export interface Around {
+  stop: string
+  via: [number, number] | null
 }
 /** 一页单、人手和费用要用的数 */
 export interface Core {
@@ -253,6 +261,7 @@ export interface Core {
   drive: string
   /** 高德路况复核的结论；没查过是空的 */
   check: Check | null
+  around: Around[]
   /** 剩下的人怎么回：高德几点查的、一句话。没查过是空的 */
   ride: { at: number; say: string } | null
   /** 每个站离检票口最近的口，高德列出来的。没接高德、或者这一场有公告，是空的：有公告的一律照公告 */
@@ -347,6 +356,7 @@ export interface Extra {
   drive?: string
   /** 高德的几样：路况复核、剩下的人怎么回、各站离得最近的口。只有打开网页、接了高德时才有 */
   check?: Check | null
+  around?: Around[]
   ride?: Core['ride']
   mouths?: Core['mouths']
   /** 单价改了人数不用重算，v 里可能还是旧的，另外给；没给就用 v 里的 */
@@ -1345,6 +1355,8 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
         from,
         until,
         first: runs[0].dep,
+        last: end,
+        runs: runs.length,
         big,
         small,
         change: changeOf(x, runs),
@@ -1357,7 +1369,16 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
     const [one, two] = out,
       had = [...one.big, ...one.small.flatMap((y) => [y.line, ...y.names])]
     return two && two.big.every((y) => had.includes(y))
-      ? [{ ...one, until: two.until, change: changeOf(x, x.runs), cut: [...one.cut, ...two.cut] }]
+      ? [
+          {
+            ...one,
+            until: two.until,
+            last: two.last,
+            runs: one.runs + two.runs,
+            change: changeOf(x, x.runs),
+            cut: [...one.cut, ...two.cut],
+          },
+        ]
       : out
   }
   /** 站口留了通道的，要赶末班的线后面加这一句。通道口的牌子照大屏这一行写 */
@@ -2369,6 +2390,7 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
         : null,
     drive: x.drive ?? '单程时间按距离估，不是实时路况',
     check: bus ? (x.check ?? null) : null,
+    around: bus ? (x.around ?? []) : [],
     ride: x.ride ?? null,
     mouths,
     yuan: ((f) => ({ bus: busFee(f), own: f.busYuan != null, crew: f.crewYuan ?? null }))(x.fee ?? s),

@@ -58,6 +58,10 @@ export interface Sign {
   size: number
 }
 
+/** 摆好的场景和眼下的结果是不是同一批站口 */
+export const fits = (s: Pick<Scene, 'doors'>, v: Pick<View, 'gates' | 'shuttle'>): boolean =>
+  s.doors.every((d, k) => (d.station < 0 ? !!v.shuttle : v.gates[k]?.station === d.station))
+
 /** 场馆牌子上的那一行 */
 export const stayText = (people: number) => (people >= 10 ? `约 ${about(people)} 人出来就没车了` : '')
 /** 各站口此刻的牌子。whole 是整夜的结果：只说没走成的 */
