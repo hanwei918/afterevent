@@ -79,6 +79,13 @@ export function ourLast(
       }
   return last < 0 ? null : last
 }
+/** 高德核过、但时刻没改的，也说一句查到了什么。off 是高德减我们几分钟，没法比是 null */
+export const heldSay = (off: number | null): string =>
+  off == null
+    ? '请高德核过，它没给全程坐地铁的走法，这一处没法对照。'
+    : off > 0
+      ? `请高德核过，它的末班比我们晚 ${off} 分钟，仍按早的说。`
+      : '请高德核过，它的末班和我们算的一样。'
 /** 点名说清：哪条线、差多少、信哪边 */
 export const oddSay = (x: Pick<Verified, 'odd'>): string =>
   (x.odd ?? [])
