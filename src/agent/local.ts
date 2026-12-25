@@ -1788,13 +1788,10 @@ function parse(c: Ctx, raw: string): Call[] | null {
   )
   // 「省钱的办法」「不花钱能做什么」：先看早散场能做到什么
   const thrift = has(
-    /(省钱|便宜|不用?花钱|零成本|免费)的?(方案|办法|对策|招数?|法子|做法)|(不用?|一分钱?(都|也)?不|一毛不)花钱?[^，。]{0,4}，?(能|可以|怎么|咋|有什么|让)/,
+    /(省钱|便宜|不用?花钱|零成本|免费)的?(方案|办法|对策|招数?|法子|做法)|(不用?|一分钱?(都|也)?不|一毛不)花钱?[^，。]{0,4}，?(能|可以|怎么|咋|有什么|让)|没有?(预算|钱)了?，?(怎么|咋|还能|能|可以|$)/,
   )
   const endAsk =
-    till ||
-    early ||
-    thrift ||
-    (!!(goal || kept || nobody) && has(/(最晚|几点|什么时候|啥时候|多晚)[^，。]{0,6}(散|结束|收场?)/))
+    till || early || (!!(goal || kept || nobody) && has(/(最晚|几点|什么时候|啥时候|多晚)[^，。]{0,6}(散|结束|收场?)/))
   // 说了目标、预算的，照那个配方案；没说的，几招各做一样比给他看
   const best =
     !me && !lines.length && !goal && !kept && !nobody && money == null && !thrift && !capped && (versusBus || has(BEST))
@@ -1957,7 +1954,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
       steerAsk
     )
       a.allow_metro = false
-    if (noBus || endAsk || (wantLong && !wantBus)) a.allow_buses = false
+    if (noBus || thrift || endAsk || (wantLong && !wantBus)) a.allow_buses = false
     // 「只靠地铁」「不加车只延时」：要的就是延时，不拿早散来答
     if (
       (!endAsk && has(NO_EARLY)) ||
@@ -1971,12 +1968,6 @@ function parse(c: Ctx, raw: string): Call[] | null {
     else if (barred.length) a.no_extend = [...new Set(barred)]
     if (bus) a.max_buses = buses
     else if (afford != null) a.max_buses = afford
-    if (thrift)
-      sets.push(
-        ...only(
-          '不花钱的办法是早点散场，再就是开演前群发短信、散场时分片区广播，让末班断得早的人先走。先看早散场能做到什么。',
-        ),
-      )
     if (money != null)
       sets.push({
         name: 'say',
@@ -1988,6 +1979,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
         },
       })
     if (money == null || afford != null) add('recommend', a)
+    if (thrift) sets.push(...only('开演前群发短信、散场时分片区广播，也不花钱：让末班断得早的人先走。'))
   } else if (Object.keys(set).length) add('apply_measures', set)
 
   // ── 地名 ──
