@@ -2696,8 +2696,8 @@ function shortSay(s: Scenario, short: number, a: Record<string, any>, barred: bo
 async function byTiers(c: Ctx, bare: Scenario, target: number, goal: string, asked: boolean): Promise<ToolResult> {
   const t = await c.run<Tiers | null>({ kind: 'tiers', scenario: bare, target }, 'agent-recommend')
   if (!t) throw new Error('这次推演被新的任务打断了，再问一次。')
-  // 没说要压到多少的，先填主办方自己能定的那一档；说了目标的，填够得着的那一档
-  const best = asked ? bestOf(t.tiers) : (t.tiers.find((x) => x.id === 'own') ?? bestOf(t.tiers))
+  // 没说要压到多少的，先填主办方自己能定的那一档，早 10 分钟不够的填早散到够的；说了目标的，填够得着的那一档
+  const best = asked ? bestOf(t.tiers) : (t.tiers.find((x) => x.id === 'sooner' || x.id === 'own') ?? bestOf(t.tiers))
   if (!best)
     return {
       text: `${goal}没有找到管用的办法。${t.notes.join('')}`,

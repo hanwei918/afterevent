@@ -732,6 +732,16 @@ function parse(c: Ctx, raw: string): Call[] | null {
       /(?:换成|改成|照着?|按照?|用)?(?:高德)?(?:现在|此刻|眼下|当前)的?路况(?:再?看看?|算)?还?(?:都)?(?:接|赶|来)得(?:上|及)(?:末班车?)?(?:吗|不|么)?/g,
       '，按路况核一遍',
     )
+  // 「我住通州能听几首返场」：和「通州能听几首返场」是一句话
+  q = q.replace(/(?:我们?)?(?:家)?住在?(?=[^，。]{2,12}?(?:还)?(?:能|可以)?听(?:得了)?(?:几|多少)首)/, '')
+  // 「奥体中心封站」：场馆边上就有这个站，说的是站，不是换到同名的体育场去办
+  for (const g of c.model.gates(c.event)) {
+    const n = g.station.replace(/站$/, '')
+    q = q.replace(
+      new RegExp(`${n}(?=(?:要是|万一|如果|突然|临时|今晚|当晚)?(?:封|关闭|不停车|甩站|进不去|不让进|不能进))`, 'g'),
+      `${n}站`,
+    )
+  }
   if (MISSED.test(q.replace(/[\s，。？?！!~]/g, ''))) return only(MISSED_SAY)
   if (ON_SITE.test(q) && !/末班|地铁|接驳|大巴|散场|延时/.test(q)) return only(SITE_SAY)
   if (/安检|退票|取消了?[^，。]{0,4}(票|退)/.test(q) && /谁|找|怎么办/.test(q)) return only(NOT_MINE)
