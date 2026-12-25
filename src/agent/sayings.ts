@@ -14,6 +14,7 @@ import { dateFor } from '../amap/date.ts'
 import { nightPlan, shortLine } from '../amap/verify.ts'
 import type { Walked } from '../engine/walk.ts'
 import { clock as hm } from '../engine/network.ts'
+import { STAY_LATE } from './limits.ts'
 import { callTool, compareText, guideText, swapText, measures, movesText, setting, type Ctx } from './tools.ts'
 import { cnNumber, LINE, N, SPAN, spanOf, understand, type Call } from './local.ts'
 
@@ -555,7 +556,7 @@ const priceText = (each: number, said?: number, purse?: number) => (c: Ctx) => {
 let pocketed: RegExp | undefined
 const PURSE = () =>
     (pocketed ??= new RegExp(
-      `(?:预算|经费)[^，。\\d]{0,8}${N}${YUAN}?|(?:只有|只够|只能花|只能出|最多花|最多出|最多拿|总共|一共|手里有?|不超过)[^，。\\d]{0,4}${N}${YUAN}|${N}${YUAN}(?:的?(?:预算|经费)|以内|以下|之内|(?:[^，。]{0,3}(?:能|可以|够|怎么)))`,
+      `(?:预算|经费)[^，。\\d一二两三四五六七八九十]{0,8}${N}${YUAN}?|(?:只有|只够|只能花|只能出|最多花|最多出|最多拿|总共|一共|手里有?|不超过)[^，。\\d一二两三四五六七八九十]{0,4}${N}${YUAN}|${N}${YUAN}(?:的?(?:预算|经费)|以内|以下|之内|(?:[^，。]{0,3}(?:能|可以|够|怎么)))`,
     )),
   /** 说的是单价、问的是辆数和别的账，不归这里 */
   NOT_PURSE = new RegExp(
@@ -588,13 +589,15 @@ export async function purseText(c: Ctx, total: number): Promise<string> {
     more = await left({ ...endEarly(s, 2 * EARLY), buses: n }),
     goal = Math.round(s.attendance * s.metroShare * 0.05),
     fit = both <= goal ? EARLY : more <= goal ? 2 * EARLY : 0
+  // 先说做什么、还剩多少人，钱怎么折成车放第二句
+  const best = fit === 2 * EARLY ? more : both,
+    pick = fit === 2 * EARLY ? 2 * EARLY : EARLY
   return [
+    `早 ${pick} 分钟散，再派 ${n} 辆车，约 ${about(base)} 人降到约 ${about(best)} 人${fit ? `，不用请地铁延末班` : ''}。`,
     `${head}最多包 ${all} 辆。${spare}`,
-    `早 ${EARLY} 分钟散，再派 ${n} 辆，约 ${about(base)} 人降到约 ${about(both)} 人；时刻不动，只派 ${n} 辆，剩约 ${about(bus)} 人；早 ${2 * EARLY} 分钟散再派，剩约 ${about(more)} 人。`,
-    fit
-      ? `早 ${fit} 分钟就压到坐地铁的 5% 以内了。`
-      : `都还没压到坐地铁的 5%（约 ${about(goal)} 人），剩下的要靠再早散，或者请地铁延时。`,
-    `要照着排，就说「早 ${fit || 2 * EARLY} 分钟散，派 ${n} 辆车」。这一场的设定没有动。`,
+    `${pick === EARLY ? '' : `只早 ${EARLY} 分钟，剩约 ${about(both)} 人；`}时刻不动，只派 ${n} 辆，剩约 ${about(bus)} 人${pick === EARLY ? `；早 ${2 * EARLY} 分钟散再派，剩约 ${about(more)} 人` : ''}。`,
+    fit ? '' : `都还没压到坐地铁的 5%（约 ${about(goal)} 人），剩下的要靠再早散，或者请地铁延时。`,
+    `要照着排，就说「早 ${pick} 分钟散，派 ${n} 辆车」。这一场的设定没有动。`,
   ].join('')
 }
 /** 包车一共花这么多，值不值：多送走一个人合多少钱 */
@@ -830,7 +833,8 @@ export function sayings(c: Ctx, q: string): Call[] | null {
     ]
   }
   // 「包车预算只有 3 万元，怎么安排」：是总价，不是一辆的价
-  const pocket = has(NOT_PURSE) ? null : ks.findIndex((k) => PURSE().test(k))
+  // 又说了不能早散的，交给 limits 按剩下的办法配
+  const pocket = has(NOT_PURSE) || STAY_LATE.test(q) ? null : ks.findIndex((k) => PURSE().test(k))
   if (pocket != null && pocket >= 0) {
     const m = PURSE().exec(ks[pocket])!,
       yuan = cnNumber(m[1] ?? m[2] ?? m[3])
@@ -838,8 +842,15 @@ export function sayings(c: Ctx, q: string): Call[] | null {
       return [
         ...rest(
           c,
-          ks.filter((_, i) => i !== pocket && !/地铁|延|怎么|咋/.test(ks[i])),
+          // 「奥林匹克公园站封站怎么办」：问法去掉，封站留下，钱要按封了站以后算
+          ks
+            .filter((_, i) => i !== pocket)
+            .map((k) => k.replace(/(?:要|该|又|那)?(?:怎么|咋)(?:办|弄|安排|排|整|配)?.*$/, ''))
+            .filter((k) => k && !/地铁(?!站)|延/.test(k)),
         ),
+        ...(/(?:下|有)(?:大|暴|小|中|阵)*雨|雨天/.test(q) && !/不下雨|没下?雨/.test(q)
+          ? [{ name: 'simulate_event', args: { walk_speed: WET_PACE }, quiet: true } as Call]
+          : []),
         say((x) => purseText(x, yuan)),
       ]
   }

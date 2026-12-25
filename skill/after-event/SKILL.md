@@ -71,6 +71,15 @@ AMAP_WEB_KEY=你的Key node scripts/afterevent.mjs "住望京花园，最晚几�
 | 和高德的末班核对 | `check_with_amap` | 同上 |
 | 散场那天的天气 | `weather` | 要 |
 
+## 和高德官方 MCP 怎么接力
+
+| 用户的问题 | 先用 | 再用 | 注意 |
+|---|---|---|---|
+| 场地不在五个核对过的场馆里 | 官方 `maps_geo` 查坐标 | `simulate_event`，坐标写进 `venue` | 车站和路程是自动估的，要告诉用户 |
+| 坐地铁怎么回、最晚几点走 | `last_exit` 定几点前要走 | 官方 `maps_direction_transit_integrated` 给出怎么换乘 | 官方工具不收出发时刻，几点走以 `last_exit` 为准 |
+| 接驳车往哪派，发给司机 | `recommend` 配方案，再 `driver_map` | 官方 `maps_schema_personal_map`，把各方向放进一张专属地图 | 站名、坐标照 `driver_map` 给的写 |
+| 手里有千舆的站口占比 | `calibrate_gates`，加 `apply: true` | `recommend` 照它派车 | 两步放在同一条命令或同一个 Server 里 |
+
 ## 工作顺序
 
 1. 场馆、日期、散场时刻、人数，缺哪个先问哪个；用户说不清人数时，用默认值并说明。五个核对过的场馆以外，地名、站名、坐标直接写进 `venue`：结果里那句「车站和路程是自动估的，没有现场核对」要原样转告，没说的条件（1 万人、22:00 散场、外地观众占 50%）是假设，也要说。工具认不出的、外地的、附近没有地铁的，直说算不了，不要拿别的场馆代替。

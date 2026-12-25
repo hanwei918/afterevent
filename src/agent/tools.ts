@@ -38,6 +38,7 @@ import { lastFullTrip } from '../engine/levers.ts'
 import { makeWorkspace, NEVER, scanFrom } from '../engine/scan.ts'
 import type { Draw, Job, Steady } from '../app/state/worker.ts'
 import { BUS_STEP, BUS_WORTH, extMax, MOST_BUSES, type Advice, type Limits } from '../app/analysis/recommend.ts'
+import { SOONEST } from '../app/analysis/moves.ts'
 import { bestOf, type Tier, type Tiers } from '../app/analysis/tiers.ts'
 import { bandOf } from '../app/analysis/doubt.ts'
 import { asText, CALM, gateOf, lineSpan, offAtOnce, runsheet, sayFor, type Group } from '../app/sheet/runsheet.ts'
@@ -669,16 +670,19 @@ async function summary(c: Ctx, was?: Scenario): Promise<ToolResult> {
     key = (x: Scenario) =>
       JSON.stringify([x.end, x.attendance, x.service, x.metroShare, x.visitorShare, x.pace, x.closed, x.notice])
   const moved = !!was && c.seen && was.venue === s.venue && key(was) !== key(s)
+  // 对策没变、只改了场次的，写明是在哪套安排上算的：前一问配的方案，问的人未必还记得
+  const kept = moved && lev.length > 0 && lev.join() === measures(c, was!).join()
   const old = moved ? (await view(c, was!)).totals.strandedAll : 0,
     bare = pub.length ? (await view(c, { ...plain(s), notice: undefined })).totals.strandedAll : n0
   out.push(
-    `${setting(c)}${pub.length ? `，${past(c, s) ? '按当晚公告，' : ''}${pub.join('，')}` : ''}${lev.length ? `，${lev.join('，')}` : ''}。`,
+    `${setting(c)}${pub.length ? `，${past(c, s) ? '按当晚公告，' : ''}${pub.join('，')}` : ''}${lev.length && !kept ? `，${lev.join('，')}` : ''}。`,
   )
   if (moved)
     out.push(
-      same(old, n)
-        ? `赶不上的人和改之前差不多，都是约 ${about(n)} 人。`
-        : `赶不上的人从约 ${about(old)} 变成约 ${about(n)}，比改之前${n > old ? '多' : '少'}约 ${about(Math.abs(n - old))} 人。`,
+      `${kept ? `照你现在的安排（${lev.join('，')}），` : ''}` +
+        (same(old, n)
+          ? `赶不上的人和改之前差不多，都是约 ${about(n)} 人。`
+          : `赶不上的人从约 ${about(old)} 变成约 ${about(n)}，比改之前${n > old ? '多' : '少'}约 ${about(Math.abs(n - old))} 人。`),
     )
   if (lev.length) {
     if (same(n0, n))
@@ -1494,7 +1498,12 @@ export const TOOLS: Tool[] = [
           description:
             '能不能派接驳车。用户明说不行才写 false，没说就不填；和 allow_metro 都写 false 时，只回答最晚几点散场能达到目标',
         },
-        max_buses: { type: 'number', description: '最多多少辆接驳车', minimum: 0, maximum: 300 },
+        max_buses: {
+          type: 'number',
+          description: '最多多少辆接驳车；先配早散和这些车，不够才请地铁延时',
+          minimum: 0,
+          maximum: 300,
+        },
         allow_early: {
           type: 'boolean',
           description: '能不能请主办方提前散场。用户明说不行才写 false，照原定时刻配；没说就不填',
@@ -1538,7 +1547,19 @@ export const TOOLS: Tool[] = [
         buses,
         ...(a.max_buses != null ? { maxBuses: Math.round(a.max_buses) } : {}),
       }
-      const r = await c.run<Advice | null>({ kind: 'recommend', scenario: bare, target, limits }, 'agent-recommend')
+      const plan = (x: Partial<Limits> = {}) =>
+        c.run<Advice | null>(
+          { kind: 'recommend', scenario: bare, target, limits: { ...limits, ...x } },
+          'agent-recommend',
+        )
+      // 只说了车有限，没说不能早散的：先试自己能定的早散 10 分钟、20 分钟，都不够才去求地铁
+      let r: Advice | null = null
+      if (buses && a.max_buses != null && a.allow_early !== false)
+        for (const early of [10, 20]) {
+          if (r?.reached || bare.end - early < SOONEST) break
+          r = await plan({ metro: false, specials: false, early })
+        }
+      if (!r?.reached) r = await plan()
       if (!r) throw new Error('这次推演被新的任务打断了，再问一次。')
       const s = { ...r.scenario, rev: c.event.rev },
         note = await ready(c, s)
