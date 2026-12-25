@@ -27,10 +27,11 @@ import { AMAP_COUNT, LINES_SAY } from '../live/amap-used.ts'
 import { open, small } from '../state/layout.ts'
 import { earlierSay, moreAll } from '../live/earlier.ts'
 import { at as clockText, placeText } from '../text/text.ts'
+import { recount, recounted, recounting } from '../live/recount.ts'
 import { rideHead } from '../live/after.ts'
 import { toAmap, toBasis } from './NeedKey.tsx'
 import { ahead, checkNow, driveNote, firm, planKey, replan } from '../live/recheck.ts'
-import { skirt } from '../live/skirt.ts'
+import { crowdSay, skirt } from '../live/skirt.ts'
 import { seeRoad, SKIRT } from '../state/road.ts'
 import { bringHome, easy } from '../state/finale.ts'
 import { loose, seenOn, showSeen } from '../state/seen.ts'
@@ -84,7 +85,7 @@ function fit(el: HTMLElement) {
   if (over()) el.style.visibility = 'hidden'
 }
 /** 散场时段真查过的一次：只对得上首屏默认那一套，别的场次不提 */
-const SEEN = '按 12 月 24 日 22:20 的路况，30 班接驳车都送得到',
+const SEEN = '按 12 月 24 日 22:20 的路况，照平时的路 30 班都送得到',
   isSeen = (s: Scenario) =>
     s.venue === 'birdnest' && s.service === 'weekend' && s.attendance === 60000 && s.end === 1310 && s.buses === 20
 /** 首屏说的那一套，照高德此刻的路况走一遍，结论是什么；还没查完是 null */
@@ -104,7 +105,9 @@ function roadSaid(): { head: string; say: string; act: boolean; brief: string; f
       say: isSeen(s) ? `现在 ${at}，不是散场时段，${now}` : `按此刻路况，${now}。散场前会再查`,
       act: !!up,
       far: true,
-      brief: `现在 ${at} 不是散场时段，按此刻路况 ${r.runs} 班车${r.late ? `有 ${r.late} 班接不上` : '都赶得上'}`,
+      brief: isSeen(s)
+        ? SEEN.replace('按 ', '高德 ').replace('的路况', '路况')
+        : `现在 ${at} 不是散场时段，按此刻路况 ${r.runs} 班车${r.late ? `有 ${r.late} 班接不上` : '都赶得上'}`,
     }
   }
   if (!up)
@@ -127,8 +130,8 @@ function roadSaid(): { head: string; say: string; act: boolean; brief: string; f
 /** 再接上绕开人流那一句：哪几条线要从散场的人堆里穿过去 */
 function roadAhead(): ReturnType<typeof roadSaid> {
   const x = roadSaid(),
-    n = skirt.value && skirt.value.of === ahead.value?.of ? skirt.value.cross.length : 0
-  return x && n ? { ...x, say: `${x.say}。${n} 条要穿过散场人流`, around: n } : x
+    k = skirt.value && skirt.value.of === ahead.value?.of ? skirt.value : null
+  return x && k?.cross.length ? { ...x, say: `${x.say}。${crowdSay(k)}`, around: k.cross.length } : x
 }
 /** 采用首屏那一套，再按路况重排，拉到全城看新的路线 */
 async function takeRoad(around = false) {
@@ -297,7 +300,9 @@ function Versus() {
   const c = carsNow.value,
     d = denseNow.value,
     off = loose.value,
-    gap = d?.loose == null ? 0 : d.now - d.loose
+    gap = d?.loose == null ? 0 : d.now - d.loose,
+    again = recounted.value,
+    going = recounting.value
   return (
     <div class="live-line versus" role="status">
       <p class="versus-pick" role="group" aria-label="站口放人快慢，照不照千舆">
@@ -318,7 +323,24 @@ function Versus() {
       <p class="versus-how">
         {small.value ? '圈旁写的是四个站各占多少人，千舆对推演。' : '圈旁写的是四个站各占多少人。'}
       </p>
+      {(again || going) && (
+        <p class="versus-again">
+          {again ? (
+            <>
+              路程照高德当场量的{again.fits ? '，站口再照千舆定一遍，占比一样对得上' : '，站口再定也对不齐千舆'}：
+              <b>约 {about(again.people)} 人</b>。默认的是约 {about(d?.now ?? 0)} 人，备车按大的想
+            </>
+          ) : (
+            going
+          )}
+        </p>
+      )}
       <p class="versus-how versus-go">
+        {canQuery(config.value) && !again && (
+          <button disabled={!!going && /^正在/.test(going)} onClick={() => void recount()}>
+            走路也请高德量，再定一遍站口
+          </button>
+        )}
         <button onClick={() => ((showSeen.value = false), toBasis('cars'))}>怎么算的</button>
         <button onClick={() => ((showSeen.value = false), toBasis('tune-own'))}>换成我这一场</button>
         {c === CARS_FIRST && (
@@ -359,14 +381,11 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
   const c = carsNow.value
   if (seenOn.value && showSeen.value && !open.value) return <Versus />
+  /** 手机上接了高德：先说查到什么，千舆那句单独留一行，别的不说 */
+  const both = (found: ComponentChildren) =>
+    typeof found === 'string' && short && small.value && !open.value && tuned && fewer && miss >= 50
   const used = (found: ComponentChildren) => (
     <Line>
-      {/* 手机上接了高德，查到的结论占了这一行：千舆那句单独留一行 */}
-      {typeof found === 'string' && short && small.value && !open.value && tuned && fewer && miss >= 50 && (
-        <button onClick={compare}>
-          <b class="is-origin">不照高德千舆，会少算约 {about(miss)} 人</b>
-        </button>
-      )}
       <button onClick={tuned && fewer && typeof found !== 'string' ? compare : toAmap}>
         {typeof found === 'string' ? (
           <b>{found}</b>
@@ -377,15 +396,23 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
-        <span class="live-more">
-          {tuned && fewer && typeof found !== 'string' ? '看站口对照' : `高德用在 ${AMAP_COUNT} 处`}
-        </span>
+        {!both(found) && (
+          <span class="live-more">
+            {tuned && fewer && typeof found !== 'string' ? '看站口对照' : `高德用在 ${AMAP_COUNT} 处`}
+          </span>
+        )}
       </button>
+      {both(found) && (
+        <button onClick={compare}>
+          <b class="is-origin">不照高德千舆，会少算约 {about(miss)} 人</b>
+        </button>
+      )}
       {typeof found !== 'string' && found}
       {!canQuery(config.value) && worst}
     </Line>
   )
-  if (!canQuery(config.value)) return used(tuned || seen ? null : LINES_SAY)
+  // 手机的首屏窄：没接高德、又没有这一场的千舆可说，就不占这两行，「依据」里都写着
+  if (!canQuery(config.value)) return tuned || seen ? used(null) : short && small.value ? null : used(LINES_SAY)
   if (l.on === 'bad')
     return (
       <Line>

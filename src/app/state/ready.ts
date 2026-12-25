@@ -2,9 +2,10 @@
  *  后台照样从头算一遍，算完换成现算的。数字变了就重出一份：npm run ready */
 import table from '../../../data/app/ready.json' with { type: 'json' }
 import type { CurvePoint } from '../analysis/curve.ts'
+import { WRITTEN } from '../analysis/ahead.ts'
 import type { Cutoff } from '../analysis/cutoff.ts'
 import type { Dense } from '../analysis/dense.ts'
-import type { Moves } from '../analysis/moves.ts'
+import { ownPatch, type Moves } from '../analysis/moves.ts'
 import type { Sure } from '../analysis/sure.ts'
 import { packed, type Pack, type Ribbon } from '../analysis/ribbon.ts'
 import { bareOf, type Scenario } from './scenario.ts'
@@ -49,13 +50,21 @@ export const {
   lead,
 } = table as unknown as { from: number; step: number; events: Ready[]; lead: Lead }
 
-/** 除了散场时刻，设定要和当时算的一模一样才算数。只是换个时刻，曲线还是那一条 */
-const keyOf = (s: Partial<Scenario>): string =>
+const sorted = (s: object): string =>
   JSON.stringify(
-    Object.entries({ ...bareOf(s as Scenario), end: 0, rev: undefined })
+    Object.entries(s)
       .filter(([, x]) => x !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   )
+/** 开演前写下的那几场：打开就是写下的数，后台再重算一遍 */
+const written = new Map(
+  WRITTEN.flatMap((w) =>
+    w.shows.map((x) => [sorted({ ...bareOf(x.given), rev: undefined }), x.looks[0].left] as const),
+  ),
+)
+export const writtenAt = (s: Scenario): number | null => written.get(sorted({ ...bareOf(s), rev: undefined })) ?? null
+/** 除了散场时刻，设定要和当时算的一模一样才算数。只是换个时刻，曲线还是那一条 */
+const keyOf = (s: Partial<Scenario>): string => sorted({ ...bareOf(s as Scenario), end: 0, rev: undefined })
 const byKey = new Map(events.map((e) => [keyOf(e.event), e]))
 
 /** 这一场有没有提前算好的：整条曲线；散场时刻也没改过的，再带上误差范围和三招的比较 */
@@ -83,6 +92,15 @@ export function readyOf(s: Scenario): {
         ribbon: packed(e.ribbon),
       }
     : null
+}
+
+/** 做了头一套安排（早散、派车各按默认）以后剩多少人。原定几点散不影响，只看当晚几点散、派几辆 */
+export function ownAt(s: Scenario): number | null {
+  const e = byKey.get(keyOf(s))
+  if (!e?.own) return null
+  const x = { ...bareOf(e.event as Scenario), ...ownPatch(e.event as Scenario, e.moves) },
+    plainOf = (y: Scenario) => ({ ...y, orig: undefined, rev: undefined, oneWay: undefined })
+  return sorted(plainOf(x)) === sorted(plainOf(s)) ? e.moves.own : null
 }
 
 /** 网页还在下载时先露出来的几行，和 Headline.tsx 里的写法、位置一样，打开以后不跳。

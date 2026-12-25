@@ -122,6 +122,10 @@ const spotOf = (s: Scenario): string => {
   const { lng, lat } = origin(s)
   return `${lng},${lat}`
 }
+/** 要绕开散场人流的那几条线，绕开以后的路。起步的地方 → 去处 → 路；重排、画线都先用它 */
+const bent = new Map<string, Map<number, Drive>>()
+const wayTo = (spot: string, stop: number): Drive | null | undefined =>
+  bent.get(spot)?.get(stop) ?? known(spot).get(stop)
 /** 上客点没定的方案，说一句先从哪算的；定了是 null */
 const startNote = (s: Scenario): string | null =>
   s.pickup || !yards.value.has(s.venue) ? null : startSay(yards.value.get(s.venue)!)
@@ -159,7 +163,11 @@ const look = async (v: View, channel: string, signal?: AbortSignal, fresh = fals
 }
 
 /** 复核过的方案。只在内存里，来回切换时不重查 */
-const kept = new Map<string, { r: Recheck; drives: Map<number, Drive>; at: number }>()
+/** plain 是绕开散场人流以前的路 */
+const kept = new Map<
+  string,
+  { r: Recheck; drives: Map<number, Drive>; plain?: ReadonlyMap<number, Drive>; at: number }
+>()
 const put = (id: string) => {
   const x = kept.get(id)!
   batch(() => {
@@ -190,11 +198,12 @@ async function run(v: View, fresh: boolean) {
     kept.set(id, { ...out, at: Date.now() })
     put(id)
     if (fresh) {
+      skirt.value = null
       const had = trials.peek().get(id)
       if (had) before.set(id, had)
       trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
     }
-    void probe(v, c).then(() => around(v, c))
+    void around(v, c).then(() => probe(v, c))
   } catch (e) {
     if (c.signal.aborted || dropped(e)) return
     // 没查齐就整个不要：不拿半套高德、半套估算凑一个数
@@ -219,13 +228,16 @@ const again = () => {
 async function settle(s: Scenario, first: number[], gone: () => boolean, signal?: AbortSignal, channel = 'try') {
   await start(s)
   const spot = spotOf(s),
-    m = known(spot),
+    m = new Map([...known(spot).keys()].map((k) => [k, wayTo(spot, k) ?? null] as const)),
     x = await reroute({
       s,
       model,
       first,
       known: m,
-      drive: (stop) => drive(s, stop, signal),
+      drive: async (stop) => {
+        await drive(s, stop, signal)
+        m.set(stop, wayTo(spot, stop) ?? null)
+      },
       run: (job) => ask<Trial | null>(job, channel),
       gone,
     })
@@ -255,14 +267,21 @@ async function probe(v: View, c: AbortController) {
     // 试不成就不说，「按这个路况重排」照样能点
   }
 }
-/** 再请高德绕开散场人流算一遍。没查成就不说 */
+/** 再请高德绕开散场人流算一遍，绕开以后的时间就是复核用的时间：首屏、单子、发车表都照它说。没查成就还用平时的路 */
 async function around(v: View, c: AbortController) {
   const id = nightKey(v),
     x = kept.get(id)
   if (!x || c.signal.aborted || asked >= AUTO_MAX) return
   asked += x.drives.size
   const { lng, lat } = origin(v.scenario)
-  await skirtFor(v, id, [lng, lat], x.drives, c.signal).catch(() => {})
+  await skirtFor(v, id, [lng, lat], x.plain ?? x.drives, c.signal).catch(() => {})
+  const k = skirt.peek()
+  if (c.signal.aborted || k?.of !== id || !k.r) return
+  const round = k.cross.flatMap((y) => (y.now ? [[y.stop, y.now] as const] : [])),
+    spot = spotOf(v.scenario)
+  bent.set(spot, new Map([...(bent.get(spot) ?? []), ...round]))
+  kept.set(id, { r: k.r, drives: new Map([...x.drives, ...round]), plain: x.plain ?? x.drives, at: x.at })
+  if (recheck.peek()?.of === id) put(id)
 }
 /** 问答里用：这套方案哪几条线要穿过人流。首屏已经查过同一套的，直接用 */
 export async function detourFor(s: Scenario): Promise<Detour[] | null> {
@@ -352,6 +371,11 @@ export async function foresee(plan: Scenario): Promise<void> {
     kept.set(id, { ...out, at: Date.now() })
     // 先把照原去处剩多少人说出来，换去处要再查几条路
     ahead.value = { of: id, plan, r: out.r, doing: true }
+    // 哪几条线要从散场人流里穿过去，绕开再算；后面试换去处也照绕开的时间
+    await around(v, new AbortController())
+    if (gone()) return
+    const { r } = kept.get(id) ?? out
+    ahead.value = { of: id, plan, r, doing: true }
     const x = await settle(
       plan,
       v.shuttle.stops.map((y) => y.stop),
@@ -360,9 +384,7 @@ export async function foresee(plan: Scenario): Promise<void> {
       'ahead',
     )
     if (x) keepTrial(id, x)
-    if (!gone()) ahead.value = { of: id, plan, r: out.r, up: x && gainOf(v, out.r, x) }
-    // 末班、路况都说完了，再看哪几条线要从散场人流里穿过去
-    if (!gone()) await around(v, new AbortController())
+    if (!gone()) ahead.value = { of: id, plan, r, up: x && gainOf(v, r, x) }
   } catch {
     // 没查成就不说这一句，采用以后照常复核
   } finally {
@@ -448,8 +470,8 @@ export function watchDrives() {
       recheck.value = null
       // 正在重算时眼前还是旧方案，等新的来了再画
       if (driveSource.peek() === 'amap') {
-        const m = known(re.spot)
-        show(new Map(v.shuttle.stops.flatMap((x) => (m.get(x.stop) ? [[x.stop, m.get(x.stop)!] as const] : []))))
+        const m = (stop: number) => wayTo(re.spot, stop)
+        show(new Map(v.shuttle.stops.flatMap((x) => (m(x.stop) ? [[x.stop, m(x.stop)!] as const] : []))))
       }
       return
     }
@@ -461,7 +483,7 @@ export function watchDrives() {
       put(id)
       turn = new AbortController()
       const c = turn
-      return void probe(v, c).then(() => around(v, c))
+      return void around(v, c).then(() => probe(v, c))
     }
     if (stuck()) {
       batch(() => {

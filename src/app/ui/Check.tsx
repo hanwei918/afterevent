@@ -1,7 +1,9 @@
 /** 标题下面那一行：高德此刻的路况下，这套接驳方案几班接不上、约剩多少人；右边直接按路况重排 */
-import { about, hm, scenario, shown } from '../state/store.ts'
-import { backToPlan, better, checkNow, driveNote, replan, planKey, replanNote, stay } from '../live/recheck.ts'
-import { skirt } from '../live/skirt.ts'
+import { about, adopt, hm, scenario, shown } from '../state/store.ts'
+import { sooner } from '../state/scenario.ts'
+import { backToPlan, better, checkNow, driveNote, looked, replan, planKey, replanNote, stay } from '../live/recheck.ts'
+import { crowdSay, skirt } from '../live/skirt.ts'
+import { swapNow } from './Worth.tsx'
 import { seeRoad, SKIRT } from '../state/road.ts'
 import { gap } from '../text/text.ts'
 import { toAmap } from './NeedKey.tsx'
@@ -11,9 +13,13 @@ export function CheckLine() {
     moving = !!driveNote.value,
     up = better.value,
     hold = stay.value,
-    n = x?.on !== 'done' && skirt.value?.of === planKey(scenario.value) ? skirt.value.cross.length : 0,
+    k = x?.on !== 'done' && skirt.value?.of === planKey(scenario.value) ? skirt.value : null,
     /** 有几条接驳线要从散场人流里穿过去 */
-    crowd = n > 0 && `${n} 条线要穿过散场人流，看怎么绕开`
+    crowd = !!k?.cross.length && `${crowdSay(k)}，看怎么绕开`,
+    r = looked.value?.r,
+    alt = swapNow.value,
+    /** 有班次接不上、换去处也没用：不派车、再早一点散剩得不比它多，就给出那一套 */
+    turn = !up && hold && r?.late && alt && !alt.plan.buses && gap(alt.left, r.left) >= 0 ? alt : null
   if (!x) return null
   const [a, miss, b] = x.say
   return (
@@ -37,6 +43,11 @@ export function CheckLine() {
           {moving ? '正在重排' : '按路况重排'}
         </button>
       )}
+      {turn && (
+        <button class="check-do" onClick={() => adopt(turn.plan)}>
+          改成早 {sooner(turn.plan)} 分钟散、不派车，约剩 {about(turn.left)} 人
+        </button>
+      )}
       {x.at != null && (
         <p class="check-more">
           {x.on === 'done' ? (
@@ -53,7 +64,7 @@ export function CheckLine() {
             </button>
           )}
           {crowd && <button onClick={() => seeRoad(SKIRT)}>{crowd}</button>}
-          {hold && x.on === 'late' && <span>{hold}</span>}
+          {hold && x.on === 'late' && !turn && <span>{hold}</span>}
           {replanNote.value && <span>{replanNote.value}</span>}
         </p>
       )}

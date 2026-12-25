@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { drivesFor } from '../live/live.ts'
 import { small } from '../state/layout.ts'
-import { busFee, planned, type Scenario } from '../state/scenario.ts'
+import { busFee, planned, sooner, type Scenario } from '../state/scenario.ts'
 import {
   about,
   adopt,
@@ -24,7 +24,9 @@ import { bestOf, titleOf, type Tier } from '../analysis/tiers.ts'
 import { Row } from './Row.tsx'
 import { elsewhere } from './enough.ts'
 
-const STAGE = { own: '不另求地铁', one: '只求地铁一件事', all: '能求的都求' }
+const STAGE = { sooner: '早散到够', own: '不另求地铁', one: '求地铁延一条线', all: '能求的都求' }
+/** 一首歌按几分钟算 */
+const SONG = 5
 const bareRev = (s: Scenario) => ({ ...s, rev: 0 })
 
 export function Tiers() {
@@ -70,7 +72,13 @@ export function Tiers() {
         以内，也就是 {about(target)} 人。
       </p>
       <button class="primary" disabled={tiering.value} onClick={() => void tiersNow(share / 100, undefined, drivesFor)}>
-        {tiering.value ? '正在配……' : x ? '重新配' : '配方案'}
+        {tiering.value
+          ? x?.tiers.some((t) => t.reached)
+            ? '先看这套，还在比别的'
+            : '正在配……'
+          : x
+            ? '重新配'
+            : '配方案'}
       </button>
       {hasLevers(s) && !tiering.value && (
         <button
@@ -90,7 +98,7 @@ export function Tiers() {
         </p>
       )}
       {adviceNote.value && <p class="note strong">{adviceNote.value}</p>}
-      {x && !tiering.value && (
+      {x && (!tiering.value || x.tiers.some((t) => t.reached)) && (
         <p class="tier-say" ref={out} tabIndex={-1}>
           {x.tiers.length ? lead(x.tiers, x.base) : x.notes[0]}
         </p>
@@ -112,6 +120,8 @@ export function Tiers() {
               note={
                 <>
                   <span class="row-what">{t.what}。</span>
+                  {t.id === 'sooner' &&
+                    `早 ${sooner(t.scenario)} 分钟，可以提前开演，也可以少唱约 ${sooner(t.scenario) / SONG} 首。`}
                   {t.buses > 0 && `包车约 ${wanOf(t.buses * busFee(s))} 万元。`}要{t.who.join('、')}点头。
                   {t.bare != null &&
                     t.bare - t.left >= 50 &&

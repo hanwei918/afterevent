@@ -441,8 +441,11 @@ export function Ask() {
       legend = document.querySelector('.legend')
     if (!el || !legend || small.value || sheet.value) return
     const fit = () => {
-      const room = legend.getBoundingClientRect().top - el.getBoundingClientRect().top - 16
-      el.style.maxHeight = `${Math.max(140, Math.min(460, room))}px`
+      // 重放的那一段要连问题带步骤同屏看全，可以盖过图例和时间轴的右端
+      const top = el.getBoundingClientRect().top,
+        room = before.value ? innerHeight - top - 24 : legend.getBoundingClientRect().top - top - 16
+      // 矮屏上地图只剩两三百像素，答案宁可盖住时间轴的右端，也别只露五六行
+      el.style.maxHeight = `${before.value ? room : Math.max(Math.min(innerHeight - top - 24, 380), Math.min(460, room))}px`
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -452,9 +455,9 @@ export function Ask() {
       ro.disconnect()
       el.style.maxHeight = ''
     }
-  }, [talking.value, small.value, sheet.value])
+  }, [talking.value, small.value, sheet.value, !!before.value])
   return (
-    <section class={`ask${talking.value ? ' has-talk' : ''}`} aria-label="问一句">
+    <section class={`ask${talking.value ? ' has-talk' : ''}${before.value ? ' is-tale' : ''}`} aria-label="问一句">
       {!open.value && T.length > 0 && (
         <button
           type="button"
@@ -472,8 +475,8 @@ export function Ask() {
         <>
           <div class="ask-top">
             <b>问答</b>
-            {before.value && <span class="ask-from">重放的是鸟巢周末那一场</span>}
-            {before.value && !taping.value && <button onClick={goBack}>回到我刚才那一场</button>}
+            {before.value && <span class="ask-from">重放鸟巢周末那场</span>}
+            {before.value && !taping.value && <button onClick={goBack}>回到我那场</button>}
             <button onClick={() => (stopTale(), goBack(), (open.value = false))}>收起</button>
           </div>
           <div class="ask-list" ref={list} aria-live="polite">

@@ -1,13 +1,14 @@
-/** 三档方案：不另求地铁（早散、派车），散场时刻不动、只求地铁一件事，达标的那套。并排看，多求一家、多开几列车，换回多少人。
+/** 几档方案：早 10 分钟不够时，先给早散到几点才够；不另求地铁（早散、派车），散场时刻不动、只求地铁一件事，达标的那套。并排看，多求一家、多开几列车，换回多少人。
  *  几档都算进了地铁散场时照惯例的加密，它也要先说定，所以头一档不叫「只靠自己」 */
 import { withoutDense } from './dense.ts'
 import { bandOf, draws } from './doubt.ts'
-import { EARLY, SOONEST } from './moves.ts'
+import { BUSES, EARLY, SOONEST } from './moves.ts'
 import { earlyLabel, recommend, specialLabel, type Advice, type Limits } from './recommend.ts'
 import {
   bareOf,
   BUS_LOAD,
   busFee,
+  endEarly,
   lineBar,
   planned,
   sooner,
@@ -41,8 +42,8 @@ export interface Trial {
   high: number
 }
 export interface Tier {
-  id: 'own' | 'one' | 'all'
-  /** 「不另求地铁」「只求地铁一件事」「达标」 */
+  id: 'sooner' | 'own' | 'one' | 'all'
+  /** 「不另求地铁」「求地铁延一条线，再派车」「达标」 */
   name: string
   /** 「早 10 分钟散（21:50），20 辆接驳车」 */
   what: string
@@ -88,6 +89,9 @@ export interface Tiers {
   doing?: { id: Tier['id']; tried: number; steps: string[] }
 }
 
+/** 早散最多试到几分钟、几分钟一试。再早，这一场就不是原来那一场了 */
+const MOST_EARLY = 60,
+  STEP = 10
 /** tick：每试一种让出一次，返回 true 就停下不算，结果是 null */
 export async function tiers(
   model: Model,
@@ -120,19 +124,38 @@ export async function tiers(
     )
   const put = (id: Tier['id'], name: string, a: Advice) => {
     out.endOnly = a.endOnly
-    const was = out.tiers[out.tiers.length - 1],
+    const was = out.tiers.filter((x) => x.id !== 'sooner').pop(),
       now = tierOf(model, out, id, name, a.scenario, a.final)
     out.tiers = [...out.tiers, { ...now, than: was ? versus(was, now) : first(out, now) }]
+  }
+
+  // 早 10 分钟、派 20 辆不够的：先找出早散到几点才够。不用求地铁，几次就试得出来，先摆上
+  if (limits.early == null && limits.buses !== false) {
+    const most = Math.min(BUSES, limits.maxBuses ?? BUSES)
+    find: for (let n = EARLY; n <= MOST_EARLY && bare.end - n >= SOONEST; n += STEP)
+      for (const buses of [0, most]) {
+        const s = { ...bare, ...endEarly(bare, n), buses }
+        if (await tick({ ...out, doing: { id: 'sooner', tried: ++tried, steps: [] } })) return null
+        if (model.left(s) > target) continue
+        // 早 10 分钟就够的，下面那一档自己会配出来
+        if (n === EARLY) break find
+        // 人少的场次排不满这么多车，用上几辆写几辆
+        s.buses = buses && new Set(model.solve(s).shuttle?.runs.map((r) => r.bus)).size
+        const x = tierOf(model, out, 'sooner', `早 ${n} 分钟散${s.buses ? '，再派车' : ''}`, s, model.left(s))
+        out.tiers = [{ ...x, than: first(out, x) }]
+        break find
+      }
   }
 
   // 甲：不另求地铁。早散 10 分钟和派车都是主办方自己能定的；散场本来就早、或早散不管用的，只派车
   const early = limits.early ?? (bare.end - EARLY >= SOONEST ? EARLY : 0),
     own = await plan('own', { metro: false, specials: false, early })
   if (!own) return null
-  if (own.scenario.buses || own.scenario.orig) put('own', '不另求地铁', own)
+  if (own.scenario.buses || own.scenario.orig)
+    put('own', out.tiers.length ? `只早 ${EARLY} 分钟散，再派车` : '不另求地铁', own)
   else if (limits.buses !== false) out.notes.push('只派接驳车帮不上忙：赶不上的人太少、太散，凑不满一车。')
   if (limits.metro === false) {
-    if (out.tiers.length && !own.reached)
+    if (out.tiers.length && !out.tiers.some((x) => x.reached))
       out.notes.push(
         own.scenario.orig
           ? `早散 ${EARLY} 分钟、再派车也到不了目标，还剩约 ${about(own.final)} 人：要么跟地铁谈延时，要么再早一点散。`
@@ -146,7 +169,7 @@ export async function tiers(
   if (!one) return null
   const ask = Object.keys(one.scenario.extend).length > 0
   if (ask) {
-    put('one', '只求地铁一件事', one)
+    put('one', one.scenario.buses ? '求地铁延一条线，再派车' : '只求地铁延一条线', one)
     const metro = { ...one.scenario, buses: 0 },
       n = await equalBuses(model, bare, model.left(metro), () => tick({ ...out }))
     if (n === undefined) return null

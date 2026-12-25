@@ -1,5 +1,5 @@
 /** 接驳车绕开散场人流：人往地铁站走的几条路请高德步行规划给出，圈成避让区域再问高德怎么开车。
- *  哪几条接驳线原来要穿过人流，绕开以后几分钟，同一张发车表放进去还赶不赶得上。只说给人听，方案不跟着变 */
+ *  哪几条接驳线原来要穿过人流，绕开以后几分钟，同一张发车表放进去还赶不赶得上。绕开以后的结论交给 recheck.ts 当复核结果，方案本身不跟着变 */
 import { computed, signal } from '@preact/signals'
 import type { Drive, LngLat } from '../../amap/rest.ts'
 import { examine, type Recheck } from '../../amap/recheck.ts'
@@ -65,6 +65,10 @@ export async function skirtFor(
     : null
   if (!signal.aborted) skirt.value = { of: id, ways, cross, r: out?.r }
 }
+
+/** 「2 条线已绕开散场人流」；有绕不开的，说要穿过 */
+export const crowdSay = (x: Skirt): string =>
+  x.cross.every((y) => y.now) ? `${x.cross.length} 条线已照绕开散场人流的路算` : `${x.cross.length} 条线要穿过散场人流`
 
 /** 眼前这套方案的几句话，给单子和大地图旁边的卡片用 */
 export const skirtSay = computed(

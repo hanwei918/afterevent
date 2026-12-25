@@ -981,12 +981,18 @@
     min-height: 48px;
   }
 }
+/* 手机上「哪天」和「多少人」并成一行，给地图多留点地方 */
+@media screen and (max-width: 430px) {
+  .city-seg button {
+    padding: 0 8px;
+  }
+}
 @media screen and (max-width: 380px) {
   .city-head h1 {
     font-size: 20px;
   }
   .city-seg button {
-    padding: 0 10px;
+    padding: 0 7px;
   }
 }
 /* 横过来：左边翻，右边的地图一直在 */

@@ -24,7 +24,7 @@ import { firstShow } from './link.ts'
 import { bandOf } from '../analysis/doubt.ts'
 import { ask } from './client.ts'
 import { CURVE, steepestOf, valueAt, type CurvePoint } from '../analysis/curve.ts'
-import { readyOf } from './ready.ts'
+import { ownAt, readyOf, writtenAt } from './ready.ts'
 import { gap } from '../text/text.ts'
 import type { Flow } from '../analysis/flow.ts'
 import { clock, overview } from './playback.ts'
@@ -174,6 +174,8 @@ export const told = computed<Told | null>(() => {
   // 刚采用的那一套，卡片上早就写着剩多少人：先用它，不退回「正在算」
   const known = lev && !bare.value ? leftOf(s) : null
   if (known) return { ...known, demand: s.attendance * s.metroShare, lev, s }
+  const wrote = lev ? null : writtenAt(s)
+  if (wrote != null) return { before: wrote, now: wrote, demand: s.attendance * s.metroShare, lev, s }
   const before = valueAt(curveBase.value, planned(s)),
     now = lev ? valueAt(curveNow.value, s.end) : before
   return before == null || now == null || !same(anyEnd(plain(s)), curveOf.value)
@@ -188,7 +190,11 @@ function leftOf(s: Scenario): { before: number; now: number } | null {
   if (m && m.of === eventKey(s) && same({ ...patched(m.s, ownPatch(m.s, m.m)), rev: undefined }, it))
     return { before: m.m.base, now: m.m.own }
   const x = t && t.of === eventKey(s) && t.t.tiers.find((y) => same({ ...y.scenario, rev: undefined }, it))
-  return x ? { before: t!.t.base, now: x.left } : null
+  if (x) return { before: t!.t.base, now: x.left }
+  // 从链接直接打开头一套安排的，数也提前算好了
+  const now = ownAt(s),
+    before = now == null ? null : valueAt(readyOf(plain(s))?.curve ?? [], planned(s))
+  return now == null || before == null ? null : { before, now }
 }
 /** 换 48 组假设，几组能把赶不上的人压到 target 以内 */
 export const passes = (target: number): { ok: number; n: number } | null => {
@@ -458,16 +464,25 @@ export async function tiersNow(share: number, limits?: Limits, first?: First): P
   const s = scenario.peek(),
     of = eventKey(s),
     target = targetOf(s, share)
-  let mine: Tiers | null = null
+  let mine: Tiers | null = null,
+    used = false
   const put = (t: Tiers) => {
     tiers.value = { of, t: (mine = t) }
+  }
+  /** 一配出够的就先采用，别的接着比 */
+  const early = (t: Tiers) => {
+    put(t)
+    const x = t.tiers.find((y) => y.reached)
+    if (used || !x || eventKey(scenario.peek()) !== of) return
+    used = true
+    adopt(x.scenario)
   }
   tiering.value = true
   adviceNote.value = null
   tiers.value = null
   try {
     const missed = await drives(s, first)
-    const t = await ask<Tiers | null>({ kind: 'tiers', scenario: s, target, limits }, 'tiers', put)
+    const t = await ask<Tiers | null>({ kind: 'tiers', scenario: s, target, limits }, 'tiers', early)
     if (!t) return
     put(t)
     if (eventKey(scenario.peek()) !== of) {
@@ -476,7 +491,7 @@ export async function tiersNow(share: number, limits?: Limits, first?: First): P
     }
     adviceNote.value = missed
     const best = bestOf(t.tiers)
-    if (best) adopt(best.scenario)
+    if (best && !used) adopt(best.scenario)
     // 这时又点了一次「配方案」的话，屏幕上已经是新的一轮，旧的不往上写
     const fill = (xs: Trial[] | null) => {
       if (xs && tiers.peek()?.t === mine) put({ ...t, tiers: t.tiers.map((x, i): Tier => ({ ...x, trial: xs[i] })) })

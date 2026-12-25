@@ -1068,6 +1068,7 @@ tr.off td {
   line-height: 1.65;
 }
 .page .auto h2 {
+  scroll-margin-top: 24px;
   font-size: 20px;
 }
 .advice {

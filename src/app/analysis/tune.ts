@@ -96,3 +96,36 @@ export function parseGates(text: string, stations: string[]): { got: Map<string,
   }
   return { got, miss }
 }
+
+/** 一轮轮按比例挪合不上时，再一个站一个站地挪：每次只动一个，更像才留下，步子越来越小。
+ *  hold 那个站不动。最远的站人少，多半是走得远，不是站口快慢的事，拿它当尺子 */
+export async function nudge(
+  gates: Gate[],
+  given: number[],
+  start: Record<string, number>,
+  hold: string,
+  ran: (gateAs: Record<string, number>) => Promise<number[]>,
+): Promise<{ gateAs: Record<string, number>; after: number }> {
+  const seen = shares(given),
+    far = async (as: Record<string, number>) =>
+      shares(await ran(as)).reduce((m, x, i) => Math.max(m, Math.abs(x - seen[i])), 0)
+  let best = { ...start },
+    after = await far(best)
+  for (const step of [20, 10, 5])
+    for (let more = true; more && after > CLOSE; ) {
+      more = false
+      for (const { station } of gates)
+        for (const d of [-step, step]) {
+          const rate = best[station] + d
+          if (station === hold || rate < SLOW || rate > FAST) continue
+          const as = { ...best, [station]: rate },
+            x = await far(as)
+          if (x < after - 1e-6) {
+            best = as
+            after = x
+            more = true
+          }
+        }
+    }
+  return { gateAs: best, after }
+}

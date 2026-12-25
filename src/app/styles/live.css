@@ -438,7 +438,7 @@
     vertical-align: -2px;
   }
 }
-/* 单子抽出来时，标题底下只留一行；图例照旧缩在地图右下角，不横过来 */
+/* 单子抽出来时，标题底下只留一行 */
 @media screen and (min-width: 861px) {
   .is-open .live-line .live-go {
     display: none;
@@ -449,19 +449,27 @@
     max-width: none;
   }
 }
+/* 看着站口又翻开单子：图例、出处、说明并成一行，不盖住站口的圈 */
 @media screen and (min-width: 1181px) {
   .is-open .map.is-near ~ .legend {
-    left: auto;
-    right: calc(var(--sheet-w) + 24px);
-    width: auto;
-    max-width: 300px;
-    display: block;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 4px 12px;
   }
   .is-open .map.is-near ~ .legend ul {
-    display: block;
+    flex-wrap: nowrap;
+    gap: 0 14px;
+    white-space: nowrap;
   }
-  .is-open .map.is-near ~ .legend .lg-note span {
-    display: block;
+  .is-open .map.is-near ~ .legend .lg-credit {
+    order: 1;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .is-open .map.is-near ~ .legend .lg-more {
+    order: 2;
+    margin: 0;
   }
 }
 /* 手机上停在近景、没在播放：标题底下说怎么办，不重复钟点 */
@@ -520,6 +528,11 @@
 }
 .versus-how {
   color: var(--night-2);
+}
+.versus-again {
+  max-width: 420px;
+  margin-top: 4px;
+  line-height: 1.55;
 }
 .versus-go {
   display: flex;

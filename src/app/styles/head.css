@@ -623,6 +623,13 @@
   .is-open .ask-list {
     max-height: min(40vh, 280px);
   }
+  /* 重放大模型那一段：问题、每一步和答话要同屏看全，可以盖过时间轴的右端 */
+  .app:not(.is-open) .ask.has-talk {
+    z-index: 7;
+  }
+  .app:not(.is-open) .ask.is-tale {
+    width: 420px;
+  }
 }
 
 @media screen and (max-width: 860px), screen and (max-height: 500px) {

@@ -1,6 +1,6 @@
 /** 「怎么办」里的一块：要稳，得早散多少、派多少车。早散每多 10 分钟省下的包车费，就是那 10 分钟值多少钱 */
 import '../styles/worth.css'
-import { signal } from '@preact/signals'
+import { computed, signal } from '@preact/signals'
 import { useEffect } from 'preact/hooks'
 import { ask } from '../state/client.ts'
 import { readyOf } from '../state/ready.ts'
@@ -84,6 +84,14 @@ export const sureWord = (ok: number, n: number = TIMES): string =>
   ok >= Math.ceil(0.8 * n) ? '稳' : ok * 2 >= n ? '平常够用' : '看运气'
 
 const swapped = signal<{ of: string; r: { buses: number; left: number } | null } | null>(null)
+/** 眼前这一场，再早 10 分钟、少派车的那一套；没算过、省不了车是 null */
+export const swapNow = computed((): { plan: Scenario; left: number } | null => {
+  const s = scenario.value,
+    x = swapped.value
+  return x?.r && x.of.startsWith(`${eventKey(s)}|`)
+    ? { plan: { ...bareOf(s), ...endEarly(s, 2 * EARLY), buses: x.r.buses }, left: x.r.left }
+    : null
+})
 /** 再多早散 10 分钟，车少派几辆也不比推荐的那一套差：钱省了，代价是更难请人点头。省不了车就不列 */
 export function Swap({ base, own, buses }: { base: number; own: number; buses: number }) {
   const s = scenario.value,

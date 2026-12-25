@@ -211,8 +211,10 @@ function Without() {
     top = Math.max(d.now, d.loose, walk ? WALKS.again : 0),
     gap = d.now - d.loose
   return (
-    <div class="wo">
-      <h3>{gap > 0 ? `拿掉高德，会漏掉约 ${about(gap)} 人` : '拿掉高德，这一场会算成多少'}</h3>
+    <details class="bs-knobs wo">
+      <summary>
+        {gap > 0 ? `换成人数：眼前这一场，拿掉高德会漏掉约 ${about(gap)} 人` : '拿掉高德，眼前这一场会算成多少'}
+      </summary>
       <dl>
         <div>
           <dt>用上高德</dt>
@@ -247,7 +249,7 @@ function Without() {
           {`走到站口的路也换成高德量的，再照千舆把站口定一遍，和千舆那晚一样合得上，人数却是约 ${about(WALKS.again)}。早 10 分钟散、压到 1,200 人以内，标题的算法派 ${WALKS.cars[0]} 辆就够，这一种要 ${WALKS.cars[1]} 辆。哪个更准，要等当晚的进站数；怕出事，就按多的备车。`}
         </p>
       )}
-    </div>
+    </details>
   )
 }
 
