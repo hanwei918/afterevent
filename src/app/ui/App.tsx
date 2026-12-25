@@ -214,8 +214,10 @@ function Legend() {
     // 标题的数先到，图例这一行就先写上，免得后来再长高一行
     all = v ? v.totals.demand : (told.value?.demand ?? 0),
     unit = all ? unitOf(all) : 0
-  /** 电脑上的近景：假设和说明收起来，出处一直露着 */
-  const folded = down.value && !small.value,
+  /** 电脑上的近景、接了高德又翻开单子的全城图：说明收起来，给地图让地方。出处一直露着 */
+  const slim = amap && open.value && !down.value && !small.value,
+    jam = bus && [...roads.value.values()].some((xs) => xs.some((x) => x.level > 1)),
+    folded = slim || (down.value && !small.value),
     credit = (
       <span>
         {amap && backdrop.value === 'amap' ? '车站和线路 ' : folded ? '' : down.value ? '街区和步行的路 ' : '底图 '}
@@ -232,11 +234,11 @@ function Legend() {
       {bus && canQuery(config.value) && routes.value.size > 0 && (
         <span class="lg-road">
           接驳路线和路况：高德地图，刚查的。
-          {[...roads.value.values()].some((xs) => xs.some((x) => x.level > 1)) && (
+          {!slim && jam && (
             <>
               <i style={{ background: night.jam[0] }} />
               缓行 <i style={{ background: night.jam[1] }} />
-              拥堵
+              拥堵。
             </>
           )}
         </span>
@@ -255,7 +257,7 @@ function Legend() {
     </p>
   )
   return (
-    <div class={`legend${amap ? ' has-amap' : ''}`}>
+    <div class={`legend${amap ? ' has-amap' : ''}${slim ? ' is-slim' : ''}`}>
       <ul>
         {songsOn.value ? (
           <SongsLegend />
@@ -288,12 +290,20 @@ function Legend() {
             </li>
             <li>
               <i class="lg-lost" />
-              赶不上：圆盘里是座位，外面是家
+              {slim ? '赶不上：盘里是座位' : '赶不上：圆盘里是座位，外面是家'}
             </li>
             {bus && (
               <li>
                 <i class="lg-bus" />
                 接驳车送走{lateNow.value.size > 0 && '，红线的有几班接不上'}
+              </li>
+            )}
+            {slim && jam && (
+              <li class="lg-jam">
+                <i style={{ background: night.jam[0] }} />
+                缓行
+                <i style={{ background: night.jam[1] }} />
+                拥堵
               </li>
             )}
           </>

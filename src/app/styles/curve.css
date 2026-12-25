@@ -95,3 +95,10 @@
 .curve-say dt {
   font-weight: 500;
 }
+/* 先用一句话回答「这个钟点散行不行」，线留给想细看的人 */
+.curve .curve-verdict {
+  margin: 4px 0 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}

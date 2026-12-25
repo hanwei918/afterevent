@@ -3,6 +3,7 @@ import { about, hm, scenario, shown } from '../state/store.ts'
 import { backToPlan, better, checkNow, driveNote, replan, planKey, replanNote, stay } from '../live/recheck.ts'
 import { skirt } from '../live/skirt.ts'
 import { seeRoad, SKIRT } from '../state/road.ts'
+import { gap } from '../text/text.ts'
 import { toAmap } from './NeedKey.tsx'
 
 export function CheckLine() {
@@ -20,7 +21,7 @@ export function CheckLine() {
       <p class="check-say" role="status">
         <b>
           {up && x.on === 'fine' ? (
-            `按高德此刻路况重排，同样 ${shown.value!.scenario.buses} 辆车，约 ${about(up.was)} 人降到 ${about(up.left)} 人`
+            `高德此刻路况：重排一下，同样 ${shown.value!.scenario.buses} 辆车，再少约 ${gap(up.left, up.was).toLocaleString('zh-CN')} 人`
           ) : (
             <>
               {a}

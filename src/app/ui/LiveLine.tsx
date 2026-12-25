@@ -34,8 +34,7 @@ import { skirt } from '../live/skirt.ts'
 import { seeRoad, SKIRT } from '../state/road.ts'
 import { bringHome, easy } from '../state/finale.ts'
 import { loose, seenOn, showSeen } from '../state/seen.ts'
-import { CARS_FIRST } from '../analysis/cars.ts'
-import { WALKS } from '../live/walks.ts'
+import { CARS_FIRST, short as fewerCars } from '../analysis/cars.ts'
 import { look } from './Gate.tsx'
 import { CheckLine } from './Check.tsx'
 
@@ -177,11 +176,11 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
     const el = card.current!,
       again = () => fit(el)
     addEventListener('resize', again)
-    // 标题多一行少一行，卡片会跟着挪
+    // 标题多一行少一行，卡片会跟着挪；时间轴刚打开时还没定高，定了要再量一次，不然这张卡会一直藏着
     const see = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
     for (const x of el
       .closest('.night')
-      ?.querySelectorAll('.head h1, .head-ten, .head-band, .head-set, .lead-do, .lead-act') ?? [])
+      ?.querySelectorAll('.head h1, .head-ten, .head-band, .head-set, .lead-do, .lead-act, .tl, .map') ?? [])
       see?.observe(x)
     return () => {
       removeEventListener('resize', again)
@@ -312,24 +311,19 @@ function Versus() {
       <p>
         <b>
           {off
-            ? `${gap > 0 ? `少算约 ${about(gap)} 人` : '四个站都当一般车站'}${c ? `，只派 ${c.buses} 辆车` : ''}`
-            : c
-              ? c.need
-                ? `压到 ${about(c.target)} 人以内，要派 ${c.need.buses} 辆车`
-                : `派 60 辆车也压不到 ${about(c.target)} 人以内`
-              : '四个站的占比，最多差 2 个百分点'}
+            ? `${gap > 0 ? `少算约 ${about(gap)} 人` : '四个站都当一般车站'}${c ? `，少派 ${fewerCars(c)} 辆车` : ''}`
+            : '四个站的占比，和千舆最多差 2 个百分点'}
         </b>
       </p>
-      {c === CARS_FIRST && (
-        <p class="versus-how">
-          步行也改照高德量的路走，是约 {about(WALKS.again)} 人，备车可以按大的。
-          <button onClick={() => ((showSeen.value = false), toBasis('walk-ways'))}>看四种量法</button>
-        </p>
-      )}
       <p class="versus-how">
         {small.value ? '圈旁写的是四个站各占多少人，千舆对推演。' : '圈旁写的是四个站各占多少人。'}
+      </p>
+      <p class="versus-how versus-go">
         <button onClick={() => ((showSeen.value = false), toBasis('cars'))}>怎么算的</button>
         <button onClick={() => ((showSeen.value = false), toBasis('tune-own'))}>换成我这一场</button>
+        {c === CARS_FIRST && (
+          <button onClick={() => ((showSeen.value = false), toBasis('walk-ways'))}>步行换四种量法</button>
+        )}
       </p>
     </div>
   )
@@ -350,7 +344,8 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     // 站口照千舆定过的，说清不照它定会差多少人；还没算好就先说前半句
     slow = tunedOf(model, s),
     tuned = slow.length > 0,
-    fewer = tuned && carsNow.value
+    fewer = tuned && carsNow.value,
+    miss = denseNow.value?.loose == null ? 0 : denseNow.value.now - denseNow.value.loose
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
     venue = model.venue(s.venue),
@@ -366,11 +361,19 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
   if (seenOn.value && showSeen.value && !open.value) return <Versus />
   const used = (found: ComponentChildren) => (
     <Line>
+      {/* 手机上接了高德，查到的结论占了这一行：千舆那句单独留一行 */}
+      {typeof found === 'string' && short && small.value && !open.value && tuned && fewer && miss >= 50 && (
+        <button onClick={compare}>
+          <b class="is-origin">不照高德千舆，会少算约 {about(miss)} 人</b>
+        </button>
+      )}
       <button onClick={tuned && fewer && typeof found !== 'string' ? compare : toAmap}>
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">站口放人快慢，照高德千舆定过</b>
+          <b class="is-origin">
+            {miss >= 50 ? `不照高德千舆，会少算约 ${about(miss)} 人` : '站口放人快慢，照高德千舆定过'}
+          </b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}

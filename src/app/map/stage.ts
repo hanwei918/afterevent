@@ -1167,13 +1167,14 @@ export class Stage {
         const n = this.late.get(s.stop),
           [x, y] = of(s.stop),
           off = Math.hypot(x - vx, y - vy)
-        place(placeText(S[s.stop].n), n ? `${n} 班接不上` : about(s.riders), [x, y], {
-          size: 13,
-          tone: n ? night.lost : night.bus,
+        const name = placeText(S[s.stop].n),
+          count = n ? `${n} 班接不上` : about(s.riders),
+          tone = n ? night.lost : night.bus,
           // 挨着看台的，字写到看台外面去，不压场馆的名字和按钮
-          gap: off < bowl + 18 ? bowl + 14 : 11,
-          must: true,
-        })
+          gap = off < bowl + 18 ? bowl + 14 : 11
+        // 两个去处挨得近，字就离远一点写，别叠在一起；实在没有空地才照旧写
+        if (![0, 16, 34].some((more) => place(name, count, [x, y], { size: 13, tone, gap: gap + more })))
+          place(name, count, [x, y], { size: 13, tone, gap, must: true })
       }
     const zoomed = this.cam.k > 900000,
       dim = this.selected >= 0

@@ -362,15 +362,17 @@ const MAKE: Record<Post, (r: Runsheet, b: Brief, level: Level) => Page> = {
   接驳车队: (r, b, level) => {
     const c = r.core,
       runs = r.stops.reduce((a, x) => a + x.runs, 0),
-      full = !level.tight || level.n > 3
+      full = !level.tight || level.n > 3,
+      // 照高德复核过的，有几班到站时接不上；没复核的，发车表里只排接得上的班次
+      missed = new Map(c.check && !c.check.redone ? c.check.by.map((x) => [x.stop, x.at.length]) : [])
     return {
       lead: `${c.pickup ? '' : '上客点还没定，这张发车表先别发给司机。'}${c.buses} 辆车，${at(c.end - 30)} 前到${c.pickup ?? '上客点'}。首班 ${hm(Math.min(...r.stops.map((x) => x.first)))}，末班 ${hm(Math.max(...r.stops.map((x) => x.last)))}，共 ${runs} 班。`,
       blocks: [
         {
           ...blocksOf(b).buses!,
           title: '往哪开。到站前跟车上的人说一声换哪条线',
-          head: ['导航到', '到站怎么走', '首班', '末班', '几班', '几辆', '单程约'],
-          cols: [26, 80, 16, 16, 13, 17, 18],
+          head: ['导航到', '到站怎么走', '首班', '末班', '几班', '接得上末班', '几辆', '单程约'],
+          cols: [26, 69, 15, 15, 11, 18, 15, 17],
           rows: r.stops.map((x) => [
             x.stop,
             x.faces
@@ -382,6 +384,7 @@ const MAKE: Record<Post, (r: Runsheet, b: Brief, level: Level) => Page> = {
             hm(x.first),
             hm(x.last),
             `${x.runs}`,
+            missed.get(x.stop) ? `${x.runs - missed.get(x.stop)!} 班` : '都接得上',
             x.cars ? `${x.cars}` : '跑回来的',
             `${Math.round(x.drive)} 分钟`,
           ]),

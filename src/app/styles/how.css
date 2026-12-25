@@ -76,8 +76,9 @@
 }
 .rows .quiet[aria-pressed='true'],
 .moves .quiet[aria-pressed='true'] {
-  background: var(--flap-on);
-  color: var(--on);
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-2);
 }
 .row-what {
   display: block;
@@ -175,6 +176,10 @@
   line-height: 40px;
   text-align: center;
   color: var(--ink-2);
+}
+.plans .is-on > i {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-2);
 }
 .plans .is-wait {
   grid-template: 't b' auto 's s' auto / minmax(0, 1fr) 76px;

@@ -465,6 +465,18 @@ th {
   font-weight: 500;
   background: var(--paper);
 }
+/* 电脑上：没翻到的退一步，翻到的那一页靠外侧一道实线 */
+@media (min-width: 861px) and (min-height: 501px) {
+  .is-open .tabs button:not(:hover) {
+    color: var(--ink-2);
+  }
+  .is-open .tabs button[aria-selected='true'] {
+    color: var(--ink);
+    box-shadow:
+      inset 0 1px var(--rule-2),
+      inset -3px 0 var(--ink);
+  }
+}
 .fold {
   margin-top: auto;
   padding: 20px 0;
@@ -516,6 +528,44 @@ th {
   bottom: calc(var(--tl-h, 230px) + 34px);
   /* 高德底图上的站名和红绿线会从字底下穿过去，垫一块实色 */
   padding: 8px 12px;
+  background: var(--deck);
+}
+/* 接了高德又翻开单子：图例和底图开关并成一行，出处和高德的标志同一行 */
+.is-open .legend.is-slim {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 3px 4px 3px 12px;
+}
+.is-slim .lg-base {
+  flex: none;
+  margin: 0;
+}
+.is-slim .lg-jam i {
+  width: 14px;
+  height: 3px;
+}
+.is-slim .lg-jam i:last-of-type {
+  margin-left: 6px;
+}
+.is-open .is-slim > :is(.lg-more, .lg-credit) {
+  position: absolute;
+  top: 100%;
+  margin-top: 2px;
+  line-height: 28px;
+}
+.is-slim > .lg-credit {
+  right: 54px;
+}
+.is-slim > .lg-more {
+  right: 4px;
+}
+.is-slim .lg-more .lg-note {
+  position: absolute;
+  right: -4px;
+  bottom: calc(100% + 38px);
+  width: 340px;
+  padding: 10px 14px;
+  line-height: 1.55;
   background: var(--deck);
 }
 /* 单子开着时地图窄，这一句收起来：站口牌子和依据页都写着 */

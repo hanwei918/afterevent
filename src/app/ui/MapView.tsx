@@ -186,13 +186,21 @@ export function MapView({ data }: { data: MapData }) {
           t = Math.min(h * 0.5, head + 26)
         return { l: 14, t, r: 14, b: Math.max(20 + 14 * mark, Math.min(over + 8, h - t - 120)) }
       }
+      // 单子抽出来，图例横在底下：城只能画到图例的上沿，别把城南盖住
+      const key = open.peek() ? document.querySelector('.legend')?.getBoundingClientRect() : undefined,
+        low = key && key.width > w * 0.4 ? Math.max(60, el.getBoundingClientRect().bottom - key.top + 14) : 60
       // 单子抽出来，标题又有三行，或者是小屏笔记本：底下剩不了多少，城整个放到标题右边
       if (open.peek() && (head > h * 0.68 || h < 400)) {
         const to = [...document.querySelectorAll('.head > *')].map((x) => {
           words.selectNodeContents(x)
           return words.getBoundingClientRect().right
         })
-        return { l: Math.min(w * 0.55, Math.max(0, ...to) - el.getBoundingClientRect().left + 20), t: 40, r: 30, b: 60 }
+        return {
+          l: Math.min(w * 0.55, Math.max(0, ...to) - el.getBoundingClientRect().left + 20),
+          t: 40,
+          r: 30,
+          b: low,
+        }
       }
       // 标题底下压扁了，还不如放在大标题右边：哪边画得大放哪边
       if (open.peek()) {
@@ -212,12 +220,12 @@ export function MapView({ data }: { data: MapData }) {
           top = set - box.top + 22,
           /** 城大约比高宽一成半 */
           size = (sw: number, sh: number) => Math.min(sw / 1.15, sh)
-        if (size(w - l - 30, h - top - 60) > size(w - 72, h - Math.min(h * 0.4, head + 34) - 60) * 1.1)
-          return { l, t: top, r: 30, b: 60 }
+        if (size(w - l - 30, h - top - low) > size(w - 72, h - Math.min(h * 0.4, head + 34) - low) * 1.1)
+          return { l, t: top, r: 30, b: low }
       }
       // 单子抽出来，城就挪到剩下的地方；标题在左上角，城往右让一点
       return open.peek()
-        ? { l: 36, t: Math.min(h * 0.4, head + 34), r: 36, b: 60 }
+        ? { l: 36, t: Math.min(h * 0.4, head + 34), r: 36, b: low }
         : { l: Math.min(360, w * 0.24), t: 46, r: 112, b: Math.max(w < 1180 ? 64 : 34, 48 * mark) }
     }
 
@@ -428,6 +436,17 @@ export function MapView({ data }: { data: MapData }) {
     })
     if (title) ho.observe(title)
     if (asks) ho.observe(asks)
+    // 图例变高变矮，城也跟着让
+    const legend = document.querySelector('.legend')
+    let edge = 0
+    const lo = new ResizeObserver(() => {
+      const top = Math.round(el.getBoundingClientRect().bottom - legend!.getBoundingClientRect().top)
+      if (!open.peek() || small.peek() || Math.abs(top - edge) < 8) return
+      edge = top
+      if (shown.peek() && !landed.peek() && !strayed.peek())
+        refit(st.moving ? Math.max(420, until - performance.now()) : 420)
+    })
+    if (legend) lo.observe(legend)
     void document.fonts?.ready.then(ask)
 
     // 高德底图：有 Key 才加载；没有或加载失败就用自带底图
@@ -617,6 +636,7 @@ export function MapView({ data }: { data: MapData }) {
         f()
       ro.disconnect()
       ho.disconnect()
+      lo.disconnect()
       ao.disconnect()
       detach()
       cloud.dispose()

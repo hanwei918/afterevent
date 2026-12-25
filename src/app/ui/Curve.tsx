@@ -132,6 +132,8 @@ export function Curve() {
       wide: n,
     })
   }
+  const v10 = [valueAt(a, s.end), valueAt(a, s.end + 10)],
+    tenMore = v10[0] == null || v10[1] == null ? 0 : v10[1] - v10[0]
   const hit = marks.some((m) => x(show) > m.left - 4 && x(show) < m.left + m.wide + 4)
 
   const time = (e: PointerEvent) => {
@@ -170,6 +172,16 @@ export function Curve() {
   return (
     <figure class="curve">
       <figcaption>几点散场，会有多少人赶不上</figcaption>
+      {(calm != null || limit != null) && (
+        <p class="curve-verdict">
+          <b>{hm(s.end)} 散</b>
+          {limit != null && s.end >= limit
+            ? '，已经过了底线：光靠早散一点、派车不够稳，要连地铁一起谈。'
+            : calm != null && s.end <= calm
+              ? '，在稳妥线以内：一般不用为末班另做安排。'
+              : `，夹在两条线中间：靠早散和派车压下去${tenMore >= 50 ? `，每拖 10 分钟约多 ${about(tenMore)} 人` : ''}。`}
+        </p>
+      )}
       <div
         ref={box}
         class="curve-box"

@@ -221,7 +221,11 @@
     display: none;
   }
   .night:has(> .map.is-near) {
-    grid-template-rows: auto minmax(240px, calc(100 * var(--svh) - 169px - var(--b) - var(--head-h, 300px))) auto auto;
+    grid-template-rows: auto minmax(200px, calc(100 * var(--svh) - 169px - var(--b) - var(--head-h, 300px))) auto auto;
+  }
+  /* 放完、送完人以后：地图收一点，结论和两排按钮一屏放得下，不用滚 */
+  .night:has(.fin) {
+    grid-template-rows: auto minmax(200px, calc(100 * var(--svh) - 244px - var(--b) - var(--head-h, 300px))) auto auto;
   }
 }
 /* 横过来的手机，全城那一块本来就矮，见 mobile.css */

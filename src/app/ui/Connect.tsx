@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'preact/hooks'
-import { about, askCars, base, carsNow, denseNow, hm, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import {
+  about,
+  askCars,
+  base,
+  carsNow,
+  denseNow,
+  hm,
+  model,
+  num,
+  packs,
+  scenario,
+  set,
+  shown,
+  hasLevers,
+} from '../state/store.ts'
 import { lineText } from '../text/text.ts'
 import { moreAll, moreAt, moreSay } from '../live/earlier.ts'
 import { CARS_FIRST, CARS_SWAY, LESS_SWAY, short } from '../analysis/cars.ts'
@@ -42,6 +56,7 @@ import {
 import { needsReload } from '../../amap/jsapi.ts'
 import { heldPass } from '../../amap/pass.ts'
 import { shortLine, tally, verdictOf } from '../../amap/verify.ts'
+import { WALKS } from '../live/walks.ts'
 import { AMAP_COUNT, AMAP_GROUPS, AMAP_USED, type AmapUse } from '../live/amap-used.ts'
 import { CHAIN } from '../live/chain.ts'
 import { Recheck } from './Recheck.tsx'
@@ -183,7 +198,17 @@ function Without() {
       </div>
     )
   }
-  const top = Math.max(d.now, d.loose),
+  /** 量法表是按默认那一场算的，别的场次不拿它比 */
+  const s = v?.scenario,
+    walk =
+      !!s &&
+      s.venue === 'birdnest' &&
+      s.service === 'weekend' &&
+      s.attendance === 60000 &&
+      s.end === 22 * 60 &&
+      !hasLevers(s) &&
+      about(d.now) === about(WALKS.rows[0].people),
+    top = Math.max(d.now, d.loose, walk ? WALKS.again : 0),
     gap = d.now - d.loose
   return (
     <div class="wo">
@@ -202,6 +227,14 @@ function Without() {
             <b>约 {about(d.loose)} 人</b>
           </dd>
         </div>
+        {walk && (
+          <div>
+            <dt>走路也用高德量</dt>
+            <dd style={{ '--at': WALKS.again / top }}>
+              <b>约 {about(WALKS.again)} 人</b>
+            </dd>
+          </div>
+        )}
       </dl>
       <p>
         {gap > 0
@@ -209,6 +242,11 @@ function Without() {
           : `会多算约 ${about(-gap)} 人。站口放人的快慢是照高德千舆那晚的客流定的。`}
         {more != null && more >= 10 && `末班也不请高德核，还会再漏掉约 ${about(more)} 人。`}
       </p>
+      {walk && (
+        <p>
+          {`走到站口的路也换成高德量的，再照千舆把站口定一遍，和千舆那晚一样合得上，人数却是约 ${about(WALKS.again)}。早 10 分钟散、压到 1,200 人以内，标题的算法派 ${WALKS.cars[0]} 辆就够，这一种要 ${WALKS.cars[1]} 辆。哪个更准，要等当晚的进站数；怕出事，就按多的备车。`}
+        </p>
+      )}
     </div>
   )
 }

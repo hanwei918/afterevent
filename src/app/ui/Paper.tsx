@@ -181,7 +181,10 @@ export function Paper({ x, no, of, wait }: { x: Sheet; no: number; of: number; w
               <span>{x.facts}</span>
               <span>{c.crew}</span>
             </p>
-            <h3>{c.at}</h3>
+            <h3>
+              <i>{c.id}</i>
+              {c.at}
+            </h3>
             {/* 夜里举着看：最大的是要说的话 */}
             <div class="card-say">
               {c.say.map((y) => (

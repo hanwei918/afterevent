@@ -266,7 +266,10 @@ export async function say(q: string) {
         },
       }
     // 「要是下雨早散 20 分钟够不够」只是试算：答案照给，这一场不动，要用再点
-    if (WHATIF.test(text)) {
+    if (
+      WHATIF.test(text) ||
+      (MUCH.test(text) && ctx.event.venue === before.venue && ctx.event.attendance === before.attendance)
+    ) {
       memo.past.pop()
       memo.left = now
       return { late: { say: '这只是试算，这一场的设定没有动。', event: ctx.event } }
@@ -305,6 +308,8 @@ export async function say(q: string) {
 }
 /** 假设着问的：带「要是」「如果」，又是问句 */
 const WHATIF = /(要是|如果|假如|假设|万一|倘若|若是).*([吗呢？?]|多少|够不够|会不会|能不能|行不行|怎么|怎样|如何|几)/
+/** 「返场拖到 22:15 会多多少人」：没说「要是」，问的也是会怎样，不是让我改。换了场馆、人数的照改 */
+const MUCH = /[多少](?:多少|几)个?人|多少人(?:回不了|回不去|赶不上|没车)|会怎么?样|会不会/
 function adopt(t: Talk) {
   const e = t.late?.event
   if (!e) return
@@ -332,7 +337,7 @@ export function layers(text: string): { head: string; near: string[]; more: stri
     first = ls[0]?.match(/[^。]*。|[^。]+$/g) ?? [],
     at =
       /^已|」按.*站算。$|人。$/.test(first[0] ?? '') && !/赶不上/.test(first[0]!)
-        ? first.findIndex((x, i) => i < 4 && /赶不上|最晚|稳妥|还剩|剩约/.test(x))
+        ? first.findIndex((x, i) => i < 4 && /赶不上|最晚|稳妥|还剩|剩约|降到约/.test(x))
         : 0,
     k = Math.max(0, at),
     // 「周末，鸟巢 22:00 散场，去回龙观最晚……」：哪一场上面写着，从结论写起

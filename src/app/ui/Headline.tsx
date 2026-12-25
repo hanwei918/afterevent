@@ -18,6 +18,7 @@ import {
   told,
   type Told,
   valueAt,
+  tab,
 } from '../state/store.ts'
 import { matters } from '../analysis/dense.ts'
 import { DEFAULTS, planned, roomOf, sooner, type Notice, type Service, type Venue } from '../state/scenario.ts'
@@ -26,7 +27,7 @@ import { cnNumber } from '../../agent/local.ts'
 import { DOUBTS } from '../analysis/doubt.ts'
 import { cut, dateText, gap, lineText, RAIN, tenShort, tenText, whyText, worse } from '../text/text.ts'
 import { onDate, serviceOf } from '../state/event.ts'
-import { small } from '../state/layout.ts'
+import { open, small } from '../state/layout.ts'
 import { canKeep, dropCarried, keepCrowd, kept, moveTo, tooMany, type Carried } from '../state/move.ts'
 import { canQuery } from '../../amap/config.ts'
 import { config } from '../live/amap.ts'
@@ -40,6 +41,7 @@ import { LiveLine } from './LiveLine.tsx'
 import { SongsHead, SongsRow } from './Songs.tsx'
 import { liveAt, songsOn } from '../state/home.ts'
 import { caption, overview, playing } from '../state/playback.ts'
+import { look } from './Gate.tsx'
 import { touring } from '../state/layout.ts'
 import { placeText } from '../text/text.ts'
 import { fallen, finale } from '../state/finale.ts'
@@ -263,7 +265,7 @@ export function Headline() {
             换个地方办
           </button>
           {/* 接了高德，一按就能看它现场量路、重算；看完一按就回来 */}
-          {live && (s.venue === 'birdnest' || s.venue === 'shougang') && (
+          {live && ((s.venue === 'birdnest' && !hasLevers(s)) || s.venue === 'shougang') && (
             <button
               type="button"
               class="head-other head-try"
@@ -271,6 +273,29 @@ export function Headline() {
               onClick={() => moveTo(s.venue === 'birdnest' ? 'shougang' : 'birdnest')}
             >
               {s.venue === 'birdnest' ? '去首钢园试试' : '回到鸟巢'}
+            </button>
+          )}
+          {/* 散得晚、去处远的一场：当场查的路况最可能改掉排好的班次。有几班接不上，查出来才写 */}
+          {live && s.venue === 'birdnest' && !hasLevers(s) && (
+            <button
+              type="button"
+              class="head-other head-try"
+              title="工体 6 万人，原定 22:30 散，早 10 分钟、派 30 辆车：请高德按此刻路况核一遍"
+              onClick={() => {
+                if (moveTo('gongti', { attendance: 60000, end: 22 * 60 + 20, orig: 22 * 60 + 30, buses: 30 })) {
+                  open.value = true
+                  tab.value = 'how'
+                  // 哪几条线接不上，要在全城图上才看得见
+                  look(false)
+                }
+              }}
+            >
+              工体 22:30 散，车接得上吗
+            </button>
+          )}
+          {live && s.venue === 'gongti' && s.buses > 0 && (
+            <button type="button" class="head-other head-try" onClick={() => moveTo('birdnest')}>
+              回到鸟巢
             </button>
           )}
           <button

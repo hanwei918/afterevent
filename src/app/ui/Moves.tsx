@@ -44,7 +44,7 @@ import { easyBusy, easyOfNow } from './Easy.tsx'
 import { CheckLine } from './Check.tsx'
 import { Dots, dotOf } from './Dots.tsx'
 import { Row } from './Row.tsx'
-import { Steady } from './Worth.tsx'
+import { Steady, sureWord, Swap } from './Worth.tsx'
 
 const nameOf = (id: 'early' | 'bus', m: Pick<Compared, 'buses'> | null | undefined) =>
   id === 'early' ? `早 ${EARLY} 分钟散` : `派 ${busesOf(m)} 辆接驳车`
@@ -135,7 +135,7 @@ export function Moves({ children }: { children?: ComponentChildren }) {
   const eachBus = () => {
     const r = m?.rows.find((x) => x.id === 'bus'),
       x = r && m && m.base - r.left >= 20 ? Math.round((busesOf(m) * busFee(s)) / (m.base - r.left)) : 0
-    return x ? `，多送走一人约 ${x} 元${x > 100 ? '，先和打车补贴比价' : ''}` : ''
+    return x > 100 ? `，单做的话多送走一人要约 ${x} 元，先和打车补贴比价` : ''
   }
   const toggle = (r: Move) => {
     const on = isOn(r.id, scenario.peek(), line ?? null, r)
@@ -197,7 +197,7 @@ export function Moves({ children }: { children?: ComponentChildren }) {
               </span>
               <Dots left={redone ?? m.own} base={m.base} />
               <small>
-                {sure48 != null && `48 组假设里 ${sure48} 组能压到约 ${about(targetOf(s, 0.05))} 人以内，`}
+                {sure48 != null && `${sureWord(sure48)}：48 组假设 ${sure48} 组达标。`}
                 主办方自己能定
                 {mine.includes('bus') ? `，包车约 ${wanOf(busesOf(m) * busFee(s))} 万元` : '，不花包车钱'}
                 {redone != null && `。按高德 ${hm(replanned.value!.at)} 的路况重排过，原来约 ${about(m.own)} 人`}
@@ -210,6 +210,7 @@ export function Moves({ children }: { children?: ComponentChildren }) {
                 </button>
               )}
             </li>
+            {mine.includes('early') && mine.includes('bus') && <Swap base={m.base} own={m.own} buses={busesOf(m)} />}
             {easyBusy.value && (
               <li class="is-wait">
                 <b>再请地铁把加密多撑 {TEN} 分钟</b>
@@ -240,6 +241,7 @@ export function Moves({ children }: { children?: ComponentChildren }) {
           <p class="dots-key">
             一格约 {dotOf(m.base)} 人。
             <i class="is-red" /> 还是赶不上 <i /> 这样安排能到家
+            {sure48 != null && `。达标是压到约 ${about(targetOf(s, 0.05))} 人以内。`}
           </p>
           {m.bare != null && m.bare - m.own >= 50 && (
             <p class="note">前提是地铁散场时照惯例加密，要先说定：一列不加，还剩约 {about(m.bare)} 人。</p>

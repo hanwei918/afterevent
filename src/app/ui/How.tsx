@@ -306,8 +306,7 @@ function Shuttle() {
             班车，上客区要容得下。换一组假设，最好的去处可能换成相邻的站，挑好停车的那个就行。
           </p>
           <p class="note">
-            包车约 {num(s.buses * busFee(s))} 元，平均每送走一人{' '}
-            {Math.round((s.buses * busFee(s)) / Math.max(1, sh.riders))} 元。
+            包车约 {num(s.buses * busFee(s))} 元。
             {s.busYuan != null
               ? `每辆按你填的 ${num(s.busYuan)} 元算`
               : `按每辆 ${num(busFee(s))} 元估，这是北京经开区 2025 年一次包车的成交价，公告没写车型和座位数，也没说含不含夜间`}

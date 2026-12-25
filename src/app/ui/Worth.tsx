@@ -1,11 +1,15 @@
 /** 「怎么办」里的一块：要稳，得早散多少、派多少车。早散每多 10 分钟省下的包车费，就是那 10 分钟值多少钱 */
 import '../styles/worth.css'
 import { signal } from '@preact/signals'
+import { useEffect } from 'preact/hooks'
 import { ask } from '../state/client.ts'
 import { readyOf } from '../state/ready.ts'
-import { bareOf, endEarly, planned, sooner, type Scenario } from '../state/scenario.ts'
-import { adopt, eventKey, hm, scenario, targetOf, unadopt } from '../state/store.ts'
-import { BUSES } from '../analysis/moves.ts'
+import { bareOf, busFee, endEarly, planned, sooner, type Scenario } from '../state/scenario.ts'
+import { about, adopt, eventKey, hm, scenario, targetOf, unadopt } from '../state/store.ts'
+import { BUSES, EARLY, SOONEST, wanOf } from '../analysis/moves.ts'
+import { gap } from '../text/text.ts'
+import type { View } from '../state/view.ts'
+import { Dots } from './Dots.tsx'
 import { sureSay, type Sure, type SureRow } from '../analysis/sure.ts'
 
 /** 目标和「配几档方案」一开始那个一样：坐地铁的 5% */
@@ -75,6 +79,64 @@ export function Worth() {
   )
 }
 
+/** 稳不稳只用三个说法，和「算稳」那条线一致：八成假设下达标是稳，过半是平常够用，再少就是看运气 */
+export const sureWord = (ok: number, n: number = TIMES): string =>
+  ok >= Math.ceil(0.8 * n) ? '稳' : ok * 2 >= n ? '平常够用' : '看运气'
+
+const swapped = signal<{ of: string; r: { buses: number; left: number } | null } | null>(null)
+/** 再多早散 10 分钟，车少派几辆也不比推荐的那一套差：钱省了，代价是更难请人点头。省不了车就不列 */
+export function Swap({ base, own, buses }: { base: number; own: number; buses: number }) {
+  const s = scenario.value,
+    of = `${eventKey(s)}|${buses}|${Math.round(own)}`,
+    early = 2 * EARLY,
+    can = planned(s) - early >= SOONEST
+  useEffect(() => {
+    if (!can || swapped.peek()?.of === of) return
+    let gone = false
+    const run = async () => {
+      let r: { buses: number; left: number } | null = null
+      for (let n = 0; n < buses && !r && !gone; n += 5) {
+        const v = await ask<View>(
+          { kind: 'solve', scenario: { ...bareOf(s), ...endEarly(s, early), buses: n } },
+          'swap',
+        )
+        if (v.totals.strandedAll <= own) r = { buses: n, left: v.totals.strandedAll }
+      }
+      if (!gone) swapped.value = { of, r }
+    }
+    void run().catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [of])
+  const r = can && swapped.value?.of === of ? swapped.value.r : null
+  if (!r) return null
+  const plan: Scenario = { ...bareOf(s), ...endEarly(s, early), buses: r.buses },
+    on = sooner(s) === early && s.buses === r.buses && !s.specials && !Object.values(s.extend).some((m) => m > 0),
+    fee = busFee(s)
+  return (
+    <li class={on ? 'is-on' : ''}>
+      <b>
+        早 {early} 分钟散，{r.buses ? `车只派 ${r.buses} 辆` : '不派车'}
+      </b>
+      <span class="plans-n">
+        约 <b>{about(r.left)}</b> 人赶不上，<em>少约 {gap(r.left, base).toLocaleString('zh-CN')}</em>
+      </span>
+      <Dots left={r.left} base={base} />
+      <small>
+        包车少花约 {wanOf((buses - r.buses) * fee)} 万元。再早 {EARLY} 分钟，艺人和票务更难点头，所以没当首选
+      </small>
+      {on ? (
+        <i>已采用</i>
+      ) : (
+        <button class="quiet" onClick={() => adopt(plan)}>
+          采用
+        </button>
+      )}
+    </li>
+  )
+}
+
 /** 「怎么办」头几档的最后一档：同样早散，要稳得派几辆。算好了才有 */
 export function Steady({ early }: { early: number }) {
   const s = scenario.value,
@@ -90,7 +152,7 @@ export function Steady({ early }: { early: number }) {
         {r.buses} 辆车
       </b>
       <span class="plans-n is-word">
-        {x.n} 组假设里 {r.ok} 组能压到约 {(Math.round(targetOf(s, SHARE) / 10) * 10).toLocaleString('zh-CN')} 人以内
+        {sureWord(r.ok, x.n)}：{x.n} 组假设 {r.ok} 组达标
       </span>
       <small>
         包车约 {Number((r.yuan! / 1e4).toFixed(1))} 万元

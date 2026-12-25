@@ -59,6 +59,7 @@ const AXIS = 22,
   WIDE = 318,
   /** 站名至少隔这么远，不然字就挨上了 */
   LINE = 13.5,
+  /** 接驳车几个去处之间：名字和右边的人数都要分得开 */ BERTH = 16.5,
   /** 图里的一行字占多高，写两行时下一行低多少 */
   H = 16,
   NEXT = 15
@@ -186,7 +187,7 @@ function stack(panels: Panel[], v: View, go: Go, top: number, h: number): Slot[]
     if (go.plan.off !== go.d) list.push(end('to', `${placeText(home)}一带`, walk))
   }
   // 接驳车几个站的名字都要写得下
-  const low = bus ? Math.max(bus.stops.length * LINE + 2, Math.min(84, h * 0.16)) : 0
+  const low = bus ? Math.max(bus.stops.length * BERTH + 4, Math.min(84, h * 0.16)) : 0
   if (bus) list.push({ q: { key: 'bus', span: 1, pad }, pre: gap, big: 0, least: low })
   const room = h - list.reduce((a, x) => a + x.pre + x.q.pad * 2, 0),
     each = (room - low) / panels.length,
@@ -208,8 +209,8 @@ function stack(panels: Panel[], v: View, go: Go, top: number, h: number): Slot[]
 function berthsOf(stops: ShuttleStopPlan[], h: number): Map<number, number> {
   const list = [...stops].sort((a, b) => a.driveMin - b.driveMin),
     at = list.map((x) => (x.driveMin / list[list.length - 1].driveMin) * h)
-  at.forEach((y, i) => (at[i] = Math.max(y, (at[i - 1] ?? 0) + LINE)))
-  for (let i = at.length - 1, y = h; i >= 0; i--, y -= LINE) at[i] = Math.min(at[i], y)
+  at.forEach((y, i) => (at[i] = Math.max(y, (at[i - 1] ?? 0) + BERTH)))
+  for (let i = at.length - 1, y = h; i >= 0; i--, y -= BERTH) at[i] = Math.min(at[i], y)
   return new Map(list.map((x, i) => [x.stop, at[i]]))
 }
 

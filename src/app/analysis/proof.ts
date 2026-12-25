@@ -160,7 +160,7 @@ export const PROOFS: readonly Proof[] = [
   {
     id: 'flow',
     layer: 'real',
-    short: '场内设备约 44% 在散场后到过四个地铁站口',
+    short: '千舆里约 44% 散场后到过四个站口，我们按 40% 算',
     limit: '到过站口不等于坐了地铁，设备数也不等于人数。',
     what: '散场前在场内的千舆设备，有多少在 21 时到 23 时之间到过旁边几个地铁站口。再看逐小时还剩多少人。',
     result:

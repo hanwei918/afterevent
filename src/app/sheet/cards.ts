@@ -9,6 +9,8 @@ import type { Sheet } from './sheet.ts'
 const list = (xs: string[]) => xs.join('、')
 
 export interface Card {
+  /** 牌号：A、B、C，对讲机里报牌号就知道是哪个位置 */
+  id: string
   /** 站在哪 */
   at: string
   /** 几个人 */
@@ -20,6 +22,10 @@ export interface Card {
 }
 
 export function cardsOf(r: Runsheet): Card[] {
+  return spots(r).map((x, i) => ({ id: String.fromCharCode(65 + (i % 26)), ...x }))
+}
+type Spot = Omit<Card, 'id'>
+function spots(r: Runsheet): Spot[] {
   const c = r.core,
     here = Math.min(...r.rows.filter((x) => x.steps?.some((y) => y.do === '到位')).map((x) => x.at), c.end - 15),
     crew = new Map(crewOf(r).map((x) => [x.where, x.n])),
@@ -27,7 +33,7 @@ export function cardsOf(r: Runsheet): Card[] {
     gates = r.gates.filter((x) => x.people >= 20).slice(0, 5),
     each = (where: string, n: number) => (crew.has(where) ? `${Math.max(1, Math.round(crew.get(where)! / n))} 人` : '')
   return [
-    ...gates.map((g): Card => {
+    ...gates.map((g): Spot => {
       const last = [...g.lasts].sort((a, b) => a.at - b.at)
       return {
         at: `${g.station}站口`,
@@ -45,7 +51,7 @@ export function cardsOf(r: Runsheet): Card[] {
       }
     }),
     ...r.stops.map(
-      (s): Card => ({
+      (s): Spot => ({
         at: `往${s.stop}的接驳车`,
         crew: '2 人',
         rows: [
@@ -75,7 +81,7 @@ export function cardsOf(r: Runsheet): Card[] {
 
 export const PER = 4
 export const cardText = (x: Card): string =>
-  [`${x.at}（${x.crew}）`, ...x.rows.map((y) => y.join('　')), ...x.say].join('\n')
+  [`${x.id}　${x.at}（${x.crew}）`, ...x.rows.map((y) => y.join('　')), ...x.say].join('\n')
 
 /** 四张一页 */
 export function cardPages(r: Runsheet, facts: string): Sheet[] {
