@@ -120,7 +120,7 @@ node --env-file=.env server.mjs
 
 ```bash
 node mcp/server.mjs --self-test                                   # MCP Server 自检
-node cli/afterevent.mjs "鸟巢 6 万人 22:00 散场；住回龙观最晚几点走"   # 命令行
+node cli/afterevent.mjs "鸟巢 6 万人 22:00 散场；住天通苑最晚几点走"   # 命令行
 ```
 
 接入 AI 助手见 [mcp/README.md](mcp/README.md)，Agent Skill 见 [SKILL.md](skill/after-event/SKILL.md)。
