@@ -240,11 +240,14 @@ export async function say(q: string) {
       : undefined,
     detour: rest ? (s) => detourFor(s) : undefined,
     run: async (job, channel) => {
-      const r = await ask<any>(
-        job,
-        channel,
-        job.kind === 'recommend' ? () => put({ doing: `正在配方案，已经试了 ${++tried} 种……` }) : undefined,
-      )
+      const go = () =>
+        ask<any>(
+          job,
+          channel,
+          job.kind === 'recommend' ? () => put({ doing: `正在配方案，已经试了 ${++tried} 种……` }) : undefined,
+        )
+      // 被别处的推演顶掉的，再算一次
+      const r = (await go()) ?? (await go())
       if (r == null) throw new Error('算到一半被新的推演打断了，再问一次。')
       return r
     },
