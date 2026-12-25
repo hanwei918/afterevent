@@ -300,7 +300,8 @@ function autoSay(c: Ctx, fresh: boolean, a: Record<string, any>): string {
   return `${v.name}按周边 ${v.access.length} 个站算：${v.access.map((x) => `${st(placeText(x.station))}约 ${(s.walks?.[x.station] ?? x.meters).toLocaleString('zh-CN')} 米`).join('、')}。${how}。${twins.has(v.id) ? `同名的还有${twins.get(v.id)!.join('、')}，要算那里就把这个名字说全。` : ''}${guess.length ? `没说的先这样算：${guess.join('、')}。都是假设，可以改。` : ''}`
 }
 
-const EVENT: Record<string, Field> = {
+/** 改这一场设定的参数，多数工具都认 */
+export const EVENT: Record<string, Field> = {
   venue: {
     type: 'string',
     description:
@@ -1482,13 +1483,17 @@ export const TOOLS: Tool[] = [
       properties: {
         max_stranded: { type: 'number', description: '最多允许多少人赶不上', minimum: 0, maximum: 200000 },
         max_share: { type: 'number', description: '或者占坐地铁人数的比例，0 到 1，默认 0.05', minimum: 0, maximum: 1 },
-        allow_metro: { type: 'boolean', description: '能不能请地铁延时、加开，默认能' },
+        allow_metro: { type: 'boolean', description: '能不能请地铁延时、加开。用户明说不行才写 false，没说就不填' },
         allow_buses: {
           type: 'boolean',
-          description: '能不能派接驳车，默认能；和 allow_metro 都写 false 时，只回答最晚几点散场能达到目标',
+          description:
+            '能不能派接驳车。用户明说不行才写 false，没说就不填；和 allow_metro 都写 false 时，只回答最晚几点散场能达到目标',
         },
         max_buses: { type: 'number', description: '最多多少辆接驳车', minimum: 0, maximum: 300 },
-        allow_early: { type: 'boolean', description: '能不能请主办方提前散场，默认能；写 false 就照原定时刻配' },
+        allow_early: {
+          type: 'boolean',
+          description: '能不能请主办方提前散场。用户明说不行才写 false，照原定时刻配；没说就不填',
+        },
         no_extend: {
           type: 'array',
           items: { type: 'string' },
@@ -2611,14 +2616,16 @@ function shortSay(s: Scenario, short: number, a: Record<string, any>, barred: bo
         : s.buses >= MOST_BUSES
           ? `最多只试到 ${MOST_BUSES} 辆。`
           : `停在 ${s.buses} 辆不是车数有上限：再多派，每 ${BUS_STEP} 辆多送不到 ${BUS_WORTH} 人，划不来。`,
-    more = [
+    /** 说好不行的那几样，要再谈才有；提前散场没说不行，直接给 */
+    talk = [
       ...(full ? ['多给几辆车'] : []),
       ...(a.allow_buses === false ? ['派接驳车'] : []),
       ...(a.allow_metro === false ? ['请地铁延时'] : []),
       ...(barred ? ['放开几条说好不延的线'] : []),
-      ...(a.allow_early === false ? [] : ['提前散场']),
-    ]
-  return `还差约 ${about(short)} 人才到目标。${why}${more.length ? `要再少，可以${more.join('、')}；` : ''}剩下的人安排网约车和夜班公交。`
+    ],
+    early = a.allow_early !== false,
+    more = `${early ? '可以提前散场' : ''}${early && talk.length ? '，或者' : ''}${talk.length ? `${early ? '' : '只能'}再去谈${talk.join('、')}` : ''}`
+  return `还差约 ${about(short)} 人才到目标。${why}${more && `要再少，${more}；`}剩下的人安排网约车和夜班公交。`
 }
 async function byTiers(c: Ctx, bare: Scenario, target: number, goal: string, asked: boolean): Promise<ToolResult> {
   const t = await c.run<Tiers | null>({ kind: 'tiers', scenario: bare, target }, 'agent-recommend')

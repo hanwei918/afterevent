@@ -1,5 +1,5 @@
 /** 高德相关的钥匙。只存在使用者自己的浏览器或环境变量里，不写进代码 */
-import { dropPass, heldPass } from './pass.ts'
+import { dropChat, dropPass, heldPass } from './pass.ts'
 
 export interface AmapConfig {
   /** 「Web 服务」Key：行车时间、公交复核、地址解析、高德 MCP */
@@ -21,6 +21,8 @@ export interface LlmConfig {
   baseUrl?: string
   key?: string
   model?: string
+  /** 前一个模型的额度用完或太忙时，依次换这几个。只有专用链接会带 */
+  more?: string[]
 }
 export interface AppConfig extends AmapConfig {
   llm?: LlmConfig
@@ -94,6 +96,7 @@ export const loadConfig = (): AppConfig => mergeConfig(mergeConfig(pageConfig(),
 /** 只存亲手填的、和下发的不同的几项。返回真正存住了没有：有的浏览器不让存 */
 export function saveConfig(c: AppConfig): boolean {
   if (c.jsKey && c.jsKey !== heldPass()?.jsKey) dropPass()
+  if (c.llm?.key && c.llm.key !== heldPass()?.llm?.key) dropChat()
   const g = givenConfig(),
     diff = (a: any, b: any) => Object.fromEntries(Object.entries(clean(a)).filter(([k, v]) => v !== b?.[k]))
   const own = tidy({ ...diff({ webKey: c.webKey, jsKey: c.jsKey, jsCode: c.jsCode }, g), llm: diff(c.llm, g.llm) })

@@ -1,4 +1,6 @@
 /** 高德 Web 服务：只做实时查询，结果只留在内存里，不落盘 */
+import type { WalkPart } from './skirt.ts'
+
 export type LngLat = [number, number]
 
 export class AmapError extends Error {
@@ -152,6 +154,8 @@ const line = (steps: unknown): LngLat[] =>
         return pair && Number.isFinite(x) && Number.isFinite(y) ? [[x, y] as LngLat] : []
       }),
   )
+const partsOf = (steps: unknown): WalkPart[] =>
+  arr<any>(steps).map((s) => ({ kind: num(one(s?.navi)?.walk_type), path: line([s]) }))
 const fmt = (p: LngLat) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`
 const num = (x: unknown) => {
   const n = Number(x)
@@ -509,10 +513,22 @@ export class AmapRest {
   }
 
   /** fresh：不用刚才查过的，重新问一次此刻的路况 */
-  async drive(from: LngLat, to: LngLat, signal?: AbortSignal, fresh = false): Promise<Drive> {
+  async drive(
+    from: LngLat,
+    to: LngLat,
+    signal?: AbortSignal,
+    fresh = false,
+    /** 不许穿过的区域 */ avoid: LngLat[][] = [],
+  ): Promise<Drive> {
     const j = await this.get(
       '/v5/direction/driving',
-      { origin: fmt(from), destination: fmt(to), strategy: '32', show_fields: 'cost,tmcs,polyline' },
+      {
+        origin: fmt(from),
+        destination: fmt(to),
+        strategy: '32',
+        show_fields: 'cost,tmcs,polyline',
+        ...(avoid.length && { avoidpolygons: avoid.map((r) => r.map(fmt).join(';')).join('|') }),
+      },
       signal,
       fresh,
     )
@@ -560,15 +576,20 @@ export class AmapRest {
     from: LngLat,
     to: LngLat,
     signal?: AbortSignal,
-  ): Promise<{ meters: number; minutes: number; path: LngLat[] }> {
+  ): Promise<{ meters: number; minutes: number; path: LngLat[]; parts: WalkPart[] }> {
     const j = await this.get(
       '/v5/direction/walking',
-      { origin: fmt(from), destination: fmt(to), show_fields: 'cost,polyline' },
+      { origin: fmt(from), destination: fmt(to), show_fields: 'cost,navi,polyline' },
       signal,
     )
     const p = j.route?.paths?.[0]
     if (!p || !(num(p.distance) > 0)) throw new AmapError('20800', '')
-    return { meters: num(p.distance), minutes: num(p.cost?.duration ?? p.duration) / 60, path: line(p.steps) }
+    return {
+      meters: num(p.distance),
+      minutes: num(p.cost?.duration ?? p.duration) / 60,
+      path: line(p.steps),
+      parts: partsOf(p.steps),
+    }
   }
 
   /** 周边搜索，由近到远，一页 25 个。types 空着时按 words 搜 */

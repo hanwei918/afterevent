@@ -1,8 +1,22 @@
 /** 问答：有大模型就让它自己挑工具（推演引擎 + 高德 MCP），没有就用本地指令理解 */
-import { ArgError, callTool, headed, newMemo, setting, spaced, TOOLS, type Ctx, type ToolResult } from './tools.ts'
+import {
+  ArgError,
+  callTool,
+  EVENT,
+  headed,
+  measures,
+  newMemo,
+  setting,
+  spaced,
+  TOOLS,
+  type Ctx,
+  type ToolResult,
+} from './tools.ts'
 import { Unknown } from './places.ts'
 import { isUndo, understand } from './local.ts'
 import { changedText } from './sayings.ts'
+import { about } from '../app/text/text.ts'
+import type { View } from '../app/state/view.ts'
 import type { Scenario } from '../app/state/scenario.ts'
 import { AUTO_NOTE } from '../app/state/spot.ts'
 import { goodBase, type LlmConfig } from '../amap/config.ts'
@@ -17,6 +31,7 @@ export interface Answer {
   text: string
   steps: Step[]
   by: 'local' | 'llm'
+  /** 接了大模型却没用上：原因。这一句已经改由内置的指令理解回答 */ fell?: string
   station?: number
   /** 地名没认出来时，几个能直接点的问法，点了就照原样再问一次 */
   picks?: string[]
@@ -26,8 +41,12 @@ export interface Turn {
   text: string
 }
 
-/** 大模型一次最多等这么久 */
-const PATIENCE = 60000
+/** 大模型一次最多等这么久；专用链接带来的那几个都很快，等久了就是不通 */
+const PATIENCE = 60000,
+  BRISK = 25000
+/** 暂时不去问的模型，和到什么时候为止：额度用完、Key 不对的，这一页开着就不再试；没连上的过两分钟再试 */
+const resting = new Map<string, { till: number; why: string }>()
+export const wakeModels = () => resting.clear()
 /** 没听懂时给几句能直接用的 */
 export const TRY = [
   '首钢园 1 万人 22:00 散场',
@@ -68,9 +87,18 @@ export async function answer(
     undo = isUndo(text)
   try {
     if (undo) return await stepBack(ctx, steps)
-    return llm?.baseUrl && llm.key && llm.model
-      ? await withModel(ctx, text, history, llm, steps)
-      : await byRules(ctx, text, steps)
+    if (!llm?.baseUrl || !llm.key || !llm.model) return await byRules(ctx, text, steps)
+    const seen = ctx.seen
+    try {
+      return await withModel(ctx, text, history, llm, steps)
+    } catch (e) {
+      // 大模型没接上：它做到一半的改动不算，整句交给内置的指令理解重答
+      ctx.event = { ...before, rev: ctx.event.rev }
+      ctx.seen = seen
+      steps.length = 0
+      onStep?.([])
+      return { ...(await byRules(ctx, text, steps)), fell: say(e) }
+    }
   } finally {
     // 工具会改 ctx.event，要写回外面那份；中途出错，前面改好的也算数
     c.event = ctx.event
@@ -215,17 +243,37 @@ async function byRules(c: Ctx, text: string, steps: Step[]): Promise<Answer> {
 }
 
 const SYSTEM = `你是「胡不归」的调度助手，帮场馆和主办方安排演出、球赛散场。
-- 涉及末班、人数、对策的数字，一律来自工具，不要自己估。工具给的人数是仿真估算，说的时候用「约」。
+- 涉及末班、人数、对策的数字，一律照工具给的写，不要自己估，也不要自己加减。工具给的人数是仿真估算，说的时候用「约」。
 - 场馆推演用 simulate_event、last_exit、rank_lines、apply_measures、recommend 等工具；停车场、行车时间、天气、夜班公交先用 find_pickup、drive_time、weather、after_last_train，不够再用 maps_ 开头的高德工具。
 - 高德的公交工具不给末班，末班问题不要用它回答。
 - 用户说小区或地址时，直接交给 last_exit，它会自己找最近的地铁站。问还能听几首返场，last_exit 里写 songs。
-- 用户说了日期就写进 date；节假日还要写 day。
+- 场馆、日期、散场时刻、人数、封站这些设定变了，先用 simulate_event 改，别的工具都沿用；用户说了日期就写进 date，节假日还要写 day。
+- 不能提前散、没钱包车、预算多少，直接写进 recommend 的 allow_early、allow_buses、max_buses（每辆车按 1,800 元）。工具一次配好的方案直接用，不要重复试算；回答说的必须是最后生效的那一套，别拿试算过的几套混着说。
 - 北京哪儿都能当场馆：venue 写地名、「某某站附近」或高德坐标。工具说车站和路程是自动估的，要照样告诉用户。工具认不出、或者在外地的，直说算不了，不要拿别的场馆代替。
 - 问同一场办在哪里能散得更晚，用 latest_end，比几处就把地名写进 places。它只看地铁，没管场地坐不坐得下，要照样说。
 - 返场一首歌按 5 分钟算，回答里要说明。问最多能加演多久、最晚几点必须散，用 recommend，allow_metro 和 allow_buses 都写 false。
 - 工具给的 uri.amap.com 链接原样给用户，每个单独占一行，前面写清楚是看什么的。
 - 工具报错时，把原因照实告诉用户，不要编一个数字补上。
 - 回答用中文，先说结论，两三句话说完；给出能照着做的时刻、线路和车辆数。说「赶不上」，不说「回不去」。不要用表格和标题。`
+
+/** 改场次的参数每个工具都认，全写上一次要多发一万多字。给大模型只在 simulate_event 里写一遍，别的工具沿用 */
+const SPECS = TOOLS.map(({ name, description, schema }) => ({
+  type: 'function',
+  function: {
+    name,
+    description,
+    parameters:
+      name === 'simulate_event'
+        ? schema
+        : {
+            ...schema,
+            properties: Object.fromEntries(Object.entries(schema.properties).filter(([k]) => !(k in EVENT))),
+          },
+  },
+}))
+/** 工具说的话最多给大模型看这么长，整张协调会单在页面上有 */
+const HEARD = 1800
+const brief = (t: string) => (t.length > HEARD ? `${t.slice(0, HEARD)}……（后面的在页面的协调会单里）` : t)
 
 /** 返回里写的错误原因；不是给人看的长串就不要 */
 function reason(body: string): string | null {
@@ -236,6 +284,117 @@ function reason(body: string): string | null {
   } catch {
     return null
   }
+}
+
+/** 问一次大模型。额度用完、太忙的，换下一个模型接着问 */
+async function converse(llm: LlmConfig, messages: any[], tools: any[]): Promise<any> {
+  const base = llm.baseUrl!.replace(/\/$/, ''),
+    now = Date.now(),
+    all = [llm.model!, ...(llm.more ?? [])],
+    id = (m: string) => `${base} ${llm.key} ${m}`,
+    up = all.filter((m) => !((resting.get(id(m))?.till ?? 0) > now))
+  let why = resting.get(id(all[0]))?.why ?? '大模型没有返回内容'
+  const rest = (m: string, ms: number) => resting.set(id(m), { till: now + ms, why })
+  for (const model of up) {
+    let res: { ok: boolean; status: number; body: string }
+    try {
+      res = await timed(
+        (signal) =>
+          fetch(`${base}/chat/completions`, {
+            method: 'POST',
+            signal,
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${llm.key}` },
+            body: JSON.stringify({
+              model,
+              messages,
+              tools,
+              temperature: 0.2,
+              // 百炼的新模型默认先想再答，挑工具用不着，关掉快得多
+              ...(/\.aliyuncs\.com\//.test(base) && { enable_thinking: false }),
+            }),
+          }).then(async (r) => ({ ok: r.ok, status: r.status, body: await r.text() })),
+        llm.more ? BRISK : PATIENCE,
+        undefined,
+        '大模型',
+      )
+    } catch (e) {
+      why = /fetch|network|load failed/i.test(say(e)) ? '连不上大模型接口' : say(e)
+      if (llm.more) for (const m of all) rest(m, 120e3)
+      break
+    }
+    if (res.ok) {
+      let m: any
+      try {
+        m = JSON.parse(res.body).choices?.[0]?.message
+      } catch {
+        throw new Error('大模型接口返回的不是 JSON，检查地址写得对不对')
+      }
+      if (m) return m
+      why = '大模型没有返回内容'
+      continue
+    }
+    if (/FreeTierOnly/i.test(res.body)) {
+      why = '大模型的免费额度用完了'
+      rest(model, 864e5)
+      continue
+    }
+    // 自家转发服务和多数接口会在返回里写明原因，先看那个
+    why = reason(res.body) ?? `大模型接口返回 ${res.status}，检查地址、Key 和模型名`
+    // 欠费停的是整个账号，换别的模型也一样
+    if (/Arrearage|overdue/i.test(res.body)) {
+      why = '大模型的账户停用了'
+      for (const m of all) rest(m, 36e5)
+      break
+    }
+    if (res.status === 401) {
+      if (llm.more) {
+        why = '大模型的 Key 已经停用'
+        for (const m of all) rest(m, 864e5)
+      }
+      break
+    }
+    if (llm.more) rest(model, 60e3)
+  }
+  throw new Error(why)
+}
+
+/** 一个写成整数的数，原数可以差多少：约 4,000 差 200 以内，12,600 差 50 以内 */
+const slack = (n: number) => {
+  let unit = 1
+  while (n % (unit * 10) === 0) unit *= 10
+  return unit > 1 ? Math.min(unit / 2, n * 0.05) : 0.5
+}
+/** 答话里 100 以上的数和时刻，有哪些在工具结果、问题和设定里都找不到。把原数四舍五入写成「约 4,000」「1.2 万」的算对得上 */
+export function strays(text: string, seen: string[]): string[] {
+  const plain = (t: string) => t.replace(/https?:\/\/\S+/g, ' '),
+    clocks = (t: string) =>
+      plain(t)
+        .match(/\d{1,2}[:：]\d{2}/g)
+        ?.map((x) => x.replace('：', ':').padStart(5, '0')) ?? [],
+    nums = (t: string) =>
+      [
+        ...plain(t)
+          .replace(/\d{1,2}[:：]\d{2}/g, ' ')
+          .matchAll(/(\d+(?:,\d{3})*(?:\.\d+)?)\s*(万)?/g),
+      ].map((m) => ({ s: m[0].trim(), n: Number(m[1].replace(/,/g, '')) * (m[2] ? 1e4 : 1) })),
+    src = seen.join('\n'),
+    at = new Set(clocks(src)),
+    known = [...new Set(nums(src).map((x) => x.n))]
+  return [
+    ...new Set([
+      ...nums(text)
+        .filter(({ n }) => n >= 100 && !known.some((k) => Math.abs(k - n) <= slack(n)))
+        .map((x) => x.s),
+      ...clocks(text).filter((x) => !at.has(x)),
+    ]),
+  ]
+}
+
+/** 设定改过的，最后由程序写一行眼下用的是哪一套、剩多少人，不靠大模型转述 */
+async function standing(c: Ctx): Promise<string> {
+  const v = await c.run<View>({ kind: 'solve', scenario: c.event }, 'agent-solve'),
+    m = measures(c, c.event)
+  return `现在页面上是：${setting(c)}${m.length ? `，${m.join('，')}` : '，没有安排对策'}，约 ${about(v.totals.strandedAll)} 人赶不上。`
 }
 
 async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, steps: Step[]): Promise<Answer> {
@@ -256,13 +415,7 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
     } catch {
       /* 高德连不上时只用推演工具 */
     }
-  const tools = [
-    ...TOOLS.map((t) => ({
-      type: 'function',
-      function: { name: t.name, description: t.description, parameters: t.schema },
-    })),
-    ...extra,
-  ]
+  const tools = [...SPECS, ...extra]
   const s = c.event,
     today = new Date((c.today?.() ?? new Date()).getTime() + 8 * 3600e3).toISOString().slice(0, 10)
   const messages: any[] = [
@@ -275,45 +428,49 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
           '、',
         )}。车站和路程自动估的：${(c.model.packs.places ?? []).map((v) => v.name).join('、')}，以及北京别的地方。\n当前设定：${setting(c)}。对策：${JSON.stringify({ extend: s.extend, ...headed(c), special_trains: s.specials, shuttle_buses: s.buses })}`,
     },
-    ...history.slice(-8).map((h) => ({ role: h.role, content: h.text })),
+    ...history.slice(-6).map((h) => ({ role: h.role, content: h.text.slice(0, 500) })),
     { role: 'user', content: text },
   ]
   const wrong = (why: string) => new Error(mask(why, [llm.key]))
-  let station: number | undefined
+  let station: number | undefined,
+    /** 被退回重写的那一稿和退回的话在第几条，比对数字时不算 */
+    draft = Infinity
   for (let round = 0; round < 8; round++) {
     let m: any
     try {
-      const res = await timed(
-        (signal) =>
-          fetch(`${llm.baseUrl!.replace(/\/$/, '')}/chat/completions`, {
-            method: 'POST',
-            signal,
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${llm.key}` },
-            body: JSON.stringify({ model: llm.model, messages, tools, temperature: 0.2 }),
-          }).then(async (r) => ({ ok: r.ok, status: r.status, body: await r.text() })),
-        PATIENCE,
-        undefined,
-        '大模型',
-      )
-      // 自家转发服务和多数接口会在返回里写明原因，先看那个
-      if (!res.ok) throw wrong(reason(res.body) ?? `大模型接口返回 ${res.status}，检查地址、Key 和模型名`)
-      try {
-        m = JSON.parse(res.body).choices?.[0]?.message
-      } catch {
-        throw wrong('大模型接口返回的不是 JSON，检查地址写得对不对')
-      }
+      m = await converse(llm, messages, tools)
     } catch (e) {
       throw wrong(say(e))
     }
-    if (!m) throw wrong('大模型没有返回内容')
+    const heard = messages
+      .slice(0, draft)
+      .concat(messages.slice(draft + 2))
+      .map((x) => String(x.content ?? ''))
     messages.push(m)
-    if (!m.tool_calls?.length)
+    if (!m.tool_calls?.length) {
+      const out = String(m.content ?? '').trim(),
+        odd = strays(out, heard)
+      if (odd.length && draft === Infinity) {
+        draft = messages.length - 1
+        messages.push({
+          role: 'user',
+          content: `这几个数在工具结果里找不到：${odd.join('、')}。缺的先调工具查，查不到就不要写。改好以后，把给用户的完整回答重写一遍，不要提这次修改。`,
+        })
+        continue
+      }
       return {
-        text: String(m.content ?? '').trim() || '大模型没有给出回答，换个说法再问一次。',
+        text:
+          (out && !alike(s, c.event)
+            ? `${out}\n\n${await standing(c)}`
+            : out || '大模型没有给出回答，换个说法再问一次。') +
+          (odd.length
+            ? `\n（${odd.join('、')}这${odd.length > 1 ? '几' : '一'}个数在推演结果里没有对上，请以地图和面板为准。）`
+            : ''),
         steps,
         by: 'llm',
         station,
       }
+    }
     for (const t of m.tool_calls) {
       let content: string
       try {
@@ -325,11 +482,16 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
         }
         if (c.mcp && extra.some((x) => x.function.name === t.function.name)) {
           c.log?.('高德 MCP', t.function.name, args)
-          content = JSON.stringify(await c.mcp.call(t.function.name, args)).slice(0, 12000)
+          content = JSON.stringify(await c.mcp.call(t.function.name, args)).slice(0, 6000)
         } else {
           const r = await runTool(c, t.function.name, args)
           station = r.station ?? station
-          content = JSON.stringify({ text: r.text, data: r.data })
+          // 有的模型配好以后还要再设一遍，把「多开 3 列」当成空车又加一次
+          content =
+            brief(r.text) +
+            (t.function.name === 'recommend' && r.data
+              ? '\n（这套已经生效，不要再调 apply_measures。「多开几列」是延时要多跑的车，已经算在内。）'
+              : '')
         }
       } catch (e) {
         content = JSON.stringify({ error: say(e) })

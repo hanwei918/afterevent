@@ -45,6 +45,7 @@ import { POSTS } from '../app/sheet/posts.ts'
 import { onlyAsk, reasons, unsaid } from './why.ts'
 import { plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
 import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
+import { limits } from './limits.ts'
 import { whatif } from './whatif.ts'
 
 /** name 是 say 时不调工具，把 args.text 说给用户；要现算的写成函数 */
@@ -818,7 +819,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
   const trialEnd = askTill(c, q)
   if (trialEnd) return trialEnd
   // 主办方和场馆最常打的几句，先认
-  const short = reasons(q) ?? whatif(c, q) ?? sayings(c, q)
+  const short = limits(c, q) ?? reasons(q) ?? whatif(c, q) ?? sayings(c, q)
   if (short) return short
   q = plainer(q, c.event.buses)
   const whole = q,

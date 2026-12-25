@@ -3,15 +3,19 @@ import { answer } from '../agent/agent.ts'
 import { ArgError, callTool, nearTool, TOOLS } from '../agent/tools.ts'
 import { makeContext } from './context.ts'
 
-const [, , first, ...rest] = process.argv
+/** 换 48 组假设检验要多等半分钟，写了才做 */
+const CHECK = '--check',
+  [first, ...rest] = process.argv.slice(2).filter((x) => x !== CHECK)
 const c = makeContext()
-c.thorough = true
+c.thorough = process.argv.includes(CHECK)
+const HINT = '（按默认假设算的。加 --check 再换 48 组假设检验，约多等半分钟）'
 const HELP = `胡不归：散场末班车推演
 
 用法
   afterevent "一句话"                 例如 afterevent "鸟巢 6 万人 22:00 散场，住天通苑最晚几点走"
   afterevent "一句；再一句"             连着问，后一句沿用前一句的设定
   afterevent <工具名> '<JSON 参数>'   直接调用某个工具，返回 JSON
+  afterevent "一句话" --check         配方案、比线路时换 48 组假设检验，约多等半分钟
   afterevent tools                    列出全部工具和参数，JSON
 
 工具
@@ -68,6 +72,7 @@ async function main() {
         console.error(`· ${x.who} ${x.what} ${JSON.stringify(x.args)}`)
       })
       console.log(r.text)
+      if (!c.thorough && r.steps.some((x) => x.what === 'recommend' || x.what === 'rank_lines')) console.error(HINT)
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e), 1)
     }
