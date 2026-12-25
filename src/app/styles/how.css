@@ -161,6 +161,9 @@
   color: var(--saved);
   font-variant-numeric: tabular-nums;
 }
+.plans:has(> .is-on) > .is-now {
+  display: none;
+}
 .plans button,
 .plans i {
   grid-area: b;
@@ -177,16 +180,17 @@
   text-align: center;
   color: var(--ink-2);
 }
-.plans .is-on > i {
+.plans .is-on > i,
+.plans .is-now > i {
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink-2);
 }
-.plans .is-wait {
-  grid-template: 't b' auto 's s' auto / minmax(0, 1fr) 76px;
-}
+/* 正在算的那张先占住算完以后的高度，出数时下面的不跳 */
 .plans .is-wait .plans-n {
-  grid-area: b;
-  text-align: center;
+  line-height: 39px;
+}
+.plans .is-wait .dots {
+  opacity: 0.35;
 }
 .dots {
   grid-area: d;

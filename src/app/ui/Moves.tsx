@@ -190,6 +190,26 @@ export function Moves({ children }: { children?: ComponentChildren }) {
                 <i>现在这样</i>
               )}
             </li>
+            {/* 自己配的一套，和下面推荐的几档都对不上：也摆一张，和它们比得着。下面有一张亮着，这张就不出，见 how.css */}
+            {hasLevers(s) && !done && v && same(v.scenario, s) && (
+              <li class="is-now">
+                <b>
+                  {[
+                    sooner(s) > 0 && `早 ${sooner(s)} 分钟散`,
+                    s.buses > 0 && `派 ${s.buses} 辆接驳车`,
+                    Object.values(s.extend).some((x) => x > 0) && '地铁延时',
+                  ]
+                    .filter(Boolean)
+                    .join('，') || '自己配的这一套'}
+                </b>
+                <span class="plans-n">
+                  约 <b>{about(v.totals.strandedAll)}</b> 人赶不上，<em>少约 {less(v.totals.strandedAll, m.base)}</em>
+                </span>
+                <Dots left={v.totals.strandedAll} base={m.base} />
+                <small>{s.buses > 0 ? `包车约 ${wanOf(s.buses * busFee(s))} 万元` : '不花包车钱'}</small>
+                <i>现在这样</i>
+              </li>
+            )}
             <li class={done && !all && !longer ? 'is-on' : ''}>
               <b>{mineText(m)}</b>
               <span class="plans-n">
@@ -215,6 +235,8 @@ export function Moves({ children }: { children?: ComponentChildren }) {
               <li class="is-wait">
                 <b>再请地铁把加密多撑 {TEN} 分钟</b>
                 <span class="plans-n">正在算</span>
+                {/* 先按现在这套画着，算完了卡片不变高 */}
+                <Dots left={m.own} base={m.base} />
                 <small>要地铁公司点头，站外还有人排队时才有用</small>
                 <i />
               </li>

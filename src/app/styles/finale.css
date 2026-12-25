@@ -152,9 +152,10 @@
     margin: 0;
     flex: 1 0 28%;
   }
-  .app .tl-bar.is-end .tl-grow {
-    order: 0;
-    flex: 1 0 24%;
+  /* 放完以后只留三个按钮；返场那一句说的是没做安排的那一场，也收起 */
+  .app .tl-bar.is-end .tl-grow,
+  .app .tl-bar.is-end .tl-dear {
+    display: none;
   }
   .app .tl-bar.is-sung {
     margin-bottom: 12px;

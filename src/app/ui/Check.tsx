@@ -11,15 +11,16 @@ import { toAmap } from './NeedKey.tsx'
 export function CheckLine() {
   const x = checkNow.value,
     moving = !!driveNote.value,
-    up = better.value,
+    best = better.value,
     hold = stay.value,
     k = x?.on !== 'done' && skirt.value?.of === planKey(scenario.value) ? skirt.value : null,
     /** 有几条接驳线要从散场人流里穿过去 */
     crowd = !!k?.cross.length && `${crowdSay(k)}，看怎么绕开`,
     r = looked.value?.r,
     alt = swapNow.value,
-    /** 有班次接不上、换去处也没用：不派车、再早一点散剩得不比它多，就给出那一套 */
-    turn = !up && hold && r?.late && alt && !alt.plan.buses && gap(alt.left, r.left) >= 0 ? alt : null
+    /** 有班次接不上：不派车、再早一点散，剩得比重排以后还少，就给出那一套 */
+    turn = r?.late && alt && !alt.plan.buses && (best || hold) && gap(alt.left, best?.left ?? r.left) >= 0 ? alt : null,
+    up = turn ? null : best
   if (!x) return null
   const [a, miss, b] = x.say
   return (
@@ -33,19 +34,28 @@ export function CheckLine() {
               {a}
               {miss && <em>{miss}</em>}
               {b}
-              {up && `，重排能降到 ${about(up.left)} 人`}
+              {up && (
+                <>
+                  。照高德重排，剩 <span class="check-big">{about(up.left)}</span> 人
+                </>
+              )}
+              {turn && (
+                <>
+                  。早 {sooner(turn.plan)} 分钟散、不派车，剩 <span class="check-big">{about(turn.left)}</span> 人
+                </>
+              )}
             </>
           )}
         </b>
       </p>
-      {(up || (x.on === 'late' && !hold)) && (
-        <button class="check-do" disabled={moving} onClick={() => void replan()}>
-          {moving ? '正在重排' : '按路况重排'}
+      {!turn && (up || (x.on === 'late' && !hold)) && (
+        <button class={`check-do${up ? ' is-gold' : ''}`} disabled={moving} onClick={() => void replan()}>
+          {moving ? '正在重排' : '按高德路况重排'}
         </button>
       )}
       {turn && (
-        <button class="check-do" onClick={() => adopt(turn.plan)}>
-          改成早 {sooner(turn.plan)} 分钟散、不派车，约剩 {about(turn.left)} 人
+        <button class="check-do is-gold" onClick={() => adopt(turn.plan)}>
+          改成这一套
         </button>
       )}
       {x.at != null && (

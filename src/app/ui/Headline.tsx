@@ -37,7 +37,7 @@ import { Finder } from './Finder.tsx'
 import { loose } from '../state/seen.ts'
 import { Leads } from './Leads.tsx'
 import { Why } from './Why.tsx'
-import { LiveLine } from './LiveLine.tsx'
+import { ByWalk, LiveLine } from './LiveLine.tsx'
 import { SongsHead, SongsRow } from './Songs.tsx'
 import { liveAt, songsOn } from '../state/home.ts'
 import { caption, overview, playing } from '../state/playback.ts'
@@ -371,7 +371,13 @@ export function Headline() {
         )}
       </h1>
       {small.value && !overview.value && !songsOn.value && <NowBig />}
-      {why && plain == null && <p class="head-why">{why}</p>}
+      {why && plain == null && (
+        <p class="head-why">
+          {/* 场馆来了多少人、其中多少人坐地铁，是两个数：先把分母说清 */}
+          {!small.value && t && !hasLevers(s) && `坐地铁的约 ${about(shown.value!.totals.demand)} 人里，`}
+          {why}
+        </p>
+      )}
       <p class={`head-ten${sung || finale.value === 'home' ? ' is-off' : ''}`}>
         {sung
           ? null
@@ -420,6 +426,7 @@ export function Headline() {
         </p>
       )}
       {!songsOn.value && <Leads />}
+      <ByWalk />
       <LiveLine short />
       {songsOn.value && <SongsHead find={() => setFind('home')} />}
     </header>

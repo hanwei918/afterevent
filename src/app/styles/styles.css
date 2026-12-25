@@ -2015,7 +2015,7 @@ tr.off td {
   min-width: 52px;
   border: 0;
   background: var(--night-ink);
-  color: var(--ink);
+  color: #1b2225;
   font-weight: 500;
   padding: 0 14px;
 }

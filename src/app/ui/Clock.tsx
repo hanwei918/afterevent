@@ -25,7 +25,7 @@ export function Clock() {
         <dl>
           {(bus < 1 || small.value) && (
             <div>
-              <dt class="k-exit">打算坐地铁走</dt>
+              <dt class="k-exit">坐地铁的</dt>
               <dd>{sum ? about(sum.demand) : ' '}</dd>
             </div>
           )}
@@ -55,8 +55,8 @@ export function Clock() {
       <time class="clock-time">{hm(t)}</time>
       <dl>
         <div>
-          <dt class="k-exit">走出场馆</dt>
-          <dd>{about(at(v.exitCum))}</dd>
+          <dt class="k-exit">坐地铁已出场</dt>
+          <dd title="到这一刻，坐地铁的人里走出场馆的">{about(at(v.exitCum))}</dd>
         </div>
         <div>
           <dt class="k-wait">排队或候车</dt>

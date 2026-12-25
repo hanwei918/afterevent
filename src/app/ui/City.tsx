@@ -134,24 +134,31 @@ export function City({ data }: { data: MapData }) {
 /** 高德核过没有：接了高德，当场抽几个场馆核；没接，说首末站末班核过 */
 function Asked() {
   const on = canQuery(config.value),
-    x = cityChecks.value
+    x = cityChecks.value,
+    /** 高德给了全程坐地铁走法的才比得了，别的只在末尾提一句 */
+    ok = x?.rows.filter((r) => r.amap != null) ?? [],
+    none = (x?.rows.length ?? 0) - ok.length
   useEffect(() => (on ? checkCity() : undefined), [on])
   return (
     <section class="city-asked" role="status">
       {!on ? (
         <p>{LINES_SAY}。</p>
-      ) : !x?.rows.length ? (
-        <p>{!x || x.busy ? '正在请高德核四个场馆的末班……' : `${LINES_SAY}。高德这次没查成。`}</p>
+      ) : !ok.length ? (
+        <p>
+          {!x || x.busy
+            ? '正在请高德核四个场馆的末班……'
+            : `${LINES_SAY}。${none ? '这次抽查的几处，高德没给全程坐地铁的走法' : '高德这次没查成'}。`}
+        </p>
       ) : (
         <>
           <p>
             <b>
-              高德 {clock(x.at)} 核了 {x.rows.length} 个场馆
+              高德 {clock(x!.at)} 核了 {ok.length} 个场馆
             </b>
-            ，各抽最难回家的一个片区：{citySay(x.rows)}。
+            ，各抽最难回家的一个片区：{citySay(ok)}。{!x!.busy && none > 0 && `另有 ${none} 处没有全程坐地铁的走法。`}
           </p>
           <ul>
-            {x.rows.map((r) => (
+            {ok.map((r) => (
               <li key={r.venue}>
                 {r.venue}去{placeText(r.area)}
                 <span>

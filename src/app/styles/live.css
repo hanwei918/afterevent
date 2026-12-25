@@ -526,6 +526,25 @@
 .versus b {
   font-size: 16px;
 }
+.versus-use,
+.live-walk button {
+  pointer-events: auto;
+  min-height: 32px;
+  margin-left: 8px;
+  padding: 0 13px;
+  border: 0;
+  background: var(--saved);
+  color: #1b2225;
+  font-size: 14px;
+  font-weight: 500;
+}
+.live-walk {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.live-walk b {
+  font-weight: 500;
+}
 .versus-how {
   color: var(--night-2);
 }

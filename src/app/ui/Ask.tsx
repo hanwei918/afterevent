@@ -409,7 +409,10 @@ export function Ask() {
     old = (t: Talk) => !!t.on && t.on.key !== now,
     gone = T.length > 0 && !busy && old(T[T.length - 1])
   const send = (q: string) => {
-    if (busy || !q.trim()) return
+    // 正在重放时问自己的：马上停下，把没放完的写上结论，回到自己那一场再答
+    if (taping.peek()) (stopTale(), goBack())
+    else if (busy) return
+    if (!q.trim()) return
     void say(q)
     setDraft('')
   }
@@ -444,8 +447,8 @@ export function Ask() {
       // 重放的那一段要连问题带步骤同屏看全，可以盖过图例和时间轴的右端
       const top = el.getBoundingClientRect().top,
         room = before.value ? innerHeight - top - 24 : legend.getBoundingClientRect().top - top - 16
-      // 矮屏上地图只剩两三百像素，答案宁可盖住时间轴的右端，也别只露五六行
-      el.style.maxHeight = `${before.value ? room : Math.max(Math.min(innerHeight - top - 24, 380), Math.min(460, room))}px`
+      // 图例可以盖住，时间轴不盖
+      el.style.maxHeight = `${before.value ? room : Math.max(260, Math.min(460, document.querySelector('.map')!.getBoundingClientRect().bottom - top - 8))}px`
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -587,14 +590,16 @@ export function Ask() {
       >
         <input
           aria-label="用一句话提问或下指令"
-          placeholder={taping.value ? '正在重放' : '返场多唱两首，多少人回不了家？'}
+          placeholder={taping.value ? '正在重放，想问随时问' : '返场多唱两首，多少人回不了家？'}
           value={draft}
           onInput={(e) => setDraft(e.currentTarget.value)}
           onFocus={() => {
             if (T.length && !gone) open.value = true
           }}
         />
-        <button disabled={busy || !draft.trim()}>{taping.value && busy ? '重放中' : busy ? '推演中' : '问'}</button>
+        <button disabled={!taping.value && (busy || !draft.trim())}>
+          {taping.value ? (draft.trim() ? '问' : '跳过') : busy ? '推演中' : '问'}
+        </button>
       </form>
     </section>
   )

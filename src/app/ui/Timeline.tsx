@@ -528,7 +528,12 @@ function Rows({ f, v, rows, height }: { f: Frame; v: View | null; rows: Way[]; h
           const y = H_AREA + GAP + i * ROW,
             foot = y + ROW - 4,
             last = r.list[r.list.length - 1],
-            x0 = w < 640 ? 0 : -40
+            x0 = w < 640 ? 0 : -40,
+            /** 写不下就少写几个字，不让右边切掉半个 */
+            say = [`${hm(last.dep)} ${stop(last.station)}末班`, `${hm(last.dep)} 末班`, hm(last.dep)].slice(
+              w < 640 ? 1 : 0,
+            ),
+            fits = say.find((z) => x(last.dep) + 8 + long(z, 14) <= w) ?? hm(last.dep)
           return (
             <g key={r.line + r.to}>
               <rect x={x0} y={y + 3} width={22} height={16} rx={1} fill={r.color} />
@@ -563,7 +568,7 @@ function Rows({ f, v, rows, height }: { f: Frame; v: View | null; rows: Way[]; h
                 })}
               <text x={x(last.dep) + 8} y={y + 15.5} class="tl-last">
                 <title>{`${stop(last.station)} ${hm(last.dep)} 末班，周边几站里最晚的一班`}</title>
-                {hm(last.dep)} {w < 640 ? '' : stop(last.station)}末班
+                {fits}
               </text>
             </g>
           )

@@ -185,25 +185,41 @@ const wipe = () => {
   if (routes.peek().size) show(new Map())
 }
 
+/** 复核走到第几步：查路况、绕开散场人流、试着重排。三步都完了才下结论，免得刚说都接得上又改口 */
+const step = signal<{ of: string; n: 1 | 2 | 3 } | null>(null)
 let turn = new AbortController()
+/** 路况查齐以后的两步。绕开人流的时间放进去了，单子和图上才写数；试排也完了，标题下面才写结论 */
+async function finish(v: View, c: AbortController) {
+  const id = nightKey(v)
+  step.value = { of: id, n: 2 }
+  try {
+    await around(v, c)
+    if (c.signal.aborted) return
+    if (recheck.peek()?.busy || !recheck.peek()?.r) put(id)
+    step.value = { of: id, n: 3 }
+    await probe(v, c)
+  } finally {
+    if (!c.signal.aborted) step.value = null
+  }
+}
 async function run(v: View, fresh: boolean) {
   const id = nightKey(v),
     c = new AbortController()
   turn.abort()
   turn = c
   recheck.value = { of: id, busy: true, r: fresh ? recheck.peek()?.r : undefined }
+  step.value = { of: id, n: 1 }
   try {
     const out = await look(v, 'walk', c.signal, fresh)
     if (c.signal.aborted || !out) return
     kept.set(id, { ...out, at: Date.now() })
-    put(id)
     if (fresh) {
       skirt.value = null
       const had = trials.peek().get(id)
       if (had) before.set(id, had)
       trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
     }
-    void around(v, c).then(() => probe(v, c))
+    void finish(v, c)
   } catch (e) {
     if (c.signal.aborted || dropped(e)) return
     // 没查齐就整个不要：不拿半套高德、半套估算凑一个数
@@ -369,12 +385,11 @@ export async function foresee(plan: Scenario): Promise<void> {
       out = had && Date.now() - had.at < KEEP ? had : await look(v, 'ahead')
     if (!out || gone()) return
     kept.set(id, { ...out, at: Date.now() })
-    // 先把照原去处剩多少人说出来，换去处要再查几条路
-    ahead.value = { of: id, plan, r: out.r, doing: true }
     // 哪几条线要从散场人流里穿过去，绕开再算；后面试换去处也照绕开的时间
     await around(v, new AbortController())
     if (gone()) return
     const { r } = kept.get(id) ?? out
+    // 先把照原去处剩多少人说出来，换去处要再查几条路
     ahead.value = { of: id, plan, r, doing: true }
     const x = await settle(
       plan,
@@ -483,7 +498,7 @@ export function watchDrives() {
       put(id)
       turn = new AbortController()
       const c = turn
-      return void around(v, c).then(() => probe(v, c))
+      return void finish(v, c)
     }
     if (stuck()) {
       batch(() => {
@@ -546,7 +561,17 @@ export const checkNow = computed((): Check | null => {
         '',
       ],
     }
-  const x = looked.value
+  const x = looked.value,
+    n = x && step.value?.of === x.of ? step.value.n : 0
+  if (n && (x!.busy || x!.r) && shown.value?.shuttle)
+    return {
+      on: 'busy',
+      say: [
+        `正在请高德核对 ${shown.value.shuttle.stops.reduce((a, y) => a + y.runs, 0)} 班接驳车：${['查此刻路况', '绕开散场人流', '试着重排'][n - 1]}（${n}/3）`,
+        '',
+        '',
+      ],
+    }
   if (x?.r) return { on: x.r.late ? 'late' : 'fine', at: x.r.at, say: roadSay(x.r) }
   return x?.busy ? { on: 'busy', say: ['正在请高德按此刻的路况复核接驳车', '', ''] } : null
 })

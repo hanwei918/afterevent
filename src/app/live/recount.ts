@@ -5,13 +5,18 @@ import { TUNED } from '../analysis/proof.ts'
 import { FIT, nudge, tune } from '../analysis/tune.ts'
 import { ask } from '../state/client.ts'
 import { bareOf, DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
-import { eventKey, model, scenario } from '../state/store.ts'
+import { eventKey, model, scenario, set } from '../state/store.ts'
 import type { View } from '../state/view.ts'
 import { measureWalks, walked, walkNote, walkSwap } from './exits.ts'
 
 /** 千舆数设备的那一晚：6.5 万人，21:40 散 */
 const NIGHT = { attendance: 65000, end: 21 * 60 + 40 }
-const got = signal<{ of: string; people: number; fits: boolean } | null>(null),
+const got = signal<{
+    of: string
+    people: number
+    fits: boolean
+    /** 照它算要换的两项：走到各站几米，各站每分钟放多少人 */ use: Pick<Scenario, 'walks' | 'gateAs'>
+  } | null>(null),
   doing = signal<string | null>(null)
 /** 眼前这一场算好的那个数 */
 export const recounted = computed(() => (got.value?.of === eventKey(scenario.value) ? got.value : null))
@@ -20,6 +25,18 @@ export const recounting = computed(() =>
   doing.value === '量' ? (walkNote.value ?? '正在请高德量步行路程') : doing.value,
 )
 const solve = (s: Scenario) => ask<View>({ kind: 'solve', scenario: s }, 'recount')
+
+/** 人点了才换：这一场的路程和站口都照量出来的，标题、排队、方案跟着重算。默认的那套不变 */
+export function useRecount(): void {
+  const x = recounted.peek()
+  if (!x) return
+  used.value = x.use
+  set(x.use)
+}
+const used = signal<Pick<Scenario, 'walks' | 'gateAs'> | null>(null)
+/** 眼前这一场正照着高德量的路算 */
+export const byAmap = computed(() => !!used.value && scenario.value.gateAs === used.value.gateAs && !!used.value.gateAs)
+export const undoRecount = (): void => void set({ walks: undefined, gateAs: undefined })
 
 export async function recount(): Promise<void> {
   const s = bareOf(scenario.peek()),
@@ -54,7 +71,7 @@ export async function recount(): Promise<void> {
           ? { gateAs: rates, after: first.after }
           : await nudge(gates, seen, { ...rates, [few.station]: few.rate }, few.station, ran),
       v = await solve({ ...s, walks, gateAs: r.gateAs })
-    got.value = { of, people: v.totals.strandedAll, fits: r.after <= FIT }
+    got.value = { of, people: v.totals.strandedAll, fits: r.after <= FIT, use: { walks, gateAs: r.gateAs } }
     doing.value = null
   } catch {
     doing.value = '这次没算成，过一会儿再点'

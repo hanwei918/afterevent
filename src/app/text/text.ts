@@ -54,12 +54,12 @@ export function whyText(all: number, late: number): string | null {
 /** 怎么算到家。首屏的说明、协调会单和「谁赶不上」是同一个口径 */
 export const homeText = (km: number): string =>
   `能坐到离家最近那一站 ${km} 公里以内的，都算能到家，最后一段走路、骑车或短途打车`
-export const bandText = (r: { low: number; high: number } | null): string =>
+export const bandText = (r: { low: number; high: number; mid?: number | null } | null): string =>
   !r
     ? '仿真估算，范围正在算'
     : r.high < 10
       ? '仿真估算，八成情形几乎都赶得上'
-      : `仿真估算，八成在 ${about(r.low)} 到 ${about(r.high)} 人之间`
+      : `仿真估算，八成在 ${about(r.low)} 到 ${about(r.high)} 人之间${r.mid != null ? `，正中约 ${about(r.mid)}` : ''}`
 /** 放不下时从句号后面折，不把一个词劈成两行 */
 export const cut = (t: string): string[] => {
   const at = /[人上算\d]。(?=仿)|人，(?=约)|人；(?=[晚地])/.exec(t)

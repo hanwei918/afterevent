@@ -31,7 +31,7 @@ const YUAN_FROM = '北京经开区 2025 年 3 月的成交价'
 
 /** 方向牌的一面管的那一拨车 */
 export interface Leg {
-  face: '正面' | '反面'
+  /** 牌子翻面前还是翻面后，写成钟点：「22:46 前」「22:46 起」 */ face: string
   change: string
   call: string
   first: string
@@ -577,7 +577,8 @@ const legsOf = (x: Stop): Leg[] =>
   x.faces.length < 2
     ? []
     : x.faces.map((f, i) => ({
-        face: i ? ('反面' as const) : ('正面' as const),
+        // 牌子翻面的钟点，就是后一拨车的头一班
+        face: i ? `${hm(f.first)} 起` : `${hm(x.faces[1].first)} 前`,
         change: changeOf([f]),
         // 中途要划掉的不写，免得和接着送它的那个方向重名
         call: list(keptOf(f)),
@@ -610,7 +611,7 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
         ? '。'
         : bad
           ? `；照这张单反而变成${people(c.plan)}，不要照这一份执行。`
-          : `；${c.told.length ? '再' : ''}照这张单做，还剩${people(c.plan)}${c.range && c.range.high >= 50 ? `，八成情形 ${about(c.range.low)} 到 ${about(c.range.high)} 人${c.range.mid != null ? `，正中间约 ${about(c.range.mid)} 人` : ''}` : ''}。${c.check && !c.check.redone ? `按高德 ${hm(c.check.at)} 的路况，约剩${people(c.check.left)}。` : ''}`
+          : `；${c.told.length ? '再' : ''}照这张单做，还剩${people(c.plan)}${c.range && c.range.high >= 50 ? `，八成情形 ${about(c.range.low)} 到 ${about(c.range.high)} 人${c.range.mid != null ? `，正中间约 ${about(c.range.mid)} 人` : ''}` : ''}。${c.check && !c.check.redone ? `按高德 ${hm(c.check.at)} 的路况，剩${people(c.check.left)}。` : ''}`
     }`,
     range: c.range
       ? `人数是仿真估算${c.any ? `，范围是换 48 组假设重算的。备车、备人按上限想。` : `：换 48 组假设重算，八成情形在 ${about(c.range.low)} 到 ${about(c.range.high)} 人之间。`}`
@@ -787,7 +788,7 @@ export function blocksOf(
       cols: [25, 31, 27, 15, 15, 26, 11, 16, 20],
       rows: rows.flatMap((x) =>
         (x.legs.length ? x.legs : [{ ...x, face: '' }]).map((y, i) => [
-          y.face ? `${x.stop}（${y.face}）` : x.stop,
+          y.face ? `${x.stop}，${y.face}` : x.stop,
           y.change || '下车就到',
           y.call,
           y.first,
@@ -896,7 +897,7 @@ export function briefText(b: Brief): string {
             ...b.buses.rows.flatMap((x) => [
               ...(x.legs.length ? x.legs : [{ ...x, face: '' }]).map(
                 (y, i) =>
-                  `开往${x.stop}${y.face ? `（牌子${y.face}）` : ''}${y.change ? `，到站换${/^\d/.test(y.change) ? ' ' : ''}${y.change}` : ''}（广播叫${y.call}）：${y.first}${y.last === y.first ? '' : ` 到 ${y.last}`}${/\d:/.test(y.until) ? `，还能换地铁的是${/^\d/.test(y.until) ? ' ' : ''}${y.until}发的车` : ''}，${y.runs} 班，${i ? '同一批车' : `${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`}`,
+                  `开往${x.stop}${y.face ? `（${y.face}）` : ''}${y.change ? `，到站换${/^\d/.test(y.change) ? ' ' : ''}${y.change}` : ''}（广播叫${y.call}）：${y.first}${y.last === y.first ? '' : ` 到 ${y.last}`}${/\d:/.test(y.until) ? `，还能换地铁的是${/^\d/.test(y.until) ? ' ' : ''}${y.until}发的车` : ''}，${y.runs} 班，${i ? '同一批车' : `${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`}`,
               ),
             ]),
             `${b.buses.note}。司机导航的链接在车队那一页。`,

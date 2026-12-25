@@ -3,11 +3,11 @@
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import { playing, whole } from '../state/playback.ts'
-import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
+import { about, carsNow, denseNow, hasLevers, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
 import type { Scenario } from '../state/scenario.ts'
 import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
-import { stationUri } from '../../amap/uri.ts'
+import { driveUri, stationUri } from '../../amap/uri.ts'
 import {
   auto,
   checked,
@@ -27,7 +27,7 @@ import { AMAP_COUNT, LINES_SAY } from '../live/amap-used.ts'
 import { open, small } from '../state/layout.ts'
 import { earlierSay, moreAll } from '../live/earlier.ts'
 import { at as clockText, placeText } from '../text/text.ts'
-import { recount, recounted, recounting } from '../live/recount.ts'
+import { byAmap, recount, recounted, recounting, undoRecount, useRecount } from '../live/recount.ts'
 import { rideHead } from '../live/after.ts'
 import { toAmap, toBasis } from './NeedKey.tsx'
 import { ahead, checkNow, driveNote, firm, planKey, replan } from '../live/recheck.ts'
@@ -101,8 +101,11 @@ function roadSaid(): { head: string; say: string; act: boolean; brief: string; f
     const n = up?.add.length,
       now = `${r.late ? `${r.late} 班接不上` : `${r.runs} 班都接得上`}${up ? `，${n ? `换 ${n} 个去处` : '重排班次'}，约 ${about(up.was)} 降到约 ${about(up.left)} 人` : x.doing ? '，正在试换几个去处' : ''}`
     return {
-      head: isSeen(s) ? SEEN : `现在 ${at}，还不是散场的时候`,
-      say: isSeen(s) ? `现在 ${at}，不是散场时段，${now}` : `按此刻路况，${now}。散场前会再查`,
+      // 此刻就有接不上的，标题说这个；散场时段查过的那一次放后头，两头的说法对得上
+      head: r.late ? `高德此刻路况：${r.late} 班接驳车接不上末班` : isSeen(s) ? SEEN : `现在 ${at}，还不是散场的时候`,
+      say: isSeen(s)
+        ? `现在 ${at}，不是散场时段，${now}${r.late ? '。12 月 24 日 22:20 照平时的路，30 班都接得上' : ''}`
+        : `按此刻路况，${now}。散场前会再查`,
       act: !!up,
       far: true,
       brief: isSeen(s)
@@ -329,6 +332,9 @@ function Versus() {
             <>
               路程照高德当场量的{again.fits ? '，站口再照千舆定一遍，占比一样对得上' : '，站口再定也对不齐千舆'}：
               <b>约 {about(again.people)} 人</b>。默认的是约 {about(d?.now ?? 0)} 人，备车按大的想
+              <button class="versus-use" onClick={() => ((showSeen.value = false), useRecount())}>
+                整场照它重算
+              </button>
             </>
           ) : (
             going
@@ -351,6 +357,17 @@ function Versus() {
   )
 }
 
+/** 整场照高德量的路重算以后，标题底下说清楚，一点就换回来 */
+export function ByWalk() {
+  if (!byAmap.value) return null
+  return (
+    <p class="live-walk" role="status">
+      <b>现在照高德量的步行路程、照千舆重定的站口算</b>
+      <button onClick={undoRecount}>换回默认</button>
+    </p>
+  )
+}
+
 /** short：放在标题下面时用，末班核对只说结论，不列时刻 */
 export function LiveLine({ short }: { short?: boolean } = {}) {
   const a = auto.value,
@@ -367,17 +384,38 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     slow = tunedOf(model, s),
     tuned = slow.length > 0,
     fewer = tuned && carsNow.value,
-    miss = denseNow.value?.loose == null ? 0 : denseNow.value.now - denseNow.value.loose
+    /** 采用了方案以后，同一件事会换成另一个数，看的人要糊涂：只在不做安排时说 */
+    miss = denseNow.value?.loose == null || hasLevers(s) ? 0 : denseNow.value.now - denseNow.value.loose,
+    /** 千舆给了什么，不照它会怎样 */
+    lack = `高德千舆数出${s.venue === 'birdnest' ? '奥体中心站进得慢' : '了站口快慢'}，不照它会少算约 ${about(miss)} 人`
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
     venue = model.venue(s.venue),
     to = top >= 0 && v!.stranded[top] >= 1 ? p.networks[s.service].stations[top] : null,
     url = to && stationUri({ name: venue.name, lng: venue.lng, lat: venue.lat }, to),
-    worst = url && (
-      <a class="live-go" href={url} target="_blank" rel="noopener noreferrer">
-        在高德地图看去{placeText(to!.n)}怎么走
-      </a>
-    )
+    /** 配了接驳车：送人最多的那条车路，也不用 Key */
+    ride = v?.shuttle && same(v.scenario, s) ? [...v.shuttle.stops].sort((a, b) => b.riders - a.riders)[0] : null,
+    end = ride && p.networks[s.service].stations[ride.stop],
+    worst =
+      end?.x != null ? (
+        <a
+          class="live-go"
+          href={driveUri(
+            { name: s.pickup?.name ?? venue.name, lng: s.pickup?.lng ?? venue.lng, lat: s.pickup?.lat ?? venue.lat },
+            { name: placeText(end.n), lng: end.x, lat: end.y! },
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          在高德地图看接驳车去{placeText(end.n)}的路
+        </a>
+      ) : (
+        url && (
+          <a class="live-go" href={url} target="_blank" rel="noopener noreferrer">
+            在高德地图看去{placeText(to!.n)}怎么走
+          </a>
+        )
+      )
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
   const c = carsNow.value
   if (seenOn.value && showSeen.value && !open.value) return <Versus />
@@ -390,9 +428,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">
-            {miss >= 50 ? `不照高德千舆，会少算约 ${about(miss)} 人` : '站口放人快慢，照高德千舆定过'}
-          </b>
+          <b class="is-origin">{miss >= 50 ? lack : '站口放人快慢，照高德千舆定过'}</b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
@@ -404,7 +440,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
       </button>
       {both(found) && (
         <button onClick={compare}>
-          <b class="is-origin">不照高德千舆，会少算约 {about(miss)} 人</b>
+          <b class="is-origin">{lack}</b>
         </button>
       )}
       {typeof found !== 'string' && found}

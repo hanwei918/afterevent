@@ -2635,7 +2635,7 @@ export const smallText = (x: Face): string =>
 export const signRows = (r: Pick<Runsheet, 'stops'>): string[][] =>
   r.stops.flatMap((x) =>
     x.faces.map((y, i) => [
-      i ? `${x.stop}反面` : x.stop,
+      x.faces.length < 2 ? x.stop : `${x.stop}，${hm(x.faces[1].first)} ${i ? '起' : '前'}`,
       changeText(y),
       list(y.big),
       smallText(y),
@@ -2708,7 +2708,7 @@ export function asText(r: Runsheet): string {
         `${x.stop}：${x.faces
           .map(
             (y, i) =>
-              `${x.faces.length > 1 ? (i ? '反面，' : '正面，') : ''}到站${changeText(y)}。大字写${list(y.big)}；小字写${smallText(y)}，别的站看大屏。${faceText(y, i === x.faces.length - 1)}`,
+              `${x.faces.length > 1 ? `${hm(x.faces[1].first)} ${i ? '起（反面）' : '前（正面）'}，` : ''}到站${changeText(y)}。大字写${list(y.big)}；小字写${smallText(y)}，别的站看大屏。${faceText(y, i === x.faces.length - 1)}`,
           )
           .join('。')}`,
       )

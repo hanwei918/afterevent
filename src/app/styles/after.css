@@ -171,6 +171,14 @@
 .check .check-say b {
   font-weight: 500;
 }
+.check-big {
+  font-size: 26px;
+  line-height: 1;
+}
+:is(.head, .moves) .check .check-do.is-gold:enabled {
+  background: var(--saved);
+  color: #1b2225;
+}
 .check-say em {
   font-style: normal;
   color: var(--lost-n);
