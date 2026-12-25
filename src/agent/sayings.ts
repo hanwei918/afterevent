@@ -1,7 +1,7 @@
 /** 主办方和场馆最常打的几句话：怎么认，怎么答。网页、命令行和 Skill 共用 */
 import { awayOf, hallOf } from './places.ts'
-import { typical, bareOf, BUS_YUAN, busFee, endEarly, type Scenario } from '../app/state/scenario.ts'
-import { askSay, fleet, EARLY, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
+import { typical, bareOf, BUS_YUAN, busFee, endEarly, planned, type Scenario } from '../app/state/scenario.ts'
+import { askSay, fleet, BUSES, EARLY, SOONEST, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
 import { readyOf } from '../app/state/ready.ts'
@@ -432,7 +432,7 @@ const RAIN = /(?:下|有)(?:大|暴|小|中|阵)*[雨雪]|[雨雪]天|雨夜|雨
 /** 地铁不答应加密：别拿加密的数去答。先说原来那套剩多少，再按一列不加重配 */
 const NO_DENSE =
   /(?:地铁|他们|对方)?[^，。]{0,4}(?:不(?:肯|同意|答应|给|批|愿意|能|让|会)?|没(?:有|法|同意|答应|批)?|拒绝)[^，。]{0,3}加密|加密[^，。]{0,6}(?:不(?:批|同意|答应|给|行|成)|没(?:批|同意|答应|谈成|下来)|(?:谈|办)不(?:成|下来))|一列(?:都|也)?不加[^，。]{0,3}(?:怎么办|咋办|如何)/
-async function noDenseText(c: Ctx): Promise<string> {
+async function noDenseText(c: Ctx, asked: Partial<Scenario> = {}): Promise<string> {
   const solve = async (x: Scenario) => (await c.run<View>({ kind: 'solve', scenario: x }, 'agent-solve')).totals,
     off = { ...bareOf(c.event), rushMin: 0 },
     none = await solve(off),
@@ -441,16 +441,36 @@ async function noDenseText(c: Ctx): Promise<string> {
     // 和「怎么办」那一页同一个数：车还照原来的去处开
     was = readyOf(bareOf(c.event))?.moves?.bare ?? kept.strandedAll,
     target = Math.round(none.demand * 0.05),
-    // 只配不求地铁的那一套，别的几档不用等
-    t = await c.run<Advice | null>(
-      { kind: 'recommend', scenario: off, target, limits: { metro: false, specials: false, early: EARLY } },
-      'agent-recommend',
-    )
+    // 自己说了几点散、派几辆的，先答这一套剩多少人
+    given =
+      asked.buses != null
+        ? {
+            ...off,
+            ...(asked.end != null && asked.end < off.end && endEarly(off, off.end - asked.end)),
+            buses: asked.buses,
+          }
+        : null,
+    lead = given
+      ? `地铁一列不加，${hm(given.end)} 散、派 ${given.buses} 辆，剩约 ${about((await solve(given)).strandedAll)} 人。`
+      : ''
+  // 先看早散到几点、最多派常用的那些车就够：和「怎么办」里「早几分钟散，再派车」是同一种找法
+  for (let n = EARLY; n <= 60 && planned(off) - n >= SOONEST; n += EARLY)
+    for (const buses of [0, BUSES]) {
+      const x = { ...off, ...endEarly(off, n), buses },
+        left = (await solve(x)).strandedAll
+      if (left > target) continue
+      return `${lead}${lead ? '早点散的' : '改用'}备用方案：早 ${n} 分钟、${hm(x.end)} 散${buses ? `，派 ${buses} 辆接驳车` : ''}，剩约 ${about(left)} 人，压到了坐地铁的 5%（约 ${about(target)} 人）以内${buses ? `，包车约 ${money(buses * busFee(c.event))}` : ''}，不靠地铁。早 ${n} 分钟要主办方先点头。这是按地铁一列不加算的：不做安排约 ${about(none.strandedAll)} 人赶不上；只早 ${EARLY} 分钟、派 ${fleet(c)} 辆，剩约 ${about(was)} 人。平时的末班车照开。这一场的设定没有动。`
+    }
+  // 只配不求地铁的那一套，别的几档不用等
+  const t = await c.run<Advice | null>(
+    { kind: 'recommend', scenario: off, target, limits: { metro: false, specials: false, early: EARLY } },
+    'agent-recommend',
+  )
   if (!t) throw new Error('这次推演被新的任务打断了，再问一次。')
   const x = t.scenario,
     left = t.final,
     own = x.buses > 0 || x.orig
-  return `${
+  return `${lead}${
     own
       ? `改用备用方案：${[x.orig ? `早 ${x.orig - x.end} 分钟、${hm(x.end)} 散` : '', x.buses ? `派 ${x.buses} 辆接驳车` : ''].filter(Boolean).join('，')}，剩约 ${about(left)} 人${left > target ? `，还没压到坐地铁的 5%（${about(target)} 人）` : ''}${x.buses ? `，包车约 ${money(x.buses * busFee(c.event))}` : ''}，不靠地铁。`
       : `早散 ${EARLY} 分钟、再派 ${fleet(c)} 辆车，还剩约 ${about(was)} 人；要再少，只能更早散场。`
@@ -778,7 +798,11 @@ export function sayings(c: Ctx, q: string): Call[] | null {
   )
     return [say(earlyText)]
   // 「地铁不同意加密怎么办」
-  if (has(NO_DENSE) && has(/怎么办|咋办|怎么弄|如何|备用|还剩|多少|方案|呢$/)) return [say(noDenseText)]
+  if (has(NO_DENSE) && has(/怎么办|咋办|怎么弄|如何|备用|还剩|多少|方案|呢$/)) {
+    const n = /(\d+)辆/.exec(q),
+      at = /(\d{1,2})[:：](\d{2})/.exec(q)
+    return [say((x) => noDenseText(x, { ...(n && { buses: +n[1] }), ...(at && { end: +at[1] * 60 + +at[2] }) }))]
+  }
   // 「接驳车不要去安贞门」「安贞门不能停大巴」
   const off =
     /(?:接驳车?|大巴|班车|摆渡车|^车)[^，。]{0,2}(?:不要|别|不能|不)(?:再)?(?:去|往|开到|开往|停在|停|到)([^，。]{2,8}?)(?:站|了|吧|那边)*$|^([^，。]{2,8}?)站?(?:那边|门口)?(?:不能|不让|不许|没法)停(?:大巴|接驳车?|车)/
