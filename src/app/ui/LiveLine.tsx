@@ -224,8 +224,8 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
             <dt>千舆</dt>
             <dd>
               {gate}
-              <button class="asked-do" onClick={compare}>
-                看站口对照
+              <button class="asked-do is-first" onClick={compare}>
+                看千舆怎么改了这个数
               </button>
             </dd>
           </div>
@@ -433,7 +433,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
         {!both(found) && (
-          <span class="live-more">
+          <span class={`live-more${tuned && fewer ? ' is-first' : ''}`}>
             {tuned && fewer && typeof found !== 'string' ? '看站口对照' : `高德用在 ${AMAP_COUNT} 处`}
           </span>
         )}
@@ -449,7 +449,8 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
   )
   // 手机的首屏窄：没接高德、又没有这一场的千舆可说，就不占这两行，「依据」里都写着
   if (!canQuery(config.value)) return tuned || seen ? used(null) : short && small.value ? null : used(LINES_SAY)
-  if (l.on === 'bad')
+  // 接驳车已经查到结论的，别的哪一项没查成，不说「没连上」：那是依据页要写的
+  if (l.on === 'bad' && !(l.trouble === 'down' && checkNow.value && checkNow.value.on !== 'busy'))
     return (
       <Line>
         <button onClick={l.trouble === 'down' ? again : toAmap}>

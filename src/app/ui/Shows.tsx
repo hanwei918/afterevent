@@ -84,7 +84,11 @@ function Season({ xs, by, to }: { xs: Show[]; by: By; to: (x: By) => void }) {
     left = counting.value.size
   return (
     <header class="season">
-      <h2 aria-live="polite">{left ? `正在一场一场算，还剩 ${left} 场` : firstText(xs)}</h2>
+      <h2 aria-live="polite">
+        {left
+          ? `正在一场一场算，还剩 ${left} 场`
+          : (firstText(xs).match(/[^，：]+[，：]?/g) ?? []).map((x) => <span class="bit">{x}</span>)}
+      </h2>
       <div>
         <div class="season-by" role="group" aria-label="怎么排">
           {(

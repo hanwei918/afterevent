@@ -55,11 +55,11 @@ export function Clock() {
       <time class="clock-time">{hm(t)}</time>
       <dl>
         <div>
-          <dt class="k-exit">坐地铁已出场</dt>
+          <dt class="k-exit">{small.value ? '已出场' : '坐地铁已出场'}</dt>
           <dd title="到这一刻，坐地铁的人里走出场馆的">{about(at(v.exitCum))}</dd>
         </div>
         <div>
-          <dt class="k-wait">排队或候车</dt>
+          <dt class="k-wait">{small.value ? '在排队' : '排队或候车'}</dt>
           <dd>{about(at(v.waiting))}</dd>
         </div>
         <div>

@@ -898,6 +898,38 @@
     font-size: 14px;
     vertical-align: bottom;
   }
+  .a4-b.is-wide :is(table, tbody) {
+    display: block;
+  }
+  .a4-b.is-wide :is(colgroup, thead) {
+    display: none;
+  }
+  .a4-b.is-wide tr {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8px 14px;
+    padding: 12px 0 13px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .a4-b.is-wide td {
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .a4-b.is-wide td:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .a4-b.is-wide td:first-child {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .a4-b.is-wide td:nth-child(n + 3)::before {
+    content: attr(data-th);
+    display: block;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
   .sc.is-check p {
     background: none;
   }

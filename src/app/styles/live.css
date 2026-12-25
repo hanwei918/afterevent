@@ -66,6 +66,21 @@
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
+.head .asked .asked-do.is-first {
+  display: inline-block;
+  margin: 2px 0 0;
+  padding: 2px 11px;
+  border: 1px solid var(--night-2);
+  text-decoration: none;
+}
+.head .asked .asked-do.is-first:hover {
+  border-color: var(--night-ink);
+}
+.live-line .live-more.is-first {
+  padding: 2px 11px;
+  border: 1px solid var(--night-2);
+  text-decoration: none;
+}
 .asked dl {
   margin: 6px 0 0;
   display: grid;

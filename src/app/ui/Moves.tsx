@@ -206,7 +206,11 @@ export function Moves({ children }: { children?: ComponentChildren }) {
                   约 <b>{about(v.totals.strandedAll)}</b> 人赶不上，<em>少约 {less(v.totals.strandedAll, m.base)}</em>
                 </span>
                 <Dots left={v.totals.strandedAll} base={m.base} />
-                <small>{s.buses > 0 ? `包车约 ${wanOf(s.buses * busFee(s))} 万元` : '不花包车钱'}</small>
+                <small>
+                  {s.buses > 0
+                    ? `包车约 ${wanOf(s.buses * busFee(s))} 万元${s.pickup ? '' : `，按车队能出 ${s.buses} 辆算`}`
+                    : '不花包车钱'}
+                </small>
                 <i>现在这样</i>
               </li>
             )}

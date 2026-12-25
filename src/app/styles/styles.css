@@ -96,7 +96,12 @@ body,
   height: 100%;
   margin: 0;
 }
+html {
+  /* 图标入场时会有一瞬间伸出去，别让手机把整页撑宽 */
+  overflow-x: clip;
+}
 body {
+  overflow-x: clip;
   font: 400 16px/1.65 var(--sans);
   color: var(--ink);
   background: var(--land);

@@ -93,10 +93,12 @@ const SHORT: Record<string, string> = { 最晚: '最晚', 不批会怎样: '不�
 function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
   const w = widthOf(b),
     to = b.bars?.to ?? [],
-    most = b.bars?.most ?? []
+    most = b.bars?.most ?? [],
+    /** 列太多，手机上一行摆不下：一个去处一块，每格自己带上名字 */
+    wide = !!b.grid && b.cols.length >= 6
   return (
     <section
-      class={`a4-b${b.grid ? ' is-grid' : ''}${b.side ? ' is-side' : ''}${b.sms ? ' sms' : ''}`}
+      class={`a4-b${b.grid ? ' is-grid' : ''}${wide ? ' is-wide' : ''}${b.side ? ' is-side' : ''}${b.sms ? ' sms' : ''}`}
       style={{ width: `${w}mm` }}
     >
       <h3>{b.title}</h3>
@@ -124,6 +126,7 @@ function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
                 <td
                   key={j}
                   data-say={x ? SHORT[b.head?.[j] ?? ''] : undefined}
+                  data-th={wide && x ? b.head?.[j] : undefined}
                   class={
                     b.head?.[j] === '签字'
                       ? 'is-sign'

@@ -49,7 +49,7 @@ export function CheckLine() {
         </b>
       </p>
       {!turn && (up || (x.on === 'late' && !hold)) && (
-        <button class={`check-do${up ? ' is-gold' : ''}`} disabled={moving} onClick={() => void replan()}>
+        <button class={`check-do${up && !r?.far ? ' is-gold' : ''}`} disabled={moving} onClick={() => void replan()}>
           {moving ? '正在重排' : '按高德路况重排'}
         </button>
       )}
@@ -60,6 +60,8 @@ export function CheckLine() {
       )}
       {x.at != null && (
         <p class="check-more">
+          {/* 白天查的路况，不当成散场那一刻的结论 */}
+          {r?.far && x.on !== 'done' && <b>现在不是散场时段，当晚散场前再查一次才算数</b>}
           {x.on === 'done' ? (
             <>
               <span>
