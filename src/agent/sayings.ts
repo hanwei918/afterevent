@@ -1,6 +1,6 @@
 /** 主办方和场馆最常打的几句话：怎么认，怎么答。网页、命令行和 Skill 共用 */
 import { awayOf, hallOf } from './places.ts'
-import { typical, bareOf, BUS_YUAN, busFee, endEarly, planned, type Scenario } from '../app/state/scenario.ts'
+import { typical, bareOf, BUS_YUAN, busFee, endEarly, planned, sooner, type Scenario } from '../app/state/scenario.ts'
 import { askSay, fleet, BUSES, EARLY, SOONEST, FEW, SOON, type Line, type Moves } from '../app/analysis/moves.ts'
 import type { Advice } from '../app/analysis/recommend.ts'
 import type { Tiers } from '../app/analysis/tiers.ts'
@@ -230,7 +230,8 @@ export function changedText(c: Ctx, was: Scenario): string {
   if (was.date !== s.date && s.date) out.push(`把日期改成 ${dateText(s.date)}`)
   else if (was.service !== s.service) out.push(`换成${s.service === 'weekend' ? '周末' : '工作日'}的时刻表`)
   if (!moved) {
-    from('散场', hm(was.end), hm(s.end))
+    // 这一句里先说了原定几点散，又给早散的，从这次说的那个钟点算起
+    from('散场', hm(sooner(s) && planned(s) !== planned(was) ? planned(s) : was.end), hm(s.end))
     from('人数', num(was.attendance), num(s.attendance))
   }
   from('坐地铁的比例', pct(was.metroShare), pct(s.metroShare))
