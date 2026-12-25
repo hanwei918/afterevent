@@ -14,7 +14,7 @@ import {
   type Move,
   type Moves as Compared,
 } from '../analysis/moves.ts'
-import { busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../state/scenario.ts'
+import { bareOf, busFee, endEarly, hasMoves, planned, sooner, withLine, type Scenario } from '../state/scenario.ts'
 import { denseSay, matters, TEN } from '../analysis/dense.ts'
 import { gap } from '../text/text.ts'
 import { easeName, taken } from '../analysis/easy.ts'
@@ -33,9 +33,11 @@ import {
   set,
   shown,
   tab,
+  targetOf,
 } from '../state/store.ts'
 import { checkNow, replanned } from '../live/recheck.ts'
 import { small } from '../state/layout.ts'
+import { readyOf } from '../state/ready.ts'
 import { easyBusy, easyOfNow } from './Easy.tsx'
 import { CheckLine } from './Check.tsx'
 import { Dots, dotOf } from './Dots.tsx'
@@ -134,6 +136,8 @@ export function Moves() {
   }
   /** 主办方自己能定的、管用的那几样 */
   const mine = m?.mine ?? [],
+    /** 这一套换 48 组假设，几组压得到坐地铁的 5% */
+    sure48 = readyOf(bareOf(s))?.own?.ok,
     done = mine.length > 0 && mine.every((id) => isOn(id, s, null)),
     say = m && askSay(m, wayOf(ask)),
     /** 两样都做了以后，地铁那条也加上了没有 */
@@ -175,7 +179,8 @@ export function Moves() {
               </span>
               <Dots left={redone ?? m.own} base={m.base} />
               <small>
-                平常够用，主办方自己能定
+                {sure48 != null && `48 组假设里 ${sure48} 组能压到约 ${about(targetOf(s, 0.05))} 人以内，`}
+                主办方自己能定
                 {mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
                 {redone != null && `。按高德 ${hm(replanned.value!.at)} 的路况重排过，原来约 ${about(m.own)} 人`}
               </small>

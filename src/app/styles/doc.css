@@ -454,26 +454,8 @@
   /* 算好以后多半是两行字加一根条，先占住，整页不跳 */
   height: 3.4em;
   overflow: hidden;
-  color: transparent;
-}
-.a4-due::after {
-  content: '';
-  display: block;
-  width: 72px;
-  height: 8px;
-  margin-top: -1em;
-  background: #e2e7e5;
-  animation: due 1.4s ease-in-out infinite alternate;
-}
-@keyframes due {
-  to {
-    background: #f0f3f2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .a4-due::after {
-    animation: none;
-  }
+  font-style: normal;
+  color: var(--ink-2);
 }
 /* 复制收成一个菜单 */
 .doc .doc-copy {
@@ -576,14 +558,19 @@
 .doc-list button:hover {
   background: var(--spine);
 }
+/* 选中的只压暗一层、左边立一道线：右边这一栏只留一个实心按钮 */
 .doc-list [aria-pressed='true'],
 .doc-list [aria-pressed='true']:hover {
-  background: var(--flap-on);
-  color: var(--on);
-  box-shadow: none;
+  background: var(--flap);
+  box-shadow: inset 2px 0 var(--ink);
 }
-.doc-list [aria-pressed='true'] :is(i, span) {
-  color: var(--on-2);
+/* 上面已经有一个要先按的，下面的都让一步 */
+.doc-lead:has(.primary) ~ :is(.doc-lead, .doc-act) .primary {
+  background: var(--flap);
+  color: inherit;
+}
+.doc-lead:has(.primary) ~ :is(.doc-lead, .doc-act) .primary:hover {
+  background: var(--flap-over);
 }
 .doc-act {
   display: grid;
@@ -850,6 +837,17 @@
   }
   .a4-b:not(.is-grid) td:empty {
     display: none;
+  }
+  /* 表头收起来了，要紧的两格自己带上名字 */
+  .a4-b:not(.is-grid) td[data-say]::before {
+    content: attr(data-say) ' ';
+    color: var(--ink-2);
+  }
+  .a4-b:not(.is-grid) td[data-say='不批'] {
+    font-weight: 600;
+  }
+  .a4-b:not(.is-grid) td[data-say='不批']::before {
+    color: inherit;
   }
   .a4-b.is-grid table {
     table-layout: auto;

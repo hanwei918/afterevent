@@ -2,7 +2,7 @@
  *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import { about, carsNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
+import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
 import type { Scenario } from '../state/scenario.ts'
 import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
@@ -30,7 +30,7 @@ import { rideHead } from '../live/after.ts'
 import { toAmap, toBasis } from './NeedKey.tsx'
 import { ahead, checkNow, driveNote, firm, planKey, replan } from '../live/recheck.ts'
 import { bringHome, easy } from '../state/finale.ts'
-import { seenOn, showSeen } from '../state/seen.ts'
+import { loose, seenOn, showSeen } from '../state/seen.ts'
 import { look } from './Gate.tsx'
 import { CheckLine } from './Check.tsx'
 
@@ -184,7 +184,7 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
             <dt>千舆</dt>
             <dd>
               {gate}
-              <button class="asked-do" onClick={() => toBasis('cars')}>
+              <button class="asked-do" onClick={compare}>
                 看站口对照
               </button>
             </dd>
@@ -200,6 +200,19 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
                   {driveNote.value ? '正在换' : '在地图上看'}
                 </button>
               )}
+            </dd>
+          </div>
+        )}
+        {road && ok.length > 0 && !busy && (
+          <div data-rank={RANK.last}>
+            <dt>末班</dt>
+            <dd>
+              {!told.length && early.length
+                ? `去${placeText(model.packs.networks[v!.scenario.service].stations[first.d].n)}最晚 ${hm(first.amap!)} 走，比时刻表算的早 ${first.ours - first.amap!} 分钟，照早的写`
+                : core}
+              <button class="asked-do" onClick={toAmap}>
+                看核对表
+              </button>
             </dd>
           </div>
         )}
@@ -233,6 +246,46 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
   )
 }
 
+/** 先看地图上的四个圈，再点才翻到依据页 */
+const compare = () => {
+  look(true)
+  showSeen.value = true
+}
+/** 看四个圈的时候：照不照千舆，亲手拨一下，牌子、标题和派几辆车当场变 */
+function Versus() {
+  const c = carsNow.value,
+    d = denseNow.value,
+    off = loose.value,
+    gap = d?.loose == null ? 0 : d.now - d.loose
+  return (
+    <div class="live-line versus" role="status">
+      <p class="versus-pick" role="group" aria-label="站口放人快慢，照不照千舆">
+        <button aria-pressed={!off} onClick={() => (loose.value = false)}>
+          照千舆
+        </button>
+        <button aria-pressed={off} onClick={() => (loose.value = true)}>
+          不照千舆
+        </button>
+      </p>
+      <p>
+        <b>
+          {off
+            ? `${gap > 0 ? `少算约 ${about(gap)} 人` : '四个站都当一般车站'}${c ? `，只派 ${c.buses} 辆车` : ''}`
+            : c
+              ? c.need
+                ? `压到 ${about(c.target)} 人以内，要派 ${c.need.buses} 辆车`
+                : `派 60 辆车也压不到 ${about(c.target)} 人以内`
+              : '四个站的占比，最多差 2 个百分点'}
+        </b>
+      </p>
+      <p class="versus-how">
+        {small.value ? '圈旁写的是四个站各占多少人，千舆对推演。' : '圈旁写的是四个站各占多少人。'}
+        <button onClick={() => ((showSeen.value = false), toBasis('cars'))}>怎么算的</button>
+      </p>
+    </div>
+  )
+}
+
 /** short：放在标题下面时用，末班核对只说结论，不列时刻 */
 export function LiveLine({ short }: { short?: boolean } = {}) {
   const a = auto.value,
@@ -260,26 +313,8 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
       </a>
     )
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
-  /** 手机上先看地图上的四个圈，再点才翻到依据页：那一页会把地图整个盖住 */
-  const compare = () => {
-      if (!small.value) return toBasis('cars')
-      look(true)
-      showSeen.value = true
-    },
-    c = carsNow.value
-  if (small.value && seenOn.value && showSeen.value && c)
-    return (
-      <Line>
-        <button onClick={() => ((showSeen.value = false), toBasis('cars'))}>
-          <b>
-            {c.need ? `照千舆派 ${c.need.buses} 辆` : '照千舆派 60 辆也不够'}，不照
-            {c.buses ? `只派 ${c.buses} 辆` : '就不派车'}
-          </b>
-          <span class="live-more is-shown">看怎么算的</span>
-        </button>
-        <span>圈里是四个站各占多少人：千舆对推演</span>
-      </Line>
-    )
+  const c = carsNow.value
+  if (seenOn.value && showSeen.value && !open.value) return <Versus />
   const used = (found: ComponentChildren) => (
     <Line>
       <button onClick={tuned && fewer && typeof found !== 'string' ? compare : toAmap}>

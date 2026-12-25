@@ -161,6 +161,10 @@ export class Stage {
   hush = false
   /** 画千舆数设备的那几个圈，牌子换成两边的占比 */
   seen = false
+  /** 拨到「不照千舆」 */
+  loose = false
+  /** 四个圈都在画面里，牌子写在圈旁边 */
+  four = false
   /** 标题、读数、图例占着的地方，字不往那里写 */
   keepOut: Box[] = []
   /** 高德的标志和版权行，什么都不往上画 */
@@ -1299,7 +1303,7 @@ export class Stage {
           ? {
               ...x,
               count: `千舆 ${r.seen}%，推演 ${r.ours}%`,
-              tone: 'ink',
+              tone: r.off ? 'lost' : 'ink',
               notes: [],
               size: r.seen,
             }
@@ -1356,7 +1360,7 @@ export class Stage {
       name: shortName(this.venue.name),
       stay: this.stay,
       scene: this.scene,
-      signs: this.seen && this.cam.w < 600 ? [] : this.signs,
+      signs: this.seen && (this.four || this.cam.w < 600) ? [] : this.signs,
       trains,
       buses: this.whole
         ? []
@@ -1380,15 +1384,22 @@ export class Stage {
       busy: this.keepOut,
       seen: this.seen,
     })
-    if (this.seen && this.cam.w < 600 && this.low === 1) this.beside4(g)
+    if (this.seen && (this.four || this.cam.w < 600) && this.low === 1) this.beside4(g)
   }
-  /** 手机上四个圈挨得近，牌子放不下：站名和两个占比直接写在圈旁边 */
+  /** 四个圈都在画面里时挨得近，牌子放不下：站名和两个占比直接写在圈旁边 */
   private beside4(g: CanvasRenderingContext2D) {
     const at = this.signs.flatMap((x) => {
       const r = seenOf(x.name.split(' ')[0]),
         gate = this.view!.gates.find((y) => this.net.pack.stations[y.station].n === x.name.split(' ')[0])
       return r && gate
-        ? [{ name: x.name.split(' ')[0], say: `${r.seen}% 对 ${r.ours}%`, p: this.station(gate.station) }]
+        ? [
+            {
+              name: x.name.split(' ')[0],
+              say: this.cam.w < 600 ? `${r.seen}% 对 ${r.ours}%` : `千舆 ${r.seen}%，推演 ${r.ours}%`,
+              off: r.off,
+              p: this.station(gate.station),
+            },
+          ]
         : []
     })
     g.save()
@@ -1397,7 +1408,7 @@ export class Stage {
       // 右边紧挨着另一个圈的，写到左边
       const left = at.some((y) => y !== x && y.p[0] > x.p[0] + 30 && Math.abs(y.p[1] - x.p[1]) < 40),
         tx = x.p[0] + (left ? -26 : 26),
-        up = left ? -16 : 0
+        up = !left ? 0 : this.cam.w < 600 ? -16 : 8
       g.textAlign = left ? 'right' : 'left'
       for (const [text, font, dy] of [
         [x.name, `14px ${FONT}`, -20],
@@ -1407,7 +1418,7 @@ export class Stage {
         const w = g.measureText(text).width
         g.fillStyle = 'rgba(12,18,21,.82)'
         g.fillRect(left ? tx - w - 5 : tx - 5, x.p[1] + up + dy - 11, w + 10, 22)
-        g.fillStyle = night.ink
+        g.fillStyle = x.off && !dy ? night.lost : night.ink
         g.fillText(text, tx, x.p[1] + up + dy)
       }
     }

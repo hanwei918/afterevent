@@ -37,7 +37,7 @@ import { open, SHEET, small } from '../state/layout.ts'
 import { DriverMap, Night, PickupSpot } from './Extras.tsx'
 import { Fee, Fees } from './Fees.tsx'
 import { CAB_BAYS, CAB_MIN, cabsBasis, cabsSay } from '../analysis/cabs.ts'
-import { Lead, leadText } from './Lead.tsx'
+import { Lead } from './Lead.tsx'
 import { Paper } from './Paper.tsx'
 import { Skips } from './Skips.tsx'
 import { Refill } from './Refill.tsx'
@@ -297,8 +297,7 @@ export function Doc() {
         </ol>
       </details>
       <div class="doc-act no-print">
-        {/* 最上面有主按钮时，打印先让一步 */}
-        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('page')}>
+        <button class="primary" onClick={() => ask('page')}>
           {due === 'page' ? '先打印草稿' : pick === '协调会单' ? '打印协调会单' : `打印${part}`}
         </button>
         <button class="quiet" onClick={() => ask('all')}>

@@ -2,13 +2,14 @@
  *  自己配了对策以后收起来，不和标题抢 */
 import { useEffect } from 'preact/hooks'
 import { showSongs } from '../state/home.ts'
-import { FEW, LEAST, type Moves } from '../analysis/moves.ts'
+import { BUSES, EARLY, FEW, LEAST, type Moves } from '../analysis/moves.ts'
 import { small } from '../state/layout.ts'
 import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
 import { bringHome, easy, going } from '../state/finale.ts'
 import { toPage } from './Finale.tsx'
 import { ahead, planKey } from '../live/recheck.ts'
+import { seenOn, showSeen } from '../state/seen.ts'
 import { elsewhere, fallsShort, findEnough } from './enough.ts'
 import { adopt, mineText } from './Moves.tsx'
 
@@ -43,12 +44,15 @@ export function Leads() {
     const t = setTimeout(() => void movesNow(), 700)
     return () => clearTimeout(t)
   }, [s, !m])
-  if (hasLevers(s)) return null
+  // 看站口对照时只说对照这一件事
+  if (hasLevers(s) || (showSeen.value && seenOn.value)) return null
   const can = helps(m),
     /** 做了还剩很多人：直说不够，按钮换成去配一套够的 */
     short = can && fallsShort(s, m!),
     /** 几个去处，各写一句短的；点进去才讲全 */
     road = roadNow(),
+    /** 换 48 组假设也有八成压得住，同样早散要派几辆 */
+    steady = r?.sure?.rows.find((x) => x.early === (m?.mine.includes('early') ? EARLY : 0)),
     more: [string, string, () => void][] = []
   more.push([SONGS, '住在哪一站，稳妥还能听几首返场', () => showSongs()])
   more.push(['全城哪里还来得及', `1 万人的场，过了 ${hm(lead.top)} 散，全城哪个站都来不及`, elsewhere])
@@ -88,6 +92,11 @@ export function Leads() {
           >
             {going.value ? '正在派车' : short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
           </button>
+          {can && !short && steady?.buses && steady.buses > BUSES && (
+            <button type="button" class="lead-sure" onClick={() => toPage('how')}>
+              求稳要 {steady.buses} 辆，约 {Number((steady.yuan! / 1e4).toFixed(1))} 万元
+            </button>
+          )}
         </p>
       )}
       <div class="lead-go">

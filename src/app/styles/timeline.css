@@ -74,6 +74,8 @@
 .tl-song.is-home:not(:disabled):hover {
   background: var(--saved);
   color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
 }
 .tl-mode {
   display: inline-flex;
@@ -117,6 +119,12 @@
   font-size: 14px;
   font-weight: 400;
   color: var(--night-2);
+}
+/* 窄一点的电脑上只留一句，竖条是什么，鼠标停上去有 */
+@media (max-width: 1439px) {
+  .tl-say .is-full {
+    display: none;
+  }
 }
 .tl-say.is-sung {
   font-size: 16px;

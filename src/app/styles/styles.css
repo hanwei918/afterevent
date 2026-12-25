@@ -507,6 +507,9 @@ th {
 }
 .is-open .legend.has-amap {
   bottom: calc(var(--tl-h, 230px) + 34px);
+  /* 高德底图上的站名和红绿线会从字底下穿过去，垫一块实色 */
+  padding: 8px 12px;
+  background: var(--deck);
 }
 /* 单子开着时地图窄，这一句收起来：站口牌子和依据页都写着 */
 .is-open .lg-crowd {
@@ -1986,7 +1989,7 @@ tr.off td {
 .ask-play:hover {
   color: var(--night-ink);
 }
-.ask:focus-within .ask-play,
+.ask:has(input:focus) .ask-play,
 .is-open .ask-play {
   display: none;
 }

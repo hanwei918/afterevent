@@ -506,3 +506,45 @@
     );
   }
 }
+
+/* 照不照千舆，亲手拨 */
+.versus-pick {
+  display: flex;
+  gap: 1px;
+  width: max-content;
+  margin-bottom: 8px;
+}
+.app .head .versus button {
+  pointer-events: auto;
+}
+.app .night .head .versus .versus-pick button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  background: var(--flap-n);
+  color: var(--night-ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+.app .night .head .versus .versus-pick [aria-pressed='true'] {
+  background: var(--night-ink);
+  color: var(--ink);
+}
+.versus b {
+  font-size: 16px;
+}
+.versus-how {
+  color: var(--night-2);
+}
+.app .head .versus-how button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--night-ink);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

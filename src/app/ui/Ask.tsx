@@ -530,7 +530,13 @@ export function Ask() {
         </div>
       )}
       {!T.length && !small.value && (
-        <button type="button" class="ask-play" onClick={() => void replay()}>
+        <button
+          type="button"
+          class="ask-play"
+          // 一按下焦点就进了提问框这一块，例子会弹出来把它顶走，这一下就点空了
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => (e.currentTarget.blur(), void replay())}
+        >
           看大模型怎么用高德和胡不归
         </button>
       )}

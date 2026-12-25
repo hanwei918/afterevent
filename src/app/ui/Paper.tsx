@@ -88,6 +88,8 @@ function Bar({ to, most, s }: { to: number; most?: number | null; s: Scale }) {
   )
 }
 
+/** 手机上表头收起来，这两格前面写一个短名字 */
+const SHORT: Record<string, string> = { 最晚: '最晚', 不批会怎样: '不批' }
 function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
   const w = widthOf(b),
     to = b.bars?.to ?? [],
@@ -121,6 +123,7 @@ function Part({ b, s, wait }: { b: Block; s?: Scale; wait?: string }) {
               {row.map((x, j) => (
                 <td
                   key={j}
+                  data-say={x ? SHORT[b.head?.[j] ?? ''] : undefined}
                   class={
                     b.head?.[j] === '签字'
                       ? 'is-sign'

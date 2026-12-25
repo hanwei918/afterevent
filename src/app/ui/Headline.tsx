@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import {
   about,
   bare,
@@ -31,6 +31,7 @@ import { canKeep, dropCarried, keepCrowd, kept, moveTo, tooMany, type Carried } 
 import { fieldSay } from '../live/field.ts'
 import { autoNote, shortName } from '../state/spot.ts'
 import { Finder } from './Finder.tsx'
+import { loose } from '../state/seen.ts'
 import { Leads } from './Leads.tsx'
 import { Why } from './Why.tsx'
 import { LiveLine } from './LiveLine.tsx'
@@ -55,6 +56,16 @@ const nameOf = (k: Carried): string =>
   k === 'attendance' ? '观众人数' : k === 'end' ? '散场时刻' : DOUBTS.find((d) => d.key === k)!.name
 
 const sum = (a: ArrayLike<number>) => Array.prototype.reduce.call(a, (n: any, x: any) => n + x, 0) as number
+/** 从下往上收，收到底边不碰时间轴为止 */
+function trim(el: HTMLElement) {
+  const xs = [...el.querySelectorAll<HTMLElement>('.lead-go, .live-line:not(.asked, .versus)')]
+  for (const x of xs) x.style.visibility = ''
+  const box = el.closest('.night'),
+    tl = box?.parentElement?.querySelector('.tl')
+  if (small.peek() || !tl) return
+  const line = tl.getBoundingClientRect().top - 6
+  for (const x of xs) if (x.getBoundingClientRect().bottom > line) x.style.visibility = 'hidden'
+}
 export function Headline() {
   const s = facing.value,
     now = told.value
@@ -102,6 +113,8 @@ export function Headline() {
     /** 下雨比不下雨多几个人 */
     wet = ok && now && same(dryNow.value?.of, s) ? now.now - dryNow.value!.dry : 0,
     d = ok ? denseNow.value : null,
+    /** 看站口对照时拨到「不照千舆」 */
+    plain = loose.value ? d?.loose : null,
     /** 再晚 10 分钟、加密不跟着往后撑，多几个人 */
     held = d && matters(d) ? gap(d.now, d.hold) : null,
     c = ok ? curveNow.value : null,
@@ -126,6 +139,21 @@ export function Headline() {
     const el = head.current!,
       see = new ResizeObserver(() => el.parentElement!.style.setProperty('--head-h', `${el.offsetHeight}px`))
     see.observe(el)
+    return () => see.disconnect()
+  }, [])
+  // 矮屏上左边这一栏放不下时，最后几行整行收起，不切掉半行
+  useLayoutEffect(() => {
+    trim(head.current!)
+  })
+  useEffect(() => {
+    const again = () => trim(head.current!),
+      see = new ResizeObserver(again),
+      night = head.current!.closest('.night')!
+    see.observe(night)
+    see.observe(head.current!)
+    // 时间轴展开、收起，留给左边的高也跟着变
+    const tl = night.parentElement!.querySelector('.tl')
+    if (tl) see.observe(tl)
     return () => see.disconnect()
   }, [])
   const keyed = useRef(false)
@@ -270,10 +298,21 @@ export function Headline() {
         ref={title}
         style={{ minHeight: calm ? `${high.current}px` : '' }}
       >
-        {t ? <Answer t={t} /> : '正在算……'}
+        {t && plain != null ? (
+          <>
+            <span class="bit">演示，不照千舆：</span>
+            <span class="bit">
+              只算得出约 <b class="big">{about(plain)}</b> 人
+            </span>
+          </>
+        ) : t ? (
+          <Answer t={t} />
+        ) : (
+          '正在算……'
+        )}
       </h1>
       {small.value && !overview.value && !songsOn.value && <NowBig />}
-      {why && <p class="head-why">{why}</p>}
+      {why && plain == null && <p class="head-why">{why}</p>}
       <p class={`head-ten${sung || finale.value === 'home' ? ' is-off' : ''}`}>
         {sung
           ? null
@@ -288,7 +327,7 @@ export function Headline() {
                   : cut(tenText(ten, s.buses > 0, nextTwenty.value, held)).map((x) => <span class="bit">{x}</span>)}
       </p>
       <p class="head-song">{!songsOn.value && <SongsRow find={() => setFind('home')} />}</p>
-      <p class="head-band">{t ? <Why t={t} ok={ok} /> : ' '}</p>
+      <p class="head-band">{t && plain == null ? <Why t={t} ok={ok} /> : ' '}</p>
       {v.auto && (
         <p class="head-auto">
           {(!calm && fieldSay(ok && now && !hasLevers(s) ? now.now : null, about)) || autoNote(v.name)}

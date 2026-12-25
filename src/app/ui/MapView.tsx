@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks'
-import { seenOn, showSeen } from '../state/seen.ts'
+import { loose, seenOn, showSeen } from '../state/seen.ts'
 import { effect, signal } from '@preact/signals'
 import { Stage, type MapData } from '../map/stage.ts'
 import { aim, distAt, flight, ground, pace, scaleOf, zoomOf, type Camera } from '../map/camera.ts'
@@ -44,6 +44,7 @@ const sameAs = (s: Scenario) => JSON.stringify({ ...s, rev: 0, walks: 0 })
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 手机上标题底下、按钮上面剩的那一块 */
 function seenRoom(el: HTMLElement) {
+  if (!small.peek()) return { l: el.clientWidth * 0.49, t: 180, r: 400, b: 60 }
   const b = el.getBoundingClientRect(),
     low = document.querySelector('.head .live-line')?.getBoundingClientRect().bottom ?? b.top + b.height * 0.4
   return { l: 70, t: low - b.top + 76, r: 70, b: 40 }
@@ -256,8 +257,8 @@ export function MapView({ data }: { data: MapData }) {
         const one = small.peek() && talking.peek() ? st.trip(pad()) : null
         return glide(one ?? st.city(pad()), 0, still() ? 0 : ms)
       }
-      // 手机上对照千舆：四个圈都要装得下，镜头拉高
-      if (small.peek() && showSeen.peek() && seenOn.peek()) {
+      // 对照千舆：四个圈都要装得下，镜头拉高
+      if (showSeen.peek() && seenOn.peek()) {
         const v = shown.peek()!,
           at = [...v.gates.map((g) => st.spot(g.station)), st.venuePoint]
         run = undefined
@@ -349,7 +350,7 @@ export function MapView({ data }: { data: MapData }) {
         now = sameAs(s)
       if (now !== was) {
         was = now
-        if (small.peek()) showSeen.value = false
+        showSeen.value = false
         // 采用、退回对策时，路线卡先收起来，别挡着标题上变了的数
         if (hasLevers(s) || helped) selected.value = -1
         helped = hasLevers(s)
@@ -361,6 +362,8 @@ export function MapView({ data }: { data: MapData }) {
       st.whole = overview.value
       st.hush = !st.whole && !!shown.value && atCrest(shown.value)
       st.seen = seenOn.value
+      st.loose = loose.value
+      st.four = showSeen.value
       st.hover = hover.value
       st.selected = selected.value
       const v = shown.value,
@@ -453,7 +456,7 @@ export function MapView({ data }: { data: MapData }) {
       const on = showSeen.value
       if (on === circled) return
       circled = on
-      if (small.peek() && shown.peek() && landed.peek()) requestAnimationFrame(() => refit(700))
+      if (shown.peek() && landed.peek()) requestAnimationFrame(() => refit(700))
     })
     let had = false
     const stopSolo = effect(() => {

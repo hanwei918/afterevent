@@ -693,10 +693,13 @@ function endsOf(q: Slot, f: Frame, name: (i: number) => string, paper: Paper, sl
   for (const e of [...ends].sort((a, b) => a.at - b.at)) {
     const put = (text: string[], ds: number[]) => {
       const at = paper.write(text, 12.5, (w, h) =>
-        ds.map((d): Pt => {
-          const y = row(e, d, h)
-          return [Math.max(reach(y, 'last', h)[1] + 9, Math.min(f.x(e.at) + 9, f.w - f.right - w - 4)), y]
-        }),
+        ds
+          .map((d): Pt => {
+            const y = row(e, d, h)
+            return [Math.max(reach(y, 'last', h)[1] + 9, Math.min(f.x(e.at) + 9, f.w - f.right - w - 4)), y]
+          })
+          // 右边写不全的不算有地方，换个写法或者写到线的左边
+          .filter(([x]) => x + w <= f.w - f.right),
       )
       return !!at && !!out.push(at)
     }

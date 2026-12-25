@@ -373,7 +373,12 @@ function Hint({ v }: { v: View | null }) {
     return small.value ? (
       <>横拖时间轴，看某一刻；拖「散场」，换个时间散场。</>
     ) : (
-      <>一根竖条一班车，越高上的人越多，红的是末班{greenIn(v) && '，绿的是多开的'}。横拖看某一刻，拖「散场」换时间。</>
+      <>
+        <span class="is-full">
+          一根竖条一班车，越高上的人越多，红的是末班{greenIn(v) && '，绿的是多开的'}。横拖看某一刻，
+        </span>
+        拖「散场」换时间。
+      </>
     )
   if (go) {
     const net = model.network(v.scenario),
