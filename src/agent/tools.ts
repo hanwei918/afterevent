@@ -83,8 +83,8 @@ export interface Ctx {
   hint?: string
   /** 派车前先请高德查好行车时间，返回一句说明；没接高德时没有。设定里还没定派几辆时，把常见的几档都查上。full 是连哪几班、最堵哪一段一起说 */
   refine?: (s: Scenario, c: Ctx, full?: boolean) => Promise<string | null>
-  /** 高德给这个片区的末班更早时，照它最晚几点走出场馆；不早、没核过是 null。网页里用已经核过的，命令行里现查 */
-  earlier?: (d: number, v: View, c: Ctx) => Promise<number | null>
+  /** 高德给这个片区的末班更早时，照它最晚几点走出场馆；不早的是一句话，说查到了什么；没核过是 null。网页里用已经核过的，命令行里现查 */
+  earlier?: (d: number, v: View, c: Ctx) => Promise<number | string | null>
   /** 高德核过的几个片区加起来：查了几个、几个比我们早、照它走再多几个人。一个都没查过是 null */
   heeded?: (v: View) => { places: number; early: number; more: number } | null
   /** 每一次对外调用都报一声，界面据此列出「它查了什么」 */
@@ -1981,7 +1981,8 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
       : (p.note ?? '')
   if (v.demand[d] <= 0) return { text: `${from}${home}就在${venue}附近，走路就能到，不受末班车影响。`, station: d }
   const own = lastOf(c.model, v, d),
-    amap = own.strict >= 0 ? await c.earlier?.(d, v, c) : null,
+    told0 = own.strict >= 0 ? await c.earlier?.(d, v, c) : null,
+    amap = typeof told0 === 'number' ? told0 : null,
     y = amap == null ? own : heed(own, amap),
     /** 高德给的末班更早的，照早的走，这一场别处写的也是这个时刻 */
     x = y === own ? own : { ...y, plan: (y.at !== own.at && y.at >= 0 && c.model.journey(s, d, y.at)) || own.plan },
@@ -2050,8 +2051,12 @@ async function exitOf(c: Ctx, p: Spot, leave: number | null): Promise<ToolResult
     text = `${who}，去${p.name}，${x.sure > s.end ? `${hm(x.sure)} 前出来才稳妥` : '散场就得马上走，一分钟余量都没有'}。${hm(x.sure)} 到 ${hm(x.at)} 之间出来，要看排队，不一定赶得上。\n最晚 ${hm(x.at)} 走出场馆${near}，这样坐：${how(x.plan)}。${whole && `${whole}。`}${miss}`
   else
     text = `${who}，去${p.name}最晚 ${hm(x.at)} 走出场馆${part || (spare > 0 && spare <= 60 ? `，也就是散场后 ${spare} 分钟内` : '')}。${queue || (v.stranded[d] < 1 ? '按这场的人流，这里的人都能赶上。' : '')}最后一种坐法：${how(x.plan)}。${miss}`
-  if (x !== own)
-    text += `这是照高德的末班倒推的，它比我们早 ${own.strict - x.strict} 分钟，稳妥起见信早的那个；我们按逐班时刻表算是 ${hm(own.strict)}。`
+  if (x !== own) {
+    // 高德改了答案的，紧跟在时刻后面说，不留到最后
+    const why = `这是照高德的末班倒推的，比我们按逐班时刻表算的 ${hm(own.strict)} 早 ${own.strict - x.strict} 分钟，稳妥起见信早的那个。`,
+      cut = text.indexOf('。', text.indexOf(hm(x.at))) + 1
+    text = cut > 0 ? text.slice(0, cut) + why + text.slice(cut) : text + why
+  } else if (typeof told0 === 'string') text += told0
   // 时刻是靠还没谈成的延时、加开撑起来的，要说明白，并给出没有它们时的时刻
   const pub = official(s),
     plan = [...measures(c, { ...s, buses: 0 }), ...told({ notice: (s.notice ?? []).filter((y) => !pub.includes(y)) })]
@@ -2102,7 +2107,8 @@ async function songsLeft(c: Ctx, p: Spot): Promise<string> {
   if (v.demand[p.station] <= 0) return ''
   const own = lastOf(c.model, v, p.station),
     // 高德的末班更早，首数也照早的数，和后面「最晚几点走」是同一个时刻
-    amap = own.strict >= 0 ? ((await c.earlier?.(p.station, v, c)) ?? null) : null,
+    told0 = own.strict >= 0 ? await c.earlier?.(p.station, v, c) : null,
+    amap = typeof told0 === 'number' ? told0 : null,
     x = amap == null ? own : heed(own, amap),
     { safe, most, ride } = stayOf(c.model, v, p.station, amap)
   if (ride != null) return `听完返场再走也行：${p.name}离场馆直线约 ${ride.toFixed(1)} 公里，骑车或打车就能到。`

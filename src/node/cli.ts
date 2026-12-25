@@ -1,4 +1,4 @@
-/** 命令行：afterevent "工体 6 万人 23:00 散场，回龙观的人最晚几点走" */
+/** 命令行：afterevent "鸟巢 6 万人 22:00 散场，住天通苑最晚几点走" */
 import { answer } from '../agent/agent.ts'
 import { ArgError, callTool, nearTool, TOOLS } from '../agent/tools.ts'
 import { makeContext } from './context.ts'
@@ -9,7 +9,7 @@ c.thorough = true
 const HELP = `胡不归：散场末班车推演
 
 用法
-  afterevent "一句话"                 例如 afterevent "工体 6 万人 23:00 散场，回龙观的人最晚几点走"
+  afterevent "一句话"                 例如 afterevent "鸟巢 6 万人 22:00 散场，住天通苑最晚几点走"
   afterevent "一句；再一句"             连着问，后一句沿用前一句的设定
   afterevent <工具名> '<JSON 参数>'   直接调用某个工具，返回 JSON
   afterevent tools                    列出全部工具和参数，JSON

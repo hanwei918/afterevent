@@ -13,7 +13,7 @@ import { about, lessOf, placeText } from '../app/text/text.ts'
 import { AmapRest, type Drive, type LngLat } from '../amap/rest.ts'
 import { amapMcp } from '../amap/mcp.ts'
 import { dateFor } from '../amap/date.ts'
-import { verify } from '../amap/verify.ts'
+import { heldSay, verify } from '../amap/verify.ts'
 import { startSay } from '../amap/parking.ts'
 import { examine, holds, recheckMore, recheckSay, reroute, whenSay, type Trial } from '../amap/recheck.ts'
 import { beijing, type Ctx } from '../agent/tools.ts'
@@ -52,7 +52,7 @@ export function makeContext(env: Record<string, string | undefined> = process.en
 
 /** 查一个片区最晚几点走时，顺手请高德按同一天倒推一遍，更早就照它。同一场同一个片区二十分钟内不重查；查不成就用自己算的 */
 function asker(): NonNullable<Ctx['earlier']> {
-  const known = new Map<string, { at: number; t: number | null }>()
+  const known = new Map<string, { at: number; t: number | string | null }>()
   return async (d, v, c) => {
     const s = v.scenario
     // 有公告、延了时的场次，高德不知道，不能拿来往早里改
@@ -66,7 +66,12 @@ function asker(): NonNullable<Ctx['earlier']> {
       date,
     })
     const r = await verify(c.rest, c.model, s, d, v.cliffExit[d], date).catch(() => null),
-      t = r?.exit != null && r.amap != null && r.ours > r.amap ? r.exit : null
+      t =
+        r?.exit != null && r.amap != null && r.ours > r.amap
+          ? r.exit
+          : r
+            ? heldSay(r.amap == null || r.ours < 0 ? null : Math.round(r.amap - r.ours))
+            : null
     if (r) known.set(key, { at: Date.now(), t })
     return t
   }

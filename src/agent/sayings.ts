@@ -183,7 +183,7 @@ const AMAP_NIGHT =
     /(?:高德|地图|导航)[^，。]{0,8}(?:半夜|凌晨|深夜|[一两]点|末班(?:车)?(?:过|以?后|没)|停运|收车|晚上)[^，。]{0,8}(?:地铁|坐|有车|方案|走)|(?:半夜|凌晨|深夜|停运|末班过)[^，。]{0,10}(?:高德|地图|导航)[^，。]{0,8}(?:地铁|坐|有车|方案)|(?:高德|地图|导航)[^，。]{0,4}(?:还|仍|照样)[^，。]{0,4}(?:有|给|能坐)[^，。]{0,3}地铁/,
   TRUST = /^(?:那|到底|我|该|应该)*(?:信谁|信哪|听谁|是真的|对不对|准不准|准吗|能信吗|靠谱吗|为什么|怎么回事|不一样)/
 async function amapNightText(c: Ctx): Promise<string> {
-  return `信末班时刻。公交规划在停运以后也可能给出坐地铁的方案：我们 12 月 24 日凌晨 1:29 问过，它给了，也没有停运提示。所以末班这件事，这里按逐班时刻表算，再${c.rest ? '拿高德各站的末班核对' : '和高德写的首末班对过，28 条线最多差 1 分钟'}。说出你住哪一站，我查最晚几点走出场馆。`
+  return `信末班时刻。公交规划在停运以后也可能给出坐地铁的方案：我们 12 月 24 日凌晨 1:29 问过，它给了，也没有停运提示。所以末班这件事，这里按逐班时刻表算，再${c.rest ? '拿高德各站的末班核对' : '和高德写的首末班对过，28 条线的首末站最多差 1 分钟'}。说出你住哪一站，我查最晚几点走出场馆。`
 }
 
 // ── 核对高德的末班 ──
@@ -491,7 +491,7 @@ export async function rainText(c: Ctx, plan = false, more: RainWith = {}): Promi
   const own = t.tiers.find((x) => !x.trains && x.buses > 0),
     few = await left({ ...bare, buses: BUSES }),
     head = own
-      ? `要派 ${own.buses} 辆接驳车：${own.what}，剩约 ${about(own.left)} 人，包车约 ${money(own.yuan)}。时刻不动、只派 ${BUSES} 辆，剩约 ${about(few)} 人。`
+      ? `要派 ${own.buses} 辆接驳车：${own.what}，剩约 ${about(own.left)} 人${own.left > t.target && about(own.left) !== about(t.target) ? `，还没压到 ${about(t.target)} 人的目标` : ''}，包车约 ${money(own.yuan)}。时刻不动、只派 ${BUSES} 辆，剩约 ${about(few)} 人。`
       : slow <= t.target
         ? `可以不派车：赶不上的人不到坐地铁的 5%。想稳一点，派 ${BUSES} 辆，剩约 ${about(few)} 人。`
         : `光靠早散和派车压不到坐地铁的 5%；派 ${BUSES} 辆，剩约 ${about(few)} 人。`
