@@ -69,7 +69,7 @@ import {
 import { shareMap, type ShareLine } from '../amap/share.ts'
 import { whereText } from './where.ts'
 import { onPlan } from './onplan.ts'
-import { lotNamed, lotsOf, yardFor } from './yard.ts'
+import { lotNamed, lotsOf, yardFor, type Yard } from './yard.ts'
 import { yardOf } from '../amap/parking.ts'
 
 export interface Ctx {
@@ -1669,7 +1669,14 @@ export const TOOLS: Tool[] = [
       const v = await view(c, c.event)
       if (!(c.event.buses > 0)) throw new Error('现在的方案里没有接驳车，先说要派多少辆，例如「派 20 辆接驳车」。')
       if (!v.shuttle?.stops.length) throw new Error('这场几乎没有人赶不上，接驳车用不上，也就没有路线。')
-      const [title, lines] = shuttleLines(c.model, v),
+      // 上客点没定的，和配方案、查行车时间用同一处停车场入口，免得两个答案的起点对不上
+      const yard =
+          c.event.pickup || !c.rest
+            ? null
+            : await yardFor(c.rest, c.model.venue(c.event.venue), c.event, () =>
+                c.log?.('高德 Web 服务', 'place/around', { venue: c.model.venue(c.event.venue).name, radius: 1500 }),
+              ),
+        [title, lines] = shuttleLines(c.model, v, yard),
         links = lines.map((l) => ({ to: l.title, url: driveUri(l.stops[0], l.stops[1]) }))
       let whole: string | null = null,
         why = ''
@@ -1681,7 +1688,9 @@ export const TOOLS: Tool[] = [
         }
       const from = c.event.pickup
         ? ''
-        : '上客点还没定，链接先从场馆中心点起。说一句「上客点定在某某停车场」就从那里起。'
+        : yard
+          ? `上客点还没和场地方敲定，链接暂按「${yard.name}」入口起步。定下来了，说一句「上客点定在某某停车场」就从那里起。`
+          : '上客点还没定，链接先从场馆中心点起。说一句「上客点定在某某停车场」就从那里起。'
       return {
         text: `${whole ? `全部线路在一张高德专属地图里，用手机上的高德地图打开：${whole}\n` : why ? `专属地图没做成（${why}），先用逐条的导航链接。\n` : ''}${links.map((l) => `${l.to}：${l.url}`).join('\n')}\n${from}高德按小客车算路，大巴的限高、限行和停靠要由车队核对。`,
         data: { links, map: whole },
@@ -2799,11 +2808,11 @@ function areaSay(c: Ctx, v: View, p: Spot): string {
 }
 
 /** 接驳方案 → 专属地图的标题和线路 */
-export function shuttleLines(model: Model, v: View): [string, ShareLine[]] {
+export function shuttleLines(model: Model, v: View, yard?: Yard | null): [string, ShareLine[]] {
   const s = v.scenario,
     venue = model.venue(s.venue),
     S = model.packs.networks[s.service].stations,
-    from = s.pickup ?? { name: bareText(venue.full), lng: venue.lng, lat: venue.lat }
+    from = s.pickup ?? yard ?? { name: bareText(venue.full), lng: venue.lng, lat: venue.lat }
   return [
     `${venue.name}散场接驳`,
     v.shuttle!.stops.map((x) => ({
