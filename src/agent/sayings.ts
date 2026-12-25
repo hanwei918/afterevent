@@ -216,8 +216,8 @@ export async function verifyText(c: Ctx): Promise<string> {
   return `没说去哪，先查赶不上的人最多的几处。\n${out.join('\n')}\n${known}`
 }
 
-/** 真改了设定的回答，第一句写清改了什么。没改就是空 */
-export function changedText(c: Ctx, was: Scenario): string {
+/** 真改了设定的回答，第一句写清改了什么。没改就是空。told 是这句话里先说的原定散场时刻 */
+export function changedText(c: Ctx, was: Scenario, told?: number): string {
   const s = c.event,
     out: string[] = [],
     pct = (x: number) => `${Math.round(x * 100)}%`,
@@ -231,7 +231,7 @@ export function changedText(c: Ctx, was: Scenario): string {
   else if (was.service !== s.service) out.push(`换成${s.service === 'weekend' ? '周末' : '工作日'}的时刻表`)
   if (!moved) {
     // 这一句里先说了原定几点散，又给早散的，从这次说的那个钟点算起
-    from('散场', hm(sooner(s) && planned(s) !== planned(was) ? planned(s) : was.end), hm(s.end))
+    from('散场', hm(told ?? (sooner(s) && planned(s) !== planned(was) ? planned(s) : was.end)), hm(s.end))
     from('人数', num(was.attendance), num(s.attendance))
   }
   from('坐地铁的比例', pct(was.metroShare), pct(s.metroShare))

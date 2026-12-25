@@ -229,7 +229,7 @@ async function byRules(c: Ctx, text: string, steps: Step[]): Promise<Answer> {
     )
   }
   // 真改了设定的，第一句写清改了什么；后面就不能再说「设定没有动」
-  const lead = spaced(changedText(c, was)),
+  const lead = spaced(changedText(c, was, calls.find((x) => x.from != null)?.from)),
     told = lead ? out.map((x) => x.replace(/(?:这里只是比较，)?这一场的设定没有动/g, '这里只是试算，对策没有动')) : out
   // 问够不够、问怎么办的，第一行先给结论，改了什么排在后面
   const say = told.join('\n\n'),

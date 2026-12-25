@@ -57,6 +57,8 @@ export interface Call {
   quiet?: boolean
   /** 这句是结论，排到最前面 */
   first?: boolean
+  /** 这一句里先说的原定散场时刻，早散、晚散从它算起 */
+  from?: number
 }
 
 const DIGIT: Record<string, number> = {
@@ -117,6 +119,11 @@ export const LINE =
 const TIME =
   '(凌晨|半夜|午夜|下午|上午|早上)?(\\d{1,2}|[零〇一二两三四五六七八九十]+)(?::(\\d{2})|[点时](?:(半|一刻|三刻|整|钟)|(\\d{1,2}|[零一二三四五六七八九十]+)(?![\\d.]*[万千百多辆列%人成号个条])分?)?)'
 export const SPAN = `半个?小时|一刻钟|${N}个半小时|${N}个?小时|${N}分钟?`
+/** 「早散 10 分钟」「晚 20 分钟结束」 */
+const SHIFT = new RegExp(
+  `(?:提前|早|推迟|延后|晚)(?:(?:散场?|结束|收场?)个?(?<a>${SPAN})|(?<b>${SPAN})(?:散|结束|收))`,
+  'g',
+)
 
 /** 「晚半小时收车」是请地铁延时；「最晚几点停运」「今晚几点收车」是在问，晚字后面不是时长 */
 const LATER = `晚(?:一?点|一?些|(?:${SPAN}))`,
@@ -1568,23 +1575,33 @@ function parse(c: Ctx, raw: string): Call[] | null {
     // 「地铁晚点 10 分钟」说的是列车，不是散场
     stuck = has(/(地铁|列车|号线|末班车?)[^，。]{0,4}(晚点|误点|延误)/)
   const tenMore = has(/(再晚|每晚|多拖|每拖|晚|多等)(十|10)分钟[^，。]{0,8}(多|影响|怎|差|区别|会)/)
+  // 「早散 10 分钟」「晚 20 分钟结束」：往哪头挪、挪多少，说几处算几处
+  const shifts = longer
+      ? []
+      : [...whole.matchAll(SHIFT)].map((x) => (/提前|早/.test(x[0]) ? -1 : 1) * spanOf(x.groups!.a ?? x.groups!.b)!),
+    // 「早散 10 分钟和早散 20 分钟差多少」：两个都是挪过的，互相比
+    pair = shifts.length === 2 && shifts[0] !== shifts[1] && has(/比较|对比|哪个|还是|区别|差|相比|多多少|少多少|比/)
   // 「再晚半小时会多多少人」要的是差值：两个时刻一起算，不改设定
   const gap =
     mins != null &&
     !longer &&
     !tenMore &&
-    has(/多出?多少|多几|少多少|能少|差多少|增加多少|减少多少/) &&
+    (has(/多出?多少|多几|少多少|能少|差多少|增加多少|减少多少/) ||
+      (shifts.length > 0 && has(/多(送|救|走|回)[^，。]{0,3}(多少|几)/))) &&
     (later >= 0 || sooner.test(whole))
   /** 说到的时长用上了没有：没用上的，最后要讲明没有算进去 */
   let timed =
     !!push ||
     tenMore ||
     gap ||
+    pair ||
     ran ||
     whole2 ||
     hold ||
     (ev.end != null && has(/迟到|(开场|开演|开赛)[^，。]{0,4}(晚|推迟|延)/))
+  let from: number | undefined
   if (push) range = [endNow, endNow + push]
+  else if (pair) range = [endNow + Math.min(...shifts), endNow + Math.max(...shifts)]
   else if (fewer) {
     if (me || has(/走|退|不(听|看)了/)) leave = endNow - songs! * SONG
     else range = [endNow - songs! * SONG, endNow]
@@ -1636,20 +1653,11 @@ function parse(c: Ctx, raw: string): Call[] | null {
     timed = ev.end != null
   }
   // 「22:30 散场，早散 10 分钟」：先说原定几点，再说挪多少，两句都算。「22:20 散，比原定早 10 分钟」已经挪过了，不再减
-  else if (
-    ev.end != null &&
-    real.length === 1 &&
-    !timed &&
-    !longer &&
-    leave == null &&
-    (m = new RegExp(
-      `(?<way>提前|早|推迟|延后|晚)(?:(?:散场?|结束|收场?)个?(?<a>${SPAN})|(?<b>${SPAN})(?:散|结束|收))`,
-    ).exec(whole)) &&
-    m.index > real[0].at
-  ) {
-    const n = spanOf(m.groups!.a ?? m.groups!.b)!
-    if (!has(/比(原|计划|本来|平时)|已经/))
-      ev.end = clockText(spanEnd(ev.end) + (/提前|早/.test(m.groups!.way) ? -n : n))
+  else if (ev.end != null && real.length === 1 && !timed && leave == null && shifts.length === 1) {
+    if (!has(/比(原|计划|本来|平时)|已经/)) {
+      from = spanEnd(ev.end)
+      ev.end = clockText(from + shifts[0])
+    }
     timed = true
   }
   // 说的就是那一场（跨年夜，或者已经过去的公布过的场次），没说时刻和人数，就用那场的
@@ -2793,6 +2801,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
     )
       calls.unshift({ name: 'simulate_event', args: more })
   }
+  if (from != null && calls[0]) calls[0].from = from
   if (
     !calls.length &&
     (has(PLAIN) || has(/总结|概括|一句话|结论|说重点|算一(下|遍|次)|散场(后)?(会)?(怎么样|怎样|如何)|影响/))
