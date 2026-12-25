@@ -1635,6 +1635,23 @@ function parse(c: Ctx, raw: string): Call[] | null {
     else if (sooner.test(whole)) ev.end = clockText(c.event.end - mins)
     timed = ev.end != null
   }
+  // 「22:30 散场，早散 10 分钟」：先说原定几点，再说挪多少，两句都算。「22:20 散，比原定早 10 分钟」已经挪过了，不再减
+  else if (
+    ev.end != null &&
+    real.length === 1 &&
+    !timed &&
+    !longer &&
+    leave == null &&
+    (m = new RegExp(
+      `(?<way>提前|早|推迟|延后|晚)(?:(?:散场?|结束|收场?)个?(?<a>${SPAN})|(?<b>${SPAN})(?:散|结束|收))`,
+    ).exec(whole)) &&
+    m.index > real[0].at
+  ) {
+    const n = spanOf(m.groups!.a ?? m.groups!.b)!
+    if (!has(/比(原|计划|本来|平时)|已经/))
+      ev.end = clockText(spanEnd(ev.end) + (/提前|早/.test(m.groups!.way) ? -n : n))
+    timed = true
+  }
   // 说的就是那一场（跨年夜，或者已经过去的公布过的场次），没说时刻和人数，就用那场的
   const known = ev.date
     ? CASES.find((k) => k.date === ev.date && c.model.venue(k.set.venue!).name === (ev.venue ?? venue.name))
