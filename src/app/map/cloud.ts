@@ -675,6 +675,10 @@ export class Cloud {
     this.layers = this.layers.filter((l) => l.id !== id)
   }
 
+  /** 已经有东西可看了 */
+  get drawn() {
+    return this.layers.length > 0
+  }
   /** 正点着的街区和全城都齐了没有 */
   get full() {
     return ['city', this.hot].every((id) => !id || !SRC[id] || this.layers.some((l) => l.id === id))

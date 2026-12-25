@@ -36,12 +36,12 @@ interface Found {
 }
 
 const km = (a: LngLat, b: LngLat): number => distKm(a[0], a[1], b[0], b[1])
-const middle = (venue: string): LngLat => {
+export const middle = (venue: string): LngLat => {
   const v = model.venue(venue)
   return [v.lng, v.lat]
 }
 /** 场馆周边算得到的几个站，在哪 */
-const stopsOf = (venue: string): { name: string; at: LngLat }[] =>
+export const stopsOf = (venue: string): { name: string; at: LngLat }[] =>
   model.venue(venue).access.flatMap((a) => {
     const s = packs.peek()!.networks.weekend.stations.find((x) => x.n === a.station)
     return s?.x == null ? [] : [{ name: a.station, at: [s.x, s.y!] as LngLat }]

@@ -207,6 +207,8 @@ export interface Core {
   /** 这一场叫什么，没起名就没有 */
   name?: string
   date?: string
+  /** 坐到离家最近那一站几公里以内，算能到家 */
+  home: number
   /** 制表这天 */
   today: string
   /** 公告里提了、班次没公布的公交专线：要找公交集团问什么 */
@@ -2357,6 +2359,7 @@ export function runsheet(model: Model, base: View, v: View, x: Extra = {}): Runs
     empties: spare.length ? { lines: spareLines, trains: spare.length } : null,
     buses: bus ? s.buses : 0,
     idle: bus ? idle : 0,
+    home: s.lastMile,
     bays: peak,
     pickup: s.pickup?.name ?? null,
     walk,

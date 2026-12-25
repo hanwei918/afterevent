@@ -1,7 +1,8 @@
 /** 「依据」页：先说为什么要算这笔账，再说核对过什么、说明不了什么、误差多大，最后才是可以改的假设。
  *  字尽量少：每条一句结果、一句局限，怎么比的点开看 */
 import { useState } from 'preact/hooks'
-import { about, denseNow, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { about, carsNow, denseNow, model, num, packs, scenario, set, shown } from '../state/store.ts'
+import { short as shortOf } from '../analysis/cars.ts'
 import { bareOf, DEFAULTS, typical, type Scenario } from '../state/scenario.ts'
 import { lineText } from '../text/text.ts'
 import { FIT, parseGates, tune, type Tuned as Fit } from '../analysis/tune.ts'
@@ -93,8 +94,18 @@ const ALL = LAYERS.reduce((n, x) => n + proofsOf(x.id).length, 0)
 function Gist() {
   const d = denseNow.value,
     gap = d?.loose != null ? d.now - d.loose : 0,
+    c = carsNow.value,
+    less = c ? shortOf(c) : 0,
     list: [string, string, string][] = [
-      ['amap', `高德用在 ${AMAP_COUNT} 处`, gap >= 50 ? `拿掉它，这一场少算约 ${about(gap)} 人` : LINES_SAY],
+      [
+        'amap',
+        `高德用在 ${AMAP_COUNT} 处`,
+        less > 0
+          ? `不照千舆定站口，这一场会少派 ${less} 辆接驳车`
+          : gap >= 50
+            ? `拿掉它，这一场少算约 ${about(gap)} 人`
+            : LINES_SAY,
+      ],
       ['checked', `核对过 ${ALL} 条`, gap >= 50 ? LINES_SAY : '每条都写明说明不了什么'],
       ['ahead', '三场预测已经写下', '还没开演，写下以后不改，过了那一晚再对'],
     ]

@@ -43,7 +43,7 @@ export function PageSwitch() {
   )
 }
 
-/** 两页标题上面的同一行。产品名只在竖脊收起来的手机上写 */
+/** 两页标题上面的同一行。前面写产品名 */
 export function TopLine() {
   return (
     <div class="head-top">

@@ -2,6 +2,7 @@
  *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { playing, whole } from '../state/playback.ts'
 import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
 import type { Scenario } from '../state/scenario.ts'
 import { tunedOf } from '../analysis/dense.ts'
@@ -248,6 +249,8 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
 
 /** 先看地图上的四个圈，再点才翻到依据页 */
 const compare = () => {
+  // 正在播放的先停下，不然圈一出来就被收掉
+  if (playing.peek()) whole()
   look(true)
   showSeen.value = true
 }

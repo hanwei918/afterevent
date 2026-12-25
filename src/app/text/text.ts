@@ -51,6 +51,9 @@ export function whyText(all: number, late: number): string | null {
     ? `约 ${about(queue)} 人出来时还有车，是排队排过了末班`
     : `约 ${about(late)} 人出来就没车了，约 ${about(queue)} 人是排队排过了末班`
 }
+/** 怎么算到家。首屏的说明、协调会单和「谁赶不上」是同一个口径 */
+export const homeText = (km: number): string =>
+  `能坐到离家最近那一站 ${km} 公里以内的，都算能到家，最后一段走路、骑车或短途打车`
 export const bandText = (r: { low: number; high: number } | null): string =>
   !r
     ? '仿真估算，范围正在算'

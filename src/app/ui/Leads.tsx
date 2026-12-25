@@ -92,7 +92,7 @@ export function Leads() {
           >
             {going.value ? '正在派车' : short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
           </button>
-          {can && !short && steady?.buses && steady.buses > BUSES && (
+          {can && !short && !easy.value && steady?.buses && steady.buses > BUSES && (
             <button type="button" class="lead-sure" onClick={() => toPage('how')}>
               求稳要 {steady.buses} 辆，约 {Number((steady.yuan! / 1e4).toFixed(1))} 万元
             </button>

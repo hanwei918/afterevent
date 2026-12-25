@@ -25,6 +25,23 @@
   height: 100%;
   pointer-events: none;
 }
+/* 点云下载、上色要几秒，这时别让人对着一片黑 */
+.map:not([data-drawn])::after {
+  content: '正在画北京的街区……';
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  color: var(--night-2);
+  font-size: 14px;
+  opacity: 0;
+  animation: map-wait 0.4s 0.8s forwards;
+}
+@keyframes map-wait {
+  to {
+    opacity: 1;
+  }
+}
 /* 高德的地图框比画面大，再缩小显示，见 map/camera.ts 的 wideOf。--wide 由 map/amap.ts 写 */
 .map-amap {
   position: absolute;

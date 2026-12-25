@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { DOUBTS, spanOf } from '../analysis/doubt.ts'
 import { matters, untilText } from '../analysis/dense.ts'
-import { bandText, shareText } from '../text/text.ts'
+import { bandText, homeText, shareText } from '../text/text.ts'
 import { about, band, denseNow, model, same, scenario, sense, senseNow, shown, type Told } from '../state/store.ts'
 import { toPage } from './Finale.tsx'
 
@@ -43,6 +43,7 @@ export function Why({ t, ok }: { t: Told; ok: boolean }) {
       </button>
       {on && r && (
         <span class="why-box" role="note">
+          <span>{homeText(s.lastMile)}。</span>
           <span>
             大字是约 <b>{about(now)}</b> 人，每一项假设都取默认值：{shareText(t.s.metroShare)}坐地铁
             {`${d && matters(d) ? `，地铁${untilText(d).replace(/\d$/, '$& ')}` : ''}。`.replace(' 。', '。')}

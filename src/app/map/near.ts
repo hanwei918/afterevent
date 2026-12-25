@@ -110,7 +110,7 @@ export function signsAt(s: Scene, f: Flow, v: View, net: Network, lasts: Last[][
     // 排队的站先说队有多长、末班几点；站台上的人不提，别把牌子写成一张表
     if (main !== 'platform' && !queue && x.platform >= 50) notes.push({ text: `站台上约 ${about(x.platform)} 人` })
     if (queue && lost) notes.push({ text: `约 ${about(x.lost)} 人没走成`, lost: true })
-    if (l) notes.push({ text: `往${placeText(S[l.to].n)}末班 ${hm(l.dep)}${!whole && l.dep < t ? ' 已开走' : ''}` })
+    if (l) notes.push({ text: `本站往${placeText(S[l.to].n)}末班 ${hm(l.dep)}${!whole && l.dep < t ? ' 已开走' : ''}` })
     return {
       door: k,
       name: [placeText(S[d.station].n), real[S[d.station].n]?.main].filter(Boolean).join(' '),

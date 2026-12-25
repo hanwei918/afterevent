@@ -34,7 +34,7 @@ import { axisOf, plannedEnd } from '../state/axis.ts'
 import { afterText, lineText, placeText, darkOn, lineTag } from '../text/text.ts'
 import { halfAt, longer, missOf, ours, waysNear } from '../text/diagram.ts'
 import { countRiders, linesIn, tripIn } from '../state/focus.ts'
-import { canSing, dearest, dearSay, dearShort, encore, sing, singTo, SONG, songs, unsing } from '../analysis/encore.ts'
+import { canSing, encore, sing, singTo, SONG, songs, unsing } from '../analysis/encore.ts'
 import { LinePick, long, pointAt, Runs, timeAt, type Frame } from './Runs.tsx'
 import { folding, unfold } from './unfold.ts'
 import { bringHome, easy, finale, going } from '../state/finale.ts'
@@ -276,7 +276,6 @@ function Bar({ v }: { v: View | null }) {
                 <Hint v={v} />
               )}
             </p>
-            {!small.value && !playing.value && !x && !open.value && <Price />}
             {overview.value && x && (
               <>
                 <Songs />
@@ -303,18 +302,6 @@ export const atCrest = (v: View): boolean =>
 export const tourText = (v: View): string => {
   const g = crowdest(v)
   return `${hm(g.peakAt)} 排队最长，${placeText(model.packs.networks[v.scenario.service].stations[g.station].n)}站外约 ${about(g.peak)} 人。`
-}
-/** 返场唱到第几首最贵。点一下就唱一首 */
-function Price() {
-  const s = scenario.value,
-    c = curveNow.value,
-    d = c && !hasLevers(s) ? dearest(s.end, (t) => valueAt(c, t)) : null
-  return d ? (
-    <button type="button" class="ten-song" onClick={sing}>
-      <span class="is-full">{dearSay(d)}</span>
-      <span class="is-short">{dearShort(d)}</span>
-    </button>
-  ) : null
 }
 /** 返场为什么越往后越贵。算好以前先占着这一行，版面不跳 */
 function Dear() {

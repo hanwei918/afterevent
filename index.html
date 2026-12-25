@@ -25,7 +25,6 @@ body { background: #0b1013; }
 .boot [hidden] { display: none; }
 /* 先露出来的结论：字号、位置照正式的首屏，网页打开以后不跳 */
 .boot .head { position: static; margin-bottom: 18px; padding: 0; color: #f3f5f2; line-height: 1.65; }
-@media (min-width: 861px) and (min-height: 761px) { .boot .head-brand { display: none; } }
 /* 时间轴、竖脊的位置先占上，和正式的首屏一样高。手机上占的是页签和问答那一条 */
 .boot { position: relative; z-index: 0; }
 .boot-deck, .boot-spine { position: fixed; z-index: -1; right: 0; bottom: 0; }

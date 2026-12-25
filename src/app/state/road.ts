@@ -6,7 +6,7 @@ import { down, near, open, small, touring } from './layout.ts'
 import { songsOn } from './home.ts'
 import { whole } from './playback.ts'
 import { looked, planKey, replanned, rides, routes, yardNow } from '../live/recheck.ts'
-import { pickupBlind } from '../live/live.ts'
+import { pickupBlind, skirt } from '../live/live.ts'
 import { world, type Pt } from '../map/geo.ts'
 import type { Pad, Solo } from '../map/road.ts'
 import { placeText } from '../text/text.ts'
@@ -64,9 +64,12 @@ export const roadNow = computed(() => roadsNow.value.find((x) => x.stop === road
 
 /** 正在看从检票口走到上客点的几条路时，road 写这个 */
 export const WALKS = -1
+/** 正在看接驳车怎么绕开散场人流 */
+export const SKIRT = -2
 /** 交给地图画的：亮哪条线，两头写什么 */
 export const solo = computed((): Solo | null => {
   if (road.value === WALKS) return walkIn()
+  if (road.value === SKIRT) return skirting()
   const x = roadNow.value,
     path = x && routes.value.get(x.stop)
   if (!x || !path || path.length < 2) return null
@@ -85,6 +88,23 @@ export const solo = computed((): Solo | null => {
     ],
   }
 })
+
+/** 散场人流和绕开它的接驳路线，镜头落在场馆边上 */
+function skirting(): Solo | null {
+  const x = skirt.value
+  if (!x || x.of !== planKey(scenario.value)) return null
+  const on = (path: [number, number][]) => path.map((p) => world(p[0], p[1])) as Pt[],
+    crowd = x.ways.map(on)
+  return {
+    stop: SKIRT,
+    walks: [],
+    crowd,
+    around: x.cross.flatMap((y) => (y.now ? [on(y.now.path)] : [])),
+    all: crowd.flat(),
+    most: 16,
+    ends: [],
+  }
+}
 
 /** 从检票口走到上客点的几条路，每条起点写几分钟 */
 function walkIn(): Solo | null {

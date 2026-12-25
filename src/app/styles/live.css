@@ -298,26 +298,6 @@
 .head .live-line .live-go:hover {
   color: var(--night-1, #fff);
 }
-/* 首屏第一句：点了就在时间条上一首一首加 */
-.ten-song {
-  pointer-events: auto;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-}
-.ten-song .bit {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
-}
-.ten-song:hover .bit {
-  text-decoration-color: currentColor;
-}
 .head-until {
   display: block;
   font-size: 16px;

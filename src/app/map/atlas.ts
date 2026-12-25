@@ -7,8 +7,8 @@ import { bareText } from '../text/text.ts'
 import { world, type Poly, type Pt } from './geo.ts'
 import { FONT, follow, type Box, type Frame } from './rails.ts'
 
-/** 几档灯，跟着 atlas.ts 的 BANDS 走：同一支灯色，由暗到亮，相邻两档分得开 */
-export const LAMPS = ['#544438', '#7b5f42', '#a17c4f', '#c39d63', '#e2c083', '#ffdf96', '#fff4da']
+/** 几档灯，跟着 atlas.ts 的 BANDS 走：撑得到 22:00 的是暖色，撑不到的是冷色，各由暗到亮 */
+export const LAMPS = ['#2f3c46', '#41566a', '#587690', '#7ea2bf', '#d8a658', '#ffd27c', '#fff1cf']
 /** 拖时刻时：还来得及的，已经灭了的 */
 export const LIT = '#f5cd8a',
   DARK = '#2f393d'

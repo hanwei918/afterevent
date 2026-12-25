@@ -1,13 +1,18 @@
 /** 标题下面那一行：高德此刻的路况下，这套接驳方案几班接不上、约剩多少人；右边直接按路况重排 */
-import { about, hm, shown } from '../state/store.ts'
-import { backToPlan, better, checkNow, driveNote, replan, replanNote, stay } from '../live/recheck.ts'
+import { about, hm, scenario, shown } from '../state/store.ts'
+import { backToPlan, better, checkNow, driveNote, replan, planKey, replanNote, stay } from '../live/recheck.ts'
+import { skirt } from '../live/skirt.ts'
+import { seeRoad, SKIRT } from '../state/road.ts'
 import { toAmap } from './NeedKey.tsx'
 
 export function CheckLine() {
   const x = checkNow.value,
     moving = !!driveNote.value,
     up = better.value,
-    hold = stay.value
+    hold = stay.value,
+    n = x?.on !== 'done' && skirt.value?.of === planKey(scenario.value) ? skirt.value.cross.length : 0,
+    /** 有几条接驳线要从散场人流里穿过去 */
+    crowd = n > 0 && `${n} 条线要穿过散场人流，看怎么绕开`
   if (!x) return null
   const [a, miss, b] = x.say
   return (
@@ -46,6 +51,7 @@ export function CheckLine() {
               {hm(x.at)} 查的，{x.on === 'late' ? '看是哪几班' : '看明细'}
             </button>
           )}
+          {crowd && <button onClick={() => seeRoad(SKIRT)}>{crowd}</button>}
           {hold && x.on === 'late' && <span>{hold}</span>}
           {replanNote.value && <span>{replanNote.value}</span>}
         </p>

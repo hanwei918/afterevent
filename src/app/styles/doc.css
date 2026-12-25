@@ -288,7 +288,9 @@
 .a4-b td:first-child {
   font-weight: 500;
 }
+/* 签字格一行一格，竖线、横线都要有 */
 .a4-b .is-sign {
+  border-bottom: 0.2mm solid #7b8683;
   border-left: 0.2mm solid #7b8683;
   border-right: 0.2mm solid #7b8683;
 }

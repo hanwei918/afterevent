@@ -129,12 +129,10 @@
   padding: 20px 24px 18px;
   pointer-events: none;
 }
-.city-head .head-top {
-  margin-left: -12px;
-}
 @media screen and (min-width: 861px) and (min-height: 501px) {
-  .city-head .head-brand,
-  .mine-head .head-brand {
+  /* 这两页的标题自己会说是什么，只留名字 */
+  .city-head .head-brand span,
+  .mine-head .head-brand span {
     display: none;
   }
 }

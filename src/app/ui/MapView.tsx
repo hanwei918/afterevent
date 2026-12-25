@@ -147,6 +147,8 @@ export function MapView({ data }: { data: MapData }) {
         st.drawBack()
         backDirty = false
       }
+      // 点云还没画上时，中间留一句话，不让人对着一片黑
+      if (!cloud.ok || cloud.drawn) el.dataset.drawn = ''
       if (st.tag && gate.current) gate.current.style.transform = `translate(${st.tag[0]}px, ${st.tag[1]}px)`
       say(st.signs, st.stay)
       // 画面齐了没有：录像和检查脚本照这个等

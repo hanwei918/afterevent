@@ -25,6 +25,7 @@ import { about, busy, driveSource, model, packs, scenario, shown } from '../stat
 import { driveKey, type Pickup, type Scenario } from '../state/scenario.ts'
 import { lessOf, placeText } from '../text/text.ts'
 import type { View } from '../state/view.ts'
+import { skirtFor } from './skirt.ts'
 
 /** 接驳车单程时间的前提，凡是用到高德行车时间的地方都要带上 */
 export const CAR_NOTE = '高德按小客车算路，大巴会慢一些；限高、限行和停靠要由车队核对'
@@ -192,7 +193,7 @@ async function run(v: View, fresh: boolean) {
       if (had) before.set(id, had)
       trials.value = new Map([...trials.peek()].filter(([k]) => k !== id))
     }
-    void probe(v, c)
+    void probe(v, c).then(() => around(v, c))
   } catch (e) {
     if (c.signal.aborted || dropped(e)) return
     // 没查齐就整个不要：不拿半套高德、半套估算凑一个数
@@ -252,6 +253,15 @@ async function probe(v: View, c: AbortController) {
   } catch {
     // 试不成就不说，「按这个路况重排」照样能点
   }
+}
+/** 再请高德绕开散场人流算一遍。没查成就不说 */
+async function around(v: View, c: AbortController) {
+  const id = nightKey(v),
+    x = kept.get(id)
+  if (!x || c.signal.aborted || asked >= AUTO_MAX) return
+  asked += x.drives.size
+  const { lng, lat } = origin(v.scenario)
+  await skirtFor(v, id, [lng, lat], x.drives, c.signal).catch(() => {})
 }
 export interface Gain {
   was: number
@@ -432,7 +442,8 @@ export function watchDrives() {
     if (had && Date.now() - had.at < KEEP) {
       put(id)
       turn = new AbortController()
-      return void probe(v, turn)
+      const c = turn
+      return void probe(v, c).then(() => around(v, c))
     }
     if (stuck()) {
       batch(() => {

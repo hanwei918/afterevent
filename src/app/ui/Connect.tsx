@@ -402,12 +402,21 @@ function Keys() {
     config.value = loadConfig()
   }
   const has = (v: unknown) =>
-    !v ? '' : v === pass?.jsKey || v === pass?.jsCode ? '已由链接带来' : '打开网页的人已经填好'
+    !v
+      ? ''
+      : v === pass?.jsKey || v === pass?.jsCode || Object.values(pass?.llm ?? {}).includes(v as string)
+        ? '已由链接带来'
+        : '打开网页的人已经填好'
   const mapBad = st.on === 'error' && !stale
   return (
     <>
       <h3>接入高德</h3>
       {pass && <p>你打开的是专用链接，它带着一把只许本站用的高德 Key，已从地址栏抹掉，关掉标签页就没了。</p>}
+      {pass?.llm && c.llm?.key === pass.llm.key && (
+        <p>
+          链接里还带着大模型（通义千问）。提问由它听懂、挑工具，数字仍由推演引擎算；答话里的数会和推演结果逐个比对。你问的话、推演结果和问答里查到的高德结果会发给阿里云百炼。连不上或免费额度用完时，自动改由内置问答回答。
+        </p>
+      )}
       {l.on !== 'off' && !stale && (
         <p class="keys-say" role="status">
           {l.on === 'trying'

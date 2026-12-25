@@ -65,6 +65,7 @@ export {
 } from './recheck.ts'
 
 // 站口和步行路程在 exits.ts
+export { skirt, skirtSay } from './skirt.ts'
 export { measureWalks, useWalks, walked, walkNote, walkPaths, walkSwap } from './exits.ts'
 
 const stationList = () => packs.peek()!.networks.weekend.stations

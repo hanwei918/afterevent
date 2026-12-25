@@ -28,6 +28,8 @@ import { cut, dateText, gap, lineText, RAIN, tenShort, tenText, whyText, worse }
 import { onDate, serviceOf } from '../state/event.ts'
 import { small } from '../state/layout.ts'
 import { canKeep, dropCarried, keepCrowd, kept, moveTo, tooMany, type Carried } from '../state/move.ts'
+import { canQuery } from '../../amap/config.ts'
+import { config } from '../live/amap.ts'
 import { fieldSay } from '../live/field.ts'
 import { autoNote, shortName } from '../state/spot.ts'
 import { Finder } from './Finder.tsx'
@@ -62,7 +64,16 @@ function trim(el: HTMLElement) {
   for (const x of xs) x.style.visibility = ''
   const box = el.closest('.night'),
     tl = box?.parentElement?.querySelector('.tl')
-  if (small.peek() || !tl) return
+  // 手机上标题太高，会把「播放这一夜」挤到页签底下：先收次要的几行，地图至少留 150
+  const spare = ['.head-song', '.live-line:not(.check, .asked, .versus)', '.head-why'].map((q) =>
+    el.querySelector<HTMLElement>(`:scope > ${q}`),
+  )
+  for (const x of spare) if (x) x.style.display = ''
+  if (small.peek()) {
+    for (const x of spare) if (x && el.offsetHeight > innerHeight - 365) x.style.display = 'none'
+    return
+  }
+  if (!tl) return
   const line = tl.getBoundingClientRect().top - 6
   for (const x of xs) if (x.getBoundingClientRect().bottom > line) x.style.visibility = 'hidden'
 }
@@ -80,6 +91,7 @@ export function Headline() {
     /** 标题平时多高：按着看原来那一场时照旧占着，底下的地图和按钮不跟着跳 */
     title = useRef<HTMLHeadingElement>(null),
     high = useRef(0)
+  const live = canQuery(config.value) && !small.value
   const days = s.date
     ? (['weekday', 'weekend'] as const).map(
         (k) =>
@@ -239,6 +251,16 @@ export function Headline() {
           <button type="button" class="head-other" onClick={() => setFind('venue')}>
             换个地方办
           </button>
+          {/* 接了高德，一按就能看它现场量路、重算；看完一按就回来 */}
+          {live && (s.venue === 'birdnest' || s.venue === 'shougang') && (
+            <button
+              type="button"
+              class="head-other head-try"
+              onClick={() => moveTo(s.venue === 'birdnest' ? 'shougang' : 'birdnest')}
+            >
+              {s.venue === 'birdnest' ? '去首钢园，看高德现场量路' : '回到鸟巢'}
+            </button>
+          )}
           <button
             type="button"
             class="head-other head-save"
@@ -308,7 +330,7 @@ export function Headline() {
         ) : t ? (
           <Answer t={t} />
         ) : (
-          '正在算……'
+          '正在算，约 10 秒'
         )}
       </h1>
       {small.value && !overview.value && !songsOn.value && <NowBig />}

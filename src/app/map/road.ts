@@ -13,6 +13,8 @@ export interface Solo {
   /** 只亮哪一条接驳路线，写去处的站号；-1 是看走路 */ stop: number
   ends: End[]
   /** 走路的几条；guess 是按直线估的，画成虚线 */ walks: { pts: Pt[]; guess: boolean }[]
+  /** 散场的人走的几条路，画成一条宽带 */ crowd?: Pt[][]
+  /** 绕开人流的接驳路线 */ around?: Pt[][]
   /** 都要放进画面的点 */ all: Pt[]
   /** 最多放大到几级，不写就是看得见半个城 */ most?: number
 }
@@ -48,6 +50,21 @@ export function frame(cam: Camera, pts: Pt[], pad: Pad, most = 14.2): Camera {
 
 /** 走路的几条和两头的圈。接驳路线本身由 stage.ts 画 */
 export function drawSolo(g: CanvasRenderingContext2D, x: Solo, see: (x: number, y: number) => Seen, z: number) {
+  const draw = (pts: Pt[], color: string, wide: number, alpha = 1) => {
+    g.strokeStyle = color
+    g.lineWidth = wide * Math.min(1.3, z)
+    g.globalAlpha = alpha
+    g.beginPath()
+    pts.forEach((p, i) => {
+      const [a, b] = see(p[0], p[1])
+      i ? g.lineTo(a, b) : g.moveTo(a, b)
+    })
+    g.stroke()
+  }
+  for (const p of x.crowd ?? []) draw(p, night.lost, 16, 0.3)
+  for (const p of x.crowd ?? []) draw(p, night.lost, 3, 0.9)
+  for (const p of x.around ?? []) draw(p, night.land, 9)
+  for (const p of x.around ?? []) draw(p, night.bus, 5)
   g.globalAlpha = 1
   for (const w of x.walks)
     for (const [color, wide] of [

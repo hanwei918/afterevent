@@ -407,6 +407,12 @@ th {
 .brand span {
   display: none;
 }
+/* 电脑上名字写在左上角，竖脊只放四个页签 */
+@media (min-width: 861px) {
+  .brand {
+    display: none;
+  }
+}
 /* 名字的出处，《诗经·邶风·式微》。只在竖脊下面空着的时候写 */
 @media (min-width: 861px) and (min-height: 761px) {
   .app:not(.is-open) .spine::after {
@@ -2274,4 +2280,9 @@ tr.off td {
   .todo td.print-only {
     border-left: 1px solid var(--rule);
   }
+}
+
+/* 单看一条接驳路线时，右上角让给说明 */
+.app:has(.road) .ask-play {
+  display: none;
 }

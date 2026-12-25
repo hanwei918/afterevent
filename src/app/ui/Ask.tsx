@@ -9,6 +9,7 @@ import { ask } from '../state/client.ts'
 import { about, base, clock, hm, model, movesOf, same, scenario, selected } from '../state/store.ts'
 import { dateText } from '../text/text.ts'
 import { amapFor, moreAll } from '../live/earlier.ts'
+import { canLlm } from '../../amap/config.ts'
 import { heldSay } from '../../amap/verify.ts'
 import { down, open as sheet, small } from '../state/layout.ts'
 import { playing } from '../state/playback.ts'
@@ -485,12 +486,12 @@ export function Ask() {
                     )}
                     <p>
                       {/* 答话里一个数都没有的，不提推演 */}
-                      <small style={SMALL} hidden={t.a.by !== 'llm' && !/\d/.test(t.a.text)}>
+                      <small style={SMALL} hidden={t.a.by !== 'llm' && !t.a.fell && !/\d/.test(t.a.text)}>
                         {t.tale
                           ? `大模型 ${dateText(log.day)}真答的，这里重放；地图上的数是现在重算的，高德返回的内容不存`
                           : t.a.by === 'llm'
                             ? llmBy(t.steps)
-                            : localBy(t.steps, t.a.text, t.at)}
+                            : `${t.a.fell ? `${t.a.fell}，这一句由内置问答回答。` : ''}${localBy(t.steps, t.a.text, t.at)}`}
                       </small>
                     </p>
                   </div>
@@ -562,7 +563,10 @@ export function Ask() {
   )
 }
 /** 第一个例子的目标跟着这一场的人数走：本来就没几个人赶不上的，不劝人压到 2,000 */
+/** 接了大模型的，第一句换成指令听不懂、要自己拆开几步的 */
+const FREE = '只批了 5 万块，又不想提前散场，怎么排最划算？'
 function examples(): string[] {
+  if (canLlm(config.value)) return [FREE, ...EXAMPLES.slice(1, 4)]
   const [first, ...rest] = EXAMPLES.slice(0, 5),
     n = base.value?.totals.strandedAll ?? 9999
   return n > 2000
@@ -582,7 +586,6 @@ const LINK = {
   font: 'inherit',
 }
 
-/** 大模型的话是它自己写的，只能说清这一次用了什么，不替它担保数字 */
 /** 只是替人去问高德的工具：答话里没有推演的数 */
 const PASS = ['weather']
 /** 不接大模型时，答话的数从哪来：全是高德给的、高德给一部分、全是推演的 */
@@ -593,12 +596,13 @@ function localBy(steps: Step[], text: string, at?: string) {
   if (/这是照高德的末班倒推的/.test(text)) return '末班照高德现查的，其余由推演引擎现算'
   return amap ? `高德 ${at ?? ''} 现查的路程和班次，其余由推演引擎现算` : '数字由推演引擎现算'
 }
+/** 大模型的话是它自己写的。它写的数和时刻都拿工具结果对过一遍，对不上的已经在答话里注明 */
 function llmBy(steps: Step[]) {
   const amap = steps.some((s) => s.who.startsWith('高德')),
     own = steps.some((s) => !s.who.startsWith('高德'))
   return own || amap
     ? `大模型回答，这次${own ? `用了推演引擎${amap ? '和高德' : ''}` : '查了高德'}`
-    : '大模型回答，这次没有调用推演引擎，数字请再核对'
+    : '大模型回答，这次没有调用推演引擎，说到的数取自当前设定和前面的回答'
 }
 
 /** 推演引擎的步骤写人话，点开看原始参数；高德的步骤照接口名写 */

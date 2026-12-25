@@ -542,7 +542,7 @@ const callOf = (x: Stop, all: Stop[]): string => {
 }
 /** 到站以后换哪条线 */
 const changeOf = (x: Stop): string => list([...new Set(x.faces.flatMap((f) => f.change.map((y) => y.line)))])
-/** 最晚几点发的车还接得上地铁。隔一阵再发、去处不同的两拨，各写各的；到最后一班都接得上的写「都行」 */
+/** 最晚几点发的车还接得上地铁。隔一阵再发、去处不同的两拨，各写各的；到最后一班都接得上的写「全部」 */
 const untilOf = (x: Stop): string => {
   if (!x.faces.some((f) => f.change.length)) return '不用换'
   const all = x.faces.map((f) => {
@@ -551,10 +551,10 @@ const untilOf = (x: Stop): string => {
     )
     return ts.sort((a, b) => a.at - b.at)[0] ?? null
   })
-  if (all.every((t) => t == null)) return '都行'
+  if (all.every((t) => t == null)) return '全部'
   // 后一拨有断的写后一拨的，不然写前一拨的。只断了一条线的，写明是哪条
   const cut = all[1] ?? all.find((t) => t != null)!
-  return `${cut.line}${hm(cut.at)}`
+  return `${cut.line}${hm(cut.at)} 及以前`
 }
 
 /** 一页协调会单。ways 是还能怎么办，只在什么安排都没定的时候写 */
@@ -672,8 +672,8 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
         : []),
     ],
     law: `依据：${RULE.from}：「${RULE.quote}」`,
-    tail: `${c.auto ? `${AUTO_NOTE}。` : ''}人数是仿真估算，执行前要复核。引导员人数按假设估，可以改。`,
-    foot: `${c.auto ? `${AUTO_NOTE}。` : ''}人数是仿真估算，执行前用实际售票和当日运行图复核。引导员人数按假设估，可以改，不含场馆原有安保。细节见附件。`,
+    tail: `${c.auto ? `${AUTO_NOTE}。` : ''}人数是仿真估算，执行前要复核；离家 ${c.home} 公里内有站能到，算到家。`,
+    foot: `${c.auto ? `${AUTO_NOTE}。` : ''}人数是仿真估算，执行前用实际售票和当日运行图复核；离家 ${c.home} 公里内有站能到，算能到家。引导员按假设估，可以改。细节见附件。`,
   })
 }
 
@@ -697,7 +697,7 @@ function scaleOf(b: Brief): Scale {
 
 const WHICH = '哪一班接得上哪趟地铁，看车队那一页。'
 /** 表里写着钟点的，过了这个点再发的车，坐的是哪些人 */
-const AFTER = '过了「能换地铁到」那个点再发的车，只坐家在下车站附近的人，下车就近回家。'
+const AFTER = '更晚发的车只坐家在下车站附近的人，下车走路、骑车或短途打车。'
 /** 接驳车方向太多、一张纸放不下时，只列班次最多的几个 */
 const BUS_ROWS = 4
 /** 一页单的几块。岗位页也用其中几块。放不下时，tight 1 换成短句，别处已经写了的先省掉；
@@ -741,7 +741,7 @@ export function blocksOf(
     },
     buses: b.buses && {
       title: '接驳车',
-      head: ['导航到', '到站换', '广播里叫', '首班', '末班', '能换地铁到', '几班', '几辆', '单程'],
+      head: ['导航到', '到站换', '广播里叫', '首班', '末班', short ? '能换地铁到' : '这些班能换地铁', '几班', '几辆', '单程'],
       cols: [25, 31, 27, 15, 15, 26, 11, 16, 20],
       rows: rows.map((x) => [
         x.stop,
@@ -749,7 +749,7 @@ export function blocksOf(
         x.call,
         x.first,
         x.last,
-        x.until,
+        short ? x.until.replace(/ 及以前/g, '') : x.until,
         `${x.runs}`,
         x.cars ? `${x.cars}` : '跑回来的',
         `约 ${x.drive} 分钟`,
@@ -849,7 +849,7 @@ export function briefText(b: Brief): string {
             '接驳车',
             ...b.buses.rows.map(
               (x) =>
-                `开往${x.stop}${x.change ? `，到站换${/^\d/.test(x.change) ? ' ' : ''}${x.change}` : ''}（广播叫${x.call}）：${x.first}${x.last === x.first ? '' : ` 到 ${x.last}`}${/\d$/.test(x.until) ? `，最晚接得上地铁的是${x.until}` : ''}，${x.runs} 班，${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`,
+                `开往${x.stop}${x.change ? `，到站换${/^\d/.test(x.change) ? ' ' : ''}${x.change}` : ''}（广播叫${x.call}）：${x.first}${x.last === x.first ? '' : ` 到 ${x.last}`}${/\d:/.test(x.until) ? `，还能换地铁的是${x.until}发的车` : ''}，${x.runs} 班，${x.cars ? `${x.cars} 辆` : '用跑回来的车'}，单程约 ${x.drive} 分钟`,
             ),
             `${b.buses.note}。司机导航的链接在车队那一页。`,
           ]

@@ -1,9 +1,10 @@
 /** 大地图上单看一条接驳路线时，旁边那张说明；和协调会单里去那儿看的按钮 */
 import { useEffect } from 'preact/hooks'
-import { about, hm } from '../state/store.ts'
+import { about, hm, scenario } from '../state/store.ts'
 import { open } from '../state/layout.ts'
-import { replanned } from '../live/live.ts'
-import { road, roadNow, roadsNow, seeRoad, startNow, WALKS, watchRoad } from '../state/road.ts'
+import { replanned, skirt, skirtSay } from '../live/live.ts'
+import { planKey } from '../live/recheck.ts'
+import { road, roadNow, roadsNow, seeRoad, SKIRT, startNow, WALKS, watchRoad } from '../state/road.ts'
 import { approachFrom, approaching, approachNow, approachSay, findApproach } from '../live/approach.ts'
 
 /** 点了去大地图上看。高德还没给路线的不出 */
@@ -31,6 +32,7 @@ export function RoadCard() {
     re = replanned.value,
     at = startNow.value
   if (road.value === WALKS) return <WalkCard />
+  if (road.value === SKIRT) return <SkirtCard />
   if (!x) return null
   const others = roadsNow.value.filter((y) => y.stop !== x.stop)
   return (
@@ -79,6 +81,72 @@ function WalkCard() {
       <p class="area-big">{approachSay(x)}</p>
       <p class="area-edge road-from">{approachFrom(x)}</p>
       <p class="area-edge">上客点：{startNow.value.name}。49 座大巴能不能进，要问场地方</p>
+      <p class="road-more">
+        <button class="text" onClick={() => (open.value = true)}>
+          回到单子
+        </button>
+      </p>
+    </aside>
+  )
+}
+/** 绕开以后，同一张发车表还剩多少人 */
+const skirtLeft = () => {
+  const r = skirt.value?.r
+  return r
+    ? `绕开走，同一张发车表${r.late ? `有 ${r.late} 班接不上末班，` : `${r.runs} 班仍都能把人送到家，`}剩约 ${about(r.left)} 人`
+    : ''
+}
+/** 协调会单和「怎么办」里的一段：哪几条接驳线要穿过人流，绕开要多几分钟 */
+export function Skirt() {
+  const say = skirtSay.value
+  if (!say || skirt.value?.of !== planKey(scenario.value)) return null
+  return (
+    <div class="recheck">
+      <p>
+        <b>{say.head}。</b>
+        {say.rows.length > 0 && (
+          <>
+            请高德把人走的路都避开再算：
+            {say.rows
+              .map((x) => `去${x.name} ${x.was} 分钟${x.now == null ? '，没有绕开的路' : `变 ${x.now} 分钟`}`)
+              .join('；')}
+            。{skirtLeft() && `${skirtLeft()}。`}
+          </>
+        )}
+      </p>
+      <p class="recheck-do no-print">
+        <button class="quiet" onClick={() => seeRoad(SKIRT)}>
+          在大地图上看人流和车路
+        </button>
+      </p>
+    </div>
+  )
+}
+/** 大地图旁边的说明 */
+function SkirtCard() {
+  const say = skirtSay.value
+  if (!say) return null
+  return (
+    <aside class="area road" aria-label="接驳车绕开散场人流">
+      <button class="area-x" aria-label="关闭，回到全图" onClick={() => (road.value = null)}>
+        ×
+      </button>
+      <h3>接驳车绕开散场人流</h3>
+      <p class="area-edge">{say.head}。</p>
+      {say.rows.map((x) => (
+        <p key={x.name} class="area-big">
+          去{x.name} {x.was} 分钟
+          {x.now == null ? (
+            '，高德没给绕开的路'
+          ) : (
+            <>
+              ，绕开 <b>{x.now}</b> 分钟
+            </>
+          )}
+        </p>
+      ))}
+      {skirtLeft() && <p class="area-edge">{skirtLeft()}</p>}
+      <p class="area-edge road-from">红带是散场的人往地铁站走的路，交给高德当避让区域。封哪几条路，以交管的安排为准</p>
       <p class="road-more">
         <button class="text" onClick={() => (open.value = true)}>
           回到单子

@@ -9,6 +9,7 @@ import { Tiers } from './Tiers.tsx'
 import { Worth } from './Worth.tsx'
 import { Skips } from './Skips.tsx'
 import { Recheck } from './Recheck.tsx'
+import { Skirt } from './Road.tsx'
 import { NeedKey } from './NeedKey.tsx'
 import { BUS_LOAD, busFee, endEarly, gainNote, planned, sooner, withLine } from '../state/scenario.ts'
 import { afterText, lineText, placeText, worse } from '../text/text.ts'
@@ -312,7 +313,10 @@ function Shuttle() {
             。每辆按坐 {BUS_LOAD} 人算。单价在协调会单那一页改。
           </p>
           {canQuery(config.value) ? (
-            <Recheck />
+            <>
+              <Recheck />
+              <Skirt />
+            </>
           ) : (
             <p class="note">
               {driveSay(
