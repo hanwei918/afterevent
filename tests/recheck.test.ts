@@ -1,7 +1,16 @@
 /** 高德只拿来复核：有没有 Key、查成没查成，方案和人数都一样 */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeContext } from '../src/node/context.ts'
-import { examine, MAX_ASK, recheckMore, recheckSay, whenSay, type Recheck } from '../src/amap/recheck.ts'
+import {
+  examine,
+  holds,
+  MAX_ASK,
+  recheckMore,
+  recheckSay,
+  reroute,
+  whenSay,
+  type Recheck,
+} from '../src/amap/recheck.ts'
 import { AmapError, type Drive } from '../src/amap/rest.ts'
 import { handle } from '../src/app/state/worker.ts'
 import type { Walked } from '../src/engine/walk.ts'
@@ -209,6 +218,50 @@ describe('走一遍', async () => {
       }),
     ).rejects.toThrow('今天的额度用完了')
     await expect(examine({ s, plan, run, left, now: () => 0, drive: async () => null })).rejects.toThrow('规划不出')
+  })
+})
+
+describe('按路况重排', async () => {
+  const s = { ...makeContext({}).event, end: 1310, buses: 20 },
+    plan = m.solve(s).shuttle!,
+    first = plan.stops.map((x) => x.stop),
+    run = async (job: any) => (await handle(1, job, 'reroute-test', () => {})) as any
+  beforeAll(async () => {
+    await handle(0, { kind: 'init', packs: m.packs }, 'init', () => {})
+  })
+  it('原来的去处堵死了就换；车还是那么多，换到的每一站都真查过', async () => {
+    const known = new Map<number, Drive | null>(),
+      drive = async (stop: number) => {
+        known.set(stop, {
+          minutes: first.slice(1).includes(stop) ? 70 : 20,
+          km: 9,
+          path: [],
+          toll: 0,
+          roads: [],
+          at: Date.now(),
+        })
+      }
+    const x = (await reroute({ s, model: m, first, known, drive, run }))!
+    expect(x.stops.every((y) => known.has(y))).toBe(true)
+    expect(x.stops.filter((y) => first.slice(1).includes(y)).length).toBeLessThan(first.length - 1)
+    expect(x.plan!.map((y) => y.stop)).toEqual(x.stops)
+    expect(x.slow).toBeGreaterThanOrEqual(x.left)
+  })
+  it('一条路都没查到，直说；中途作废，不出结果', async () => {
+    const known = new Map<number, Drive | null>()
+    await expect(
+      reroute({ s, model: m, first, known, run, drive: async (x) => void known.set(x, null) }),
+    ).rejects.toThrow('没给出')
+    const d = { minutes: 20, km: 9, path: [], toll: 0, roads: [], at: 0 }
+    expect(
+      await reroute({ s, model: m, first, known, run, drive: async (x) => void known.set(x, d), gone: () => true }),
+    ).toBeNull()
+  })
+  it('此刻少得多、路上再慢一半也少得多，才劝人换', () => {
+    const r = { left: 1000, slow: { left: 1300 } } as Recheck
+    expect(holds(r, { stops: [], left: 800, slow: 1100 })).toBe(true)
+    expect(holds(r, { stops: [], left: 800, slow: 1290 })).toBe(false)
+    expect(holds(r, { stops: [], left: 980, slow: 1000 })).toBe(false)
   })
 })
 

@@ -295,7 +295,7 @@ describe('核对结果归在哪一场', () => {
     expect([...live.checked.value.keys()]).toEqual(live.worst(store.base.value!, 3)); expect(transit()).toBe(3)
     // 加对策不影响末班，结果还在
     store.set({ specials: 4 }); expect(live.checked.value.size).toBe(3); store.set({ specials: 0 })
-    expect(asked.filter((p) => !p.includes('transit'))).toEqual([]); expect(live.walked.value.size).toBe(0)
+    expect(asked.filter((p) => p.includes('walking'))).toEqual([]); expect(live.walked.value.size).toBe(0)
     expect(store.scenario.value.walks).toBeUndefined()
     const other = m.packs.venues.find((v) => v.id !== first.venue)!
     store.set({ venue: other.id }); expect(live.checked.value.size).toBe(0)
