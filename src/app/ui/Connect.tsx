@@ -213,7 +213,7 @@ function Without() {
   return (
     <details class="bs-knobs wo">
       <summary>
-        {hasLevers(v?.scenario ?? scenario.value)
+        {hasLevers(v?.scenario ?? scenario.value) && Math.abs(gap) >= 10
           ? `照现在这套安排做完以后，拿掉高德会${gap > 0 ? '少算' : '多算'}约 ${about(Math.abs(gap))} 人`
           : gap > 0
             ? `换成人数：眼前这一场，拿掉高德会漏掉约 ${about(gap)} 人`

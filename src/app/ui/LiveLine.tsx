@@ -85,7 +85,7 @@ function fit(el: HTMLElement) {
   if (over()) el.style.visibility = 'hidden'
 }
 /** 散场时段真查过的一次：只对得上首屏默认那一套，别的场次不提 */
-const SEEN = '按 12 月 24 日 22:20 的路况，照平时的路 30 班都送得到',
+const SEEN = '按 12 月 25 日 22:15 的路况，30 班都送得到',
   isSeen = (s: Scenario) =>
     s.venue === 'birdnest' && s.service === 'weekend' && s.attendance === 60000 && s.end === 1310 && s.buses === 20
 /** 首屏说的那一套，照高德此刻的路况走一遍，结论是什么；还没查完是 null */
@@ -104,7 +104,7 @@ function roadSaid(): { head: string; say: string; act: boolean; brief: string; f
       // 此刻就有接不上的，标题说这个；散场时段查过的那一次放后头，两头的说法对得上
       head: r.late ? `高德此刻路况：${r.late} 班接驳车接不上末班` : isSeen(s) ? SEEN : `现在 ${at}，还不是散场的时候`,
       say: isSeen(s)
-        ? `现在 ${at}，不是散场时段，${now}${r.late ? '。12 月 24 日 22:20 照平时的路，30 班都接得上' : ''}`
+        ? `现在 ${at}，不是散场时段，${now}${r.late ? '。12 月 25 日 22:15 查，30 班都接得上' : ''}`
         : `按此刻路况，${now}。散场前会再查`,
       act: !!up,
       far: true,
@@ -433,7 +433,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
         {!both(found) && (
-          <span class={`live-more${tuned && fewer ? ' is-first' : ''}`}>
+          <span class={`live-more${tuned && fewer && typeof found !== 'string' ? ' is-first' : ''}`}>
             {tuned && fewer && typeof found !== 'string' ? '看站口对照' : `高德用在 ${AMAP_COUNT} 处`}
           </span>
         )}
