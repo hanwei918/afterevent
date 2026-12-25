@@ -179,11 +179,11 @@ export const TUNED = {
     '定标之前先对过一次，预先写下的标准是相差 10 个百分点以内，没有达到。',
   ],
   /** 表的说明 */ note: '千舆是散场后在站口数到的设备。我们按 21:40 散场、6.5 万人推演，是仿真估算。',
-  /** 占四个站合计的百分之几 */ rows: [
-    { station: '奥林匹克公园', seen: 45, ours: 43 },
-    { station: '奥体中心', seen: 24, ours: 26 },
-    { station: '北土城', seen: 19, ours: 18 },
-    { station: '安立路', seen: 12, ours: 13 },
+  /** 占四个站合计的百分之几；plain 是不照千舆、四个站都当一般车站推出来的 */ rows: [
+    { station: '奥林匹克公园', seen: 45, ours: 43, plain: 40 },
+    { station: '奥体中心', seen: 24, ours: 26, plain: 38 },
+    { station: '北土城', seen: 19, ours: 18, plain: 11 },
+    { station: '安立路', seen: 12, ours: 13, plain: 10 },
   ],
 }
 

@@ -10,14 +10,19 @@ import { packed, type Pack, type Ribbon } from '../analysis/ribbon.ts'
 import { bareOf, type Scenario } from './scenario.ts'
 import { about, bandText } from '../text/text.ts'
 
+interface Band {
+  low: number
+  mid: number
+  high: number
+}
 export interface Ready {
   event: Partial<Scenario>
   /** 从几点散场算起，每 5 分钟一个：赶不上几个人 */
   curve: number[]
   /** 换 48 组假设，八成落在 low 到 high */
-  band: { low: number; mid: number; high: number }
-  /** 自己能定的几样都做了以后，八成落在哪两个数之间；没有值得做的场次没有 */
-  own?: { low: number; mid: number; high: number }
+  band: Band
+  /** 自己能定的几样都做了以后，八成落在哪两个数之间，48 组里几组压到坐地铁的 5% 以内；没有值得做的场次没有 */
+  own?: Band & { ok: number }
   /** 「怎么办」一打开就能看的：三招各做一样剩多少人，还值不值得去求地铁 */
   moves: Moves
   /** 地铁散场加密这个前提各剩多少人；没有加密的场次是 null */
@@ -57,7 +62,7 @@ const byKey = new Map(events.map((e) => [keyOf(e.event), e]))
 export function readyOf(s: Scenario): {
   curve: CurvePoint[]
   band: Ready['band'] | null
-  own: Ready['band'] | null
+  own: NonNullable<Ready['own']> | null
   moves: Moves | null
   dense: Dense | null
   cutoff: Cutoff | null
