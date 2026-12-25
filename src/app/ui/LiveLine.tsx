@@ -79,16 +79,16 @@ function roadAhead(): { head: string; say: string; act: boolean; brief: string }
   if (!up)
     return {
       head: r.late
-        ? `高德此刻路况：${r.runs} 班接驳车里 ${r.late} 班接不上末班`
-        : `高德此刻路况：${r.runs} 班接驳车都能把人送到家`,
-      say: `先不用换去处，剩约 ${about(r.left)} 人（${at} 的路况${later}）`,
+        ? `按高德 ${at} 的路况，${r.runs} 班接驳车里 ${r.late} 班赶不上末班`
+        : `按高德 ${at} 的路况，${r.runs} 班接驳车都赶得上末班`,
+      say: x.doing ? '正在试换几个去处' : `先不用换去处${later}`,
       act: false,
       brief: `高德 ${at} 的路况：${r.runs} 班接驳车${r.late ? `有 ${r.late} 班接不上` : '都能把人送到家'}`,
     }
   const n = up.add.length
   return {
-    head: `照高德此刻路况排车：同样 ${s.buses} 辆，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
-    say: `${n ? `${up.drop.length ? `${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : '去处不变，班次重排'}。${firm(up)}（${at} 的路况${later}）`,
+    head: `按高德 ${at} 的路况，${r.late} 班赶不上末班。${n ? `换 ${n} 个去处` : '重排班次'}，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
+    say: `同样 ${s.buses} 辆车，${n ? `${up.drop.length ? `${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : '去处不变，班次重排'}。${firm(up)}${later}`,
     act: true,
     brief: `高德 ${at} 的路况：同样 ${s.buses} 辆车重排，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
   }
@@ -226,9 +226,9 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     fewer = tuned && carsNow.value,
     /** 不照千舆会怎样：会派错车的说少派几辆，不会的说少算多少人 */
     cost = fewer
-      ? `按默认假设，不看它会少派 ${shortOf(fewer)} 辆车`
+      ? `少了它，会少派 ${shortOf(fewer)} 辆车`
       : less >= 50
-        ? `不看它，这一场少算约 ${about(less)} 人`
+        ? `少了它，会少算约 ${about(less)} 人`
         : ''
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
@@ -249,8 +249,8 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
         ) : tuned ? (
           <b class="is-origin">
             {small.value && cost
-              ? cost.replace('它', '高德千舆的客流')
-              : `高德千舆的客流显示${slow[0]}站进得慢${cost && `；${cost}`}`}
+              ? cost.replace('它，', '高德千舆的客流，')
+              : `站口每分钟放多少人，照高德千舆的客流定${cost && `。${cost}`}`}
           </b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>

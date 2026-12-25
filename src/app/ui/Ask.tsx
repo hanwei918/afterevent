@@ -181,6 +181,10 @@ function adopt(t: Talk) {
   talks.value = talks.peek().map((x) => (x.id === t.id ? { ...x, late: { say: '已经套用到地图。', event: null } } : x))
 }
 
+/** 答案里建议接着说的那几句，做成按钮，点了就问，不用照着打 */
+export const nexts = (text: string): string[] =>
+  [...new Set([...text.matchAll(/(?:说|问)「([^」…]{4,28})」/g)].map((x) => x[1]))].slice(0, 3)
+
 /** 结论底下先露多少字；再长的收在「展开细节」里 */
 const ROOM = 110
 /** 自己算的答案分三层：头一句结论写大；接着露两三句；其余收着。换了场次的，「已换到哪里」放到结论后面。
@@ -346,6 +350,15 @@ export function Ask() {
                 {t.a ? (
                   <div class="ask-a">
                     <Said text={t.a.text} own={t.a.by !== 'llm'} />
+                    {nexts(t.a.text).length > 0 && (
+                      <p class="ask-next">
+                        {nexts(t.a.text).map((x) => (
+                          <button key={x} type="button" disabled={busy} onClick={() => send(x)}>
+                            {x}
+                          </button>
+                        ))}
+                      </p>
+                    )}
                     <p>
                       {/* 答话里一个数都没有的，不提推演 */}
                       <small style={SMALL} hidden={t.a.by !== 'llm' && !/\d/.test(t.a.text)}>

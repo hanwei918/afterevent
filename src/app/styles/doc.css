@@ -450,8 +450,24 @@
 }
 /* 还没算完的格子写一句，别让人以为没写完 */
 .a4-due {
-  font-style: normal;
-  color: #8a9591;
+  display: inline-block;
+  width: 72px;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  color: transparent;
+  background: #e2e7e5;
+  animation: due 1.4s ease-in-out infinite alternate;
+}
+@keyframes due {
+  to {
+    background: #f0f3f2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a4-due {
+    animation: none;
+  }
 }
 /* 复制收成一个菜单 */
 .doc .doc-copy {

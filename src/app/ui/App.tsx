@@ -101,7 +101,6 @@ export function App({ data }: { data: MapData }) {
   }, [])
   const go = (k: Tab) => {
     // 问答收起时整页会变短，边滚边变会停过头，这时直接到位
-    if (k === 'sheet') wantDraft()
     const talked = talking.peek()
     view.value = 'show'
     foldTalk()
@@ -174,7 +173,10 @@ export function App({ data }: { data: MapData }) {
                 aria-selected={!whole && out && t === k && (!small.value || there)}
                 aria-controls="page"
                 tabIndex={t === k ? 0 : -1}
-                onClick={() => go(k)}
+                onClick={() => {
+                  go(k)
+                  if (k === 'sheet') wantDraft()
+                }}
               >
                 <span>{n}</span>
               </button>

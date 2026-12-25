@@ -43,10 +43,10 @@ export const RAIN = 46
 /** 标题下面唯一的一行小字。大字怎么来的、按什么前提，点开这一行再说，见 Why.tsx */
 export const bandText = (r: { low: number; high: number } | null): string =>
   !r
-    ? '仿真估算，误差正在算'
+    ? '仿真估算，范围正在算'
     : r.high < 10
       ? '仿真估算，八成情形几乎都赶得上'
-      : `仿真估算，误差 ${about(r.low)} 到 ${about(r.high)} 人`
+      : `仿真估算，多半在 ${about(r.low)} 到 ${about(r.high)} 人之间`
 /** 放不下时从句号后面折，不把一个词劈成两行 */
 export const cut = (t: string): string[] => {
   const at = /[人上算\d]。(?=仿)|人，(?=约)|人；(?=[晚地])/.exec(t)

@@ -4,9 +4,20 @@ import { batch, computed, effect, signal } from '@preact/signals'
 import type { Drive, LngLat, Road } from '../../amap/rest.ts'
 import { jamKm } from '../../amap/rest.ts'
 import { canQuery } from '../../amap/config.ts'
-import { blend, probes } from '../../amap/drive.ts'
 import { parkingNear, startSay, yardOf } from '../../amap/parking.ts'
-import { beijing, examine, recheckMore, recheckSay, roadSay, whenSay, type Recheck } from '../../amap/recheck.ts'
+import {
+  beijing,
+  examine,
+  holds,
+  recheckMore,
+  recheckSay,
+  reroute,
+  roadSay,
+  whenSay,
+  WORTH,
+  type Recheck,
+  type Trial,
+} from '../../amap/recheck.ts'
 import { clock as hm } from '../../engine/network.ts'
 import { ask } from '../state/client.ts'
 import { amapRest, clockNow, config, dropped, hopeless, link, poke, stuck, why } from './amap.ts'
@@ -205,43 +216,22 @@ const again = () => {
 /** 在一边按高德的路况试排：去处换到没查过的站就接着查，查齐了才算数。不动眼前的方案；作废了是 null */
 async function settle(s: Scenario, first: number[], gone: () => boolean, signal?: AbortSignal, channel = 'try') {
   await start(s)
-  const S = stations(),
-    spot = spotOf(s),
+  const spot = spotOf(s),
     m = known(spot),
-    got = () => new Map([...m].filter((x): x is [number, Drive] => !!x[1]))
-  let stops = first,
-    left = NaN,
-    slow = NaN
-  if (stops.length < 3) stops = [...stops, ...probes(model, s).slice(0, 3)]
-  // 每查到一条，别处的估算跟着折算，可能又冒出一个新去处；最多追 12 轮
-  for (let i = 0; i < 12; i++) {
-    const list = stops.filter((x) => !m.has(x) && S[x].x != null)
-    if (i && !list.length) break
-    for (const x of stops) if (S[x].x != null) await drive(s, x, signal)
-    if (!got().size) throw new Error('高德没给出这几条路线')
-    const next = await ask<Trial | null>({ kind: 'try', scenario: s, minutes: blend(model, s, got()) }, channel)
-    if (!next || gone()) return null
-    stops = next.stops
-    left = next.left
-    slow = next.slow
-  }
-  const at = Math.min(...stops.flatMap((x) => m.get(x)?.at ?? []))
-  return {
-    spot,
-    stops,
-    left,
-    slow,
-    minutes: blend(model, s, got()),
-    at: Number.isFinite(at) ? beijing(at) : clockNow(),
-  }
+    x = await reroute({
+      s,
+      model,
+      first,
+      known: m,
+      drive: (stop) => drive(s, stop, signal),
+      run: (job) => ask<Trial | null>(job, channel),
+      gone,
+    })
+  if (!x) return null
+  const at = Math.min(...x.stops.flatMap((y) => m.get(y)?.at ?? []))
+  return { ...x, spot, at: Number.isFinite(at) ? beijing(at) : clockNow() }
 }
 
-/** 重排以后去哪几站、剩多少人；slow 是路上再慢一半，剩多少人 */
-interface Trial {
-  stops: number[]
-  left: number
-  slow: number
-}
 /** 试排过的方案。只在内存里 */
 const trials = signal<Map<string, Trial>>(new Map())
 /** 点「重新查」之前那一次试排，拿来看两次说的是不是同一回事 */
@@ -263,8 +253,6 @@ async function probe(v: View, c: AbortController) {
     // 试不成就不说，「按这个路况重排」照样能点
   }
 }
-/** 重排至少少这么多人，才在标题下说 */
-const WORTH = 50
 export interface Gain {
   was: number
   left: number
@@ -278,7 +266,7 @@ const keepTrial = (id: string, { stops, left, slow }: Trial) => {
 }
 /** 试排的那一套比原来的好多少；少不了几个，或者路上再慢一半就不如原来的，是 null：不劝人跟着一时的路况改去处 */
 const gainOf = (v: View, r: Recheck, x: Trial): Gain | null => {
-  if (r.left - x.left < WORTH || r.slow.left - x.slow < WORTH) return null
+  if (!holds(r, x)) return null
   const old = v.shuttle!.stops.map((y) => y.stop),
     names = (xs: number[]) => xs.map((y) => placeText(stationName(y)))
   return {
@@ -321,6 +309,7 @@ export const ahead = signal<{
   plan: Scenario
   r?: Recheck
   up?: Gain | null
+  /** 照原来的去处查完了，换去处还在试 */ doing?: true
   /** 查过了但没查成，别的不用再等它 */ off?: true
 } | null>(null)
 export async function foresee(plan: Scenario): Promise<void> {
@@ -335,6 +324,8 @@ export async function foresee(plan: Scenario): Promise<void> {
       out = had && Date.now() - had.at < KEEP ? had : await look(v, 'ahead')
     if (!out || gone()) return
     kept.set(id, { ...out, at: Date.now() })
+    // 先把照原去处剩多少人说出来，换去处要再查几条路
+    ahead.value = { of: id, plan, r: out.r, doing: true }
     const x = await settle(
       plan,
       v.shuttle.stops.map((y) => y.stop),
@@ -348,6 +339,7 @@ export async function foresee(plan: Scenario): Promise<void> {
     // 没查成就不说这一句，采用以后照常复核
   } finally {
     const now = ahead.peek()
+    if (now?.of === id && now.r && now.doing) ahead.value = { of: id, plan, r: now.r }
     if (now?.of === id && !now.r) ahead.value = { of: id, plan, off: true }
   }
 }

@@ -314,7 +314,12 @@ export async function handle(
             lastMileKm: job.scenario.lastMile,
             turnaround: SHUTTLE_DEFAULT.turnaround,
           })
-        return { stops: out.stops.map((x) => x.stop), left, slow: left + far.lost }
+        return {
+          stops: out.stops.map((x) => x.stop),
+          left,
+          slow: left + far.lost,
+          plan: out.stops.map((x) => ({ stop: x.stop, runs: x.runs, first: x.first, last: x.last })),
+        }
       } finally {
         if (was) model.liveDrive.set(from, was)
         else model.liveDrive.delete(from)

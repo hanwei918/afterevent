@@ -8,6 +8,7 @@ import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
 import { bringHome, easy } from '../state/finale.ts'
 import { toPage } from './Finale.tsx'
+import { ahead, planKey } from '../live/recheck.ts'
 import { elsewhere, fallsShort, findEnough } from './enough.ts'
 import { adopt, mineText } from './Moves.tsx'
 
@@ -16,6 +17,14 @@ const SONGS = '还能听几首返场'
 /** 眼下这一场配好的几招 */
 const now = () => movesOf.peek()?.m ?? readyOf(scenario.peek())?.moves
 const helps = (m?: Moves | null) => !!m && m.mine.length > 0 && m.base >= FEW && m.base - m.own >= LEAST
+/** 接了高德：同一套安排照此刻的路况剩多少人，和右边那张卡说的是同一个数 */
+function roadNow(): string {
+  const x = ahead.value,
+    plan = easy.value
+  if (!x?.r || !plan || x.of !== planKey(plan)) return ''
+  const { r, up } = x
+  return `按高德 ${hm(r.at)} 的路况约剩 ${about(r.left)} 人${up ? `，换去处约 ${about(up.left)} 人` : ''}`
+}
 /** 先把自己能定的排进去，再翻到协调会单；一套不够的，不替他采用 */
 export function goSheet() {
   const m = now()
@@ -37,6 +46,7 @@ export function Leads() {
     /** 做了还剩很多人：直说不够，按钮换成去配一套够的 */
     short = can && fallsShort(s, m!),
     /** 几个去处，各写一句短的；点进去才讲全 */
+    road = roadNow(),
     more: [string, string, () => void][] = []
   more.push([SONGS, '住在哪一站，稳妥还能听几首返场', () => showSongs()])
   more.push(['全城哪里还来得及', `1 万人的场，过了 ${hm(lead.top)} 散，全城哪个站都来不及`, elsewhere])
@@ -58,6 +68,7 @@ export function Leads() {
             {short ? '还剩约 ' : '能降到约 '}
             <b>{about(m!.own)}</b> 人{short && '，不够'}
           </span>
+          {!short && road && <span class="bit lead-road">{road}</span>}
         </p>
       )}
       {/* 手机上地图底下已经有同一个按钮，这里不再放一个 */}

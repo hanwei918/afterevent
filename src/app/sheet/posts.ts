@@ -192,11 +192,23 @@ const signsOf = (r: Runsheet, { n, tight }: Level): Block =>
         rows: signRows(r),
       }
 
+/** 连着三个以上的车号并成一段：7 到 16 */
+export function spans(xs: number[]): string[] {
+  const a = [...new Set(xs)].sort((x, y) => x - y),
+    out: string[] = []
+  for (let i = 0, j = 0; i < a.length; i = j + 1) {
+    for (j = i; a[j + 1] === a[j] + 1; ) j++
+    if (j - i >= 2) out.push(`${a[i]} 到 ${a[j]}`)
+    else out.push(...a.slice(i, j + 1).map(String))
+  }
+  return out
+}
+
 /** 逐班发车：同一分钟发的写在一起，「22:13 1 号，22:14 2、3 号」 */
 function runsText(x: Stop): string {
   const by = new Map<number, number[]>()
   for (const y of x.deps) by.set(y.at, [...(by.get(y.at) ?? []), y.car])
-  return [...by].map(([t, cars]) => `${hm(t)} ${list(cars.map(String))} 号`).join('，')
+  return [...by].map(([t, cars]) => `${hm(t)} ${list(spans(cars))} 号`).join('，')
 }
 /** 大屏一行的短名字 */
 const label = (x: Board): string =>

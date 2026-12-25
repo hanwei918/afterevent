@@ -76,7 +76,7 @@ export function startLive() {
   watchNight()
   watchAhead()
 }
-/** 末班核对完，先把首屏说的那一套拿去照此刻的路况走一遍。这是唯一会改动人数的现查，所以排在夜班公交前面 */
+/** 换过设定、刚配好一套安排的：末班核对完，照此刻的路况走一遍 */
 function watchAhead() {
   let timer: ReturnType<typeof setTimeout> | undefined
   effect(() => {
@@ -293,6 +293,13 @@ function startAuto() {
     const live = () => mine === seq && checkKey(scenario.peek()) === key,
       s = scenario.peek()
     runs++
+    // 首屏说的那一套，先照此刻的路况走一遍：现查里只有这一样会改动人数
+    const plan = easy.peek(),
+      v = base.peek()
+    if (plan?.buses && v && ahead.peek()?.of !== planKey(plan)) {
+      auto.value = { of: key, busy: true, list: worst(v, 3) }
+      await foresee(plan)
+    }
     // 上次没查成的，重来
     const had = checked.peek()
     if ([...had.values()].some((x) => x.error))
@@ -493,7 +500,14 @@ function watchNight() {
     if (!hasLevers(s) && (!lines || lines.busy || lines.of !== checkKey(s))) return
     // 首屏那一套正在照路况试排，让它先查
     const first = ahead.value
-    if (!hasLevers(s) && first && !first.r && !first.off && first.of === (easy.value && planKey(easy.value))) return
+    if (
+      !hasLevers(s) &&
+      first &&
+      (!first.r || first.doing) &&
+      !first.off &&
+      first.of === (easy.value && planKey(easy.value))
+    )
+      return
     if (!v || !idle || nightKey(v) !== planKey(s) || v.totals.strandedAll < NIGHT_FEW) return
     if (v.shuttle && !replanned.value && look?.of !== nightKey(v)) return
     const had = night.peek()

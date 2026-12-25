@@ -59,6 +59,10 @@
     align-items: center;
     width: 350px;
   }
+  /* 窄窗口也靠右，不压标题下的按钮 */
+  .app:not(.is-open) .map.is-near ~ .legend {
+    left: auto;
+  }
   .app:not(.is-open) .map.is-near ~ .legend .lg-exits {
     order: -1;
     padding-bottom: 6px;

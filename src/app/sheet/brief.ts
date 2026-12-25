@@ -580,7 +580,7 @@ export function brief(r: Runsheet, ways: Way[] = []): Brief {
         ? '。'
         : bad
           ? `；照这张单反而变成${people(c.plan)}，不要照这一份执行。`
-          : `；${c.told.length ? '再' : ''}照这张单做，还剩${people(c.plan)}${c.range && c.range.high >= 50 ? `，八成情形 ${about(c.range.low)} 到 ${about(c.range.high)} 人${c.range.mid != null ? `，正中间约 ${about(c.range.mid)} 人` : ''}` : ''}。`
+          : `；${c.told.length ? '再' : ''}照这张单做，还剩${people(c.plan)}${c.range && c.range.high >= 50 ? `，八成情形 ${about(c.range.low)} 到 ${about(c.range.high)} 人${c.range.mid != null ? `，正中间约 ${about(c.range.mid)} 人` : ''}` : ''}。${c.check && !c.check.redone ? `按高德 ${hm(c.check.at)} 的路况，约剩${people(c.check.left)}。` : ''}`
     }`,
     range: c.range
       ? `人数是仿真估算${c.any ? `，范围是换 48 组假设重算的。备车、备人按上限想。` : `：换 48 组假设重算，八成情形在 ${about(c.range.low)} 到 ${about(c.range.high)} 人之间。`}`

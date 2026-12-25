@@ -13,7 +13,7 @@ export const CHAIN: { who: string; tool: string; say: string; day: string }[] = 
   {
     who: '我们的 MCP',
     tool: 'calibrate_gates',
-    say: '奥体中心每分钟只放得进约 110 人，一般车站约 170 人；定标后差最多 2 个百分点',
+    say: '奥体中心每分钟只放得进约 105 人，一般车站约 170 人；定标后差最多 2 个百分点',
     day: '12 月 25 日问',
   },
   {

@@ -99,7 +99,7 @@ export function MapView({ data }: { data: MapData }) {
           words.selectNodeContents(x)
           return box(words.getBoundingClientRect(), 6)
         }),
-        ...boxes('.legend, .area, .ask-bar, .ask-list, .map-reset'),
+        ...boxes('.asked, .legend, .area, .ask-bar, .ask-list, .map-reset'),
         ...st.marks,
       ]
     }
