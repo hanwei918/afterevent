@@ -1,6 +1,6 @@
 /** 放完以后时间轴上那一行：没坐上的人有多少，一个按钮让他们回家，再一个按钮去看协调会单 */
 import { useEffect, useRef } from 'preact/hooks'
-import { bringHome, easy, easyText, finale } from '../state/finale.ts'
+import { bringHome, easy, easyText, fallen, finale, going } from '../state/finale.ts'
 import { open, small } from '../state/layout.ts'
 import { FEW } from '../analysis/moves.ts'
 import { play, whole } from '../state/playback.ts'
@@ -76,14 +76,14 @@ export function Finale() {
         </span>
         {at === 'home' && (
           <span class={bare.value ? 'is-off' : ''} aria-hidden={bare.value}>
-            <Red text={homeText(was, lost)} />
+            <Red text={fallen.value < 1 ? '接驳车正在送人，数字还在往下走' : homeText(was, lost)} />
           </span>
         )}
       </p>
       {at === 'end' && todo && (
         <>
           <button class="tl-next" onClick={() => (short ? findEnough() : void bringHome())}>
-            {short ? '找一套够的' : '让他们回家'}
+            {going.value ? '正在派车' : short ? '找一套够的' : '让他们回家'}
           </button>
           <span class="fin-how">
             {easyText(todo)}
@@ -96,7 +96,7 @@ export function Finale() {
           {lost < FEW ? '看看怎么帮' : '看看怎么办'}
         </button>
       )}
-      {at === 'home' && !(open.value && tab.value === 'sheet') && (
+      {at === 'home' && fallen.value >= 1 && !(open.value && tab.value === 'sheet') && (
         <button class="tl-next" onClick={() => toPage('sheet')}>
           看协调会单
         </button>

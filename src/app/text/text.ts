@@ -41,12 +41,22 @@ const heldMore = (add: number, hold?: number | null): boolean =>
 /** 下雨天每分钟走几米。北京市地方标准里大场馆集中退场的步速；平时按 DEFAULTS.pace。是假设 */
 export const RAIN = 46
 /** 标题下面唯一的一行小字。大字怎么来的、按什么前提，点开这一行再说，见 Why.tsx */
+/** 赶不上的人分两类：走出场馆时就已经没车，和还有车、排队排过了末班。人太少不分 */
+export function whyText(all: number, late: number): string | null {
+  if (all < 100) return null
+  const queue = all - late
+  if (queue < all * 0.05) return '都是走出场馆时就已经没车'
+  if (late < all * 0.05) return '走出场馆时都还有车，是排队排过了末班'
+  return queue >= late
+    ? `约 ${about(queue)} 人出来时还有车，是排队排过了末班`
+    : `约 ${about(late)} 人出来就没车了，约 ${about(queue)} 人是排队排过了末班`
+}
 export const bandText = (r: { low: number; high: number } | null): string =>
   !r
     ? '仿真估算，范围正在算'
     : r.high < 10
       ? '仿真估算，八成情形几乎都赶得上'
-      : `仿真估算，多半在 ${about(r.low)} 到 ${about(r.high)} 人之间`
+      : `仿真估算，八成在 ${about(r.low)} 到 ${about(r.high)} 人之间`
 /** 放不下时从句号后面折，不把一个词劈成两行 */
 export const cut = (t: string): string[] => {
   const at = /[人上算\d]。(?=仿)|人，(?=约)|人；(?=[晚地])/.exec(t)

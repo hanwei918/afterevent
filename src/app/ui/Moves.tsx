@@ -40,6 +40,7 @@ import { easyBusy, easyOfNow } from './Easy.tsx'
 import { CheckLine } from './Check.tsx'
 import { Dots, dotOf } from './Dots.tsx'
 import { Row } from './Row.tsx'
+import { Steady } from './Worth.tsx'
 
 const NAMES = { early: `早 ${EARLY} 分钟散`, bus: `派 ${BUSES} 辆接驳车` }
 
@@ -174,7 +175,8 @@ export function Moves() {
               </span>
               <Dots left={redone ?? m.own} base={m.base} />
               <small>
-                主办方自己能定{mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
+                平常够用，主办方自己能定
+                {mine.includes('bus') ? `，包车约 ${wanOf(BUSES * busFee(s))} 万元` : '，不花包车钱'}
                 {redone != null && `。按高德 ${hm(replanned.value!.at)} 的路况重排过，原来约 ${about(m.own)} 人`}
               </small>
               {done && !all && !longer ? (
@@ -210,6 +212,7 @@ export function Moves() {
                 )}
               </li>
             )}
+            <Steady early={mine.includes('early') ? EARLY : 0} />
           </ol>
           <p class="dots-key">
             一格约 {dotOf(m.base)} 人。

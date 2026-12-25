@@ -480,6 +480,10 @@ export class Stage {
   project(p: Pt): Seen {
     return this.see(p[0], p[1])
   }
+  /** 车站在平面上的位置 */
+  spot(i: number): Pt {
+    return this.pos[i]
+  }
   station(i: number): Seen {
     return this.project(this.pos[i])
   }
@@ -1291,7 +1295,15 @@ export class Stage {
     if (this.seen)
       this.signs = this.signs.map((x) => {
         const r = seenOf(x.name.split(' ')[0])
-        return r ? { ...x, count: `千舆 ${r.seen}%，推演 ${r.ours}%`, tone: 'ink', notes: [], size: r.seen } : x
+        return r
+          ? {
+              ...x,
+              count: `千舆 ${r.seen}%，推演 ${r.ours}%`,
+              tone: 'ink',
+              notes: [],
+              size: r.seen,
+            }
+          : x
       })
     this.stay = f && !this.hush ? valueOf(f.noTrain, this.whole ? Infinity : t - f.t0) : 0
     // 流水还没到：先画坐满的看台，按走出场馆的人数空掉座位
@@ -1344,7 +1356,7 @@ export class Stage {
       name: shortName(this.venue.name),
       stay: this.stay,
       scene: this.scene,
-      signs: this.signs,
+      signs: this.seen && this.cam.w < 600 ? [] : this.signs,
       trains,
       buses: this.whole
         ? []
@@ -1368,6 +1380,38 @@ export class Stage {
       busy: this.keepOut,
       seen: this.seen,
     })
+    if (this.seen && this.cam.w < 600 && this.low === 1) this.beside4(g)
+  }
+  /** 手机上四个圈挨得近，牌子放不下：站名和两个占比直接写在圈旁边 */
+  private beside4(g: CanvasRenderingContext2D) {
+    const at = this.signs.flatMap((x) => {
+      const r = seenOf(x.name.split(' ')[0]),
+        gate = this.view!.gates.find((y) => this.net.pack.stations[y.station].n === x.name.split(' ')[0])
+      return r && gate
+        ? [{ name: x.name.split(' ')[0], say: `${r.seen}% 对 ${r.ours}%`, p: this.station(gate.station) }]
+        : []
+    })
+    g.save()
+    g.textBaseline = 'middle'
+    for (const x of at) {
+      // 右边紧挨着另一个圈的，写到左边
+      const left = at.some((y) => y !== x && y.p[0] > x.p[0] + 30 && Math.abs(y.p[1] - x.p[1]) < 40),
+        tx = x.p[0] + (left ? -26 : 26),
+        up = left ? -16 : 0
+      g.textAlign = left ? 'right' : 'left'
+      for (const [text, font, dy] of [
+        [x.name, `14px ${FONT}`, -20],
+        [x.say, `600 16px ${FONT}`, 0],
+      ] as const) {
+        g.font = font
+        const w = g.measureText(text).width
+        g.fillStyle = 'rgba(12,18,21,.82)'
+        g.fillRect(left ? tx - w - 5 : tx - 5, x.p[1] + up + dy - 11, w + 10, 22)
+        g.fillStyle = night.ink
+        g.fillText(text, tx, x.p[1] + up + dy)
+      }
+    }
+    g.restore()
   }
 }
 /** 住在每个片区，稳妥还能听几首返场：第几档，和写在名字后面的「1 首」 */

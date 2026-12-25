@@ -41,7 +41,7 @@ const CARRY = [
 export type Carried = (typeof CARRY)[number]
 /** 带过去的人数超过那里平时的这么多倍，多半不是同一场，先按平时的算 */
 const CROWD = 1.5
-const usualOf = (v: Venue) => ({ ...DEFAULTS, ...typical(v) })
+export const usualOf = (v: Venue) => ({ ...DEFAULTS, ...typical(v) })
 /** 请主办方早散几分钟是对策，不带走；原定几点散才是这一场的 */
 const own = (s: Scenario): Scenario => ({ ...s, end: planned(s) })
 /** 亲手改过的：和这个场馆的默认值不一样，也不是重放的那一场自带的。球赛按 39% 坐地铁算，那是那一场的，不是人改的 */

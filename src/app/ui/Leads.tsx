@@ -6,7 +6,7 @@ import { FEW, LEAST, type Moves } from '../analysis/moves.ts'
 import { small } from '../state/layout.ts'
 import { lead, readyOf } from '../state/ready.ts'
 import { about, hasLevers, hm, movesNow, movesOf, scenario } from '../state/store.ts'
-import { bringHome, easy } from '../state/finale.ts'
+import { bringHome, easy, going } from '../state/finale.ts'
 import { toPage } from './Finale.tsx'
 import { ahead, planKey } from '../live/recheck.ts'
 import { elsewhere, fallsShort, findEnough } from './enough.ts'
@@ -23,7 +23,9 @@ function roadNow(): string {
     plan = easy.value
   if (!x?.r || !plan || x.of !== planKey(plan)) return ''
   const { r, up } = x
-  return `按高德 ${hm(r.at)} 的路况约剩 ${about(r.left)} 人${up ? `，换去处约 ${about(up.left)} 人` : ''}`
+  // 不是散场时段查的，不拿来和标题比，只在右边那张卡里说
+  if (r.far) return ''
+  return `这是按平均车速估的。照高德 ${hm(r.at)} 的路况，约剩 ${about(r.left)} 人${up ? `；换去处后约 ${about(up.left)} 人` : ''}`
 }
 /** 先把自己能定的排进去，再翻到协调会单；一套不够的，不替他采用 */
 export function goSheet() {
@@ -72,7 +74,7 @@ export function Leads() {
         </p>
       )}
       {/* 手机上地图底下已经有同一个按钮，这里不再放一个 */}
-      {(short || !small.value) && (
+      {!small.value && (
         <p class="lead-act">
           <button
             type="button"
@@ -84,7 +86,7 @@ export function Leads() {
               else goSheet()
             }}
           >
-            {short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
+            {going.value ? '正在派车' : short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
           </button>
         </p>
       )}

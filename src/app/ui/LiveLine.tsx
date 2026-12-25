@@ -2,8 +2,8 @@
  *  高德没接通时，说清原因，并说数字不变。每一种情况都有话说，不会突然空掉 */
 import type { ComponentChildren } from 'preact'
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import { about, carsNow, denseNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
-import { short as shortOf } from '../analysis/cars.ts'
+import { about, carsNow, hm, model, packs, scenario, same, shown, tab } from '../state/store.ts'
+import type { Scenario } from '../state/scenario.ts'
 import { tunedOf } from '../analysis/dense.ts'
 import { canQuery } from '../../amap/config.ts'
 import { stationUri } from '../../amap/uri.ts'
@@ -30,6 +30,8 @@ import { rideHead } from '../live/after.ts'
 import { toAmap, toBasis } from './NeedKey.tsx'
 import { ahead, checkNow, driveNote, firm, planKey, replan } from '../live/recheck.ts'
 import { bringHome, easy } from '../state/finale.ts'
+import { seenOn, showSeen } from '../state/seen.ts'
+import { look } from './Gate.tsx'
 import { CheckLine } from './Check.tsx'
 
 const Line = ({ children }: { children: ComponentChildren }) => (
@@ -48,7 +50,7 @@ type Core = { d: number; at: number; ours: number; amap: number | null; told: nu
 /** 左下角高德的标志和版权行占的高，什么都不能盖上去 */
 const MARK = 40
 /** 屏幕放不下时，先收哪一行：数大的先收 */
-const RANK = { road: 0, last: 1, told: 2, gate: 3, night: 4 }
+const RANK = { road: 0, last: 1, told: 2, gate: 1.5, night: 4 }
 /** 卡片的底边不许碰到高德的标志：放不下就一行一行收，还不行只留头一行，再不行整块不放 */
 function fit(el: HTMLElement) {
   const box = el.closest('.night'),
@@ -57,7 +59,12 @@ function fit(el: HTMLElement) {
   if (!box || !dl) return
   const line =
       box.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).getPropertyValue('--tl-h')) || 230),
-    over = () => el.getBoundingClientRect().bottom > line - MARK
+    // 上面是「让他们回家」那个按钮，也不许压着
+    lead = box.querySelector('.leads')?.getBoundingClientRect().bottom ?? 0,
+    over = () => {
+      const r = el.getBoundingClientRect()
+      return r.bottom > line - MARK || r.top < lead + 6
+    }
   el.style.visibility = ''
   for (const x of [dl, ...rows]) x.style.display = ''
   rows.sort((a, b) => +b.dataset.rank! - +a.dataset.rank!)
@@ -68,6 +75,10 @@ function fit(el: HTMLElement) {
   if (over()) dl.style.display = 'none'
   if (over()) el.style.visibility = 'hidden'
 }
+/** 散场时段真查过的一次：只对得上首屏默认那一套，别的场次不提 */
+const SEEN = '按 12 月 24 日 22:20 的路况，30 班接驳车都送得到',
+  isSeen = (s: Scenario) =>
+    s.venue === 'birdnest' && s.service === 'weekend' && s.attendance === 60000 && s.end === 1310 && s.buses === 20
 /** 首屏说的那一套，照高德此刻的路况走一遍，结论是什么；还没查完是 null */
 function roadAhead(): { head: string; say: string; act: boolean; brief: string } | null {
   const x = ahead.value,
@@ -76,6 +87,17 @@ function roadAhead(): { head: string; say: string; act: boolean; brief: string }
   const { r, up } = x,
     at = hm(r.at),
     later = r.far ? '，散场前再查一次' : ''
+  // 白天、深夜查的：先说清现在不是散场时段，再说此刻的路况，免得当成散场那一刻的结论
+  if (r.far) {
+    const n = up?.add.length,
+      now = `${r.late ? `${r.late} 班接不上` : `${r.runs} 班都接得上`}${up ? `，${n ? `换 ${n} 个去处` : '重排班次'}，约 ${about(up.was)} 降到约 ${about(up.left)} 人` : x.doing ? '，正在试换几个去处' : ''}`
+    return {
+      head: isSeen(s) ? SEEN : `现在 ${at}，还不是散场的时候`,
+      say: isSeen(s) ? `现在 ${at} 不是散场时段。按此刻路况，${now}` : `按此刻路况，${now}。散场前会再查`,
+      act: !!up,
+      brief: `现在 ${at} 不是散场时段，按此刻路况 ${r.runs} 班车${r.late ? `有 ${r.late} 班接不上` : '都赶得上'}`,
+    }
+  }
   if (!up)
     return {
       head: r.late
@@ -90,7 +112,7 @@ function roadAhead(): { head: string; say: string; act: boolean; brief: string }
     head: `按高德 ${at} 的路况，${r.late} 班赶不上末班。${n ? `换 ${n} 个去处` : '重排班次'}，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
     say: `同样 ${s.buses} 辆车，${n ? `${up.drop.length ? `${up.drop.join('、')}换成` : '加去'}${up.add.join('、')}` : '去处不变，班次重排'}。${firm(up)}${later}`,
     act: true,
-    brief: `高德 ${at} 的路况：同样 ${s.buses} 辆车重排，约 ${about(up.was)} 人降到 ${about(up.left)} 人`,
+    brief: `照高德 ${at} 的路况，接驳车原样开约剩 ${about(up.was)} 人，换去处后约 ${about(up.left)} 人`,
   }
 }
 /** 采用首屏那一套，再按路况重排，拉到全城看新的路线 */
@@ -157,6 +179,17 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
         </b>
       </p>
       <dl>
+        {gate && (
+          <div class="is-gate" data-rank={RANK.gate}>
+            <dt>千舆</dt>
+            <dd>
+              {gate}
+              <button class="asked-do" onClick={() => toBasis('cars')}>
+                看站口对照
+              </button>
+            </dd>
+          </div>
+        )}
         {road && (
           <div data-rank={RANK.road} class="is-road">
             <dt>接驳车</dt>
@@ -186,12 +219,6 @@ function Asked({ rows, busy, gate }: { rows: Core[]; busy: boolean; gate: string
           <dt>末班以后</dt>
           <dd>{say ?? (home && !home.busy ? '这次没查成' : '正在查夜班公交和打车费')}</dd>
         </div>
-        {!word && !road && gate && (
-          <div class="is-gate" data-rank={RANK.gate}>
-            <dt>站口快慢</dt>
-            <dd>{gate}</dd>
-          </div>
-        )}
         {!road && (busy || !ok.length) && (
           <div data-rank={RANK.last}>
             <dt>末班核对</dt>
@@ -221,15 +248,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     // 站口照千舆定过的，说清不照它定会差多少人；还没算好就先说前半句
     slow = tunedOf(model, s),
     tuned = slow.length > 0,
-    d = tuned ? denseNow.value : null,
-    less = d?.loose != null ? d.now - d.loose : 0,
-    fewer = tuned && carsNow.value,
-    /** 不照千舆会怎样：会派错车的说少派几辆，不会的说少算多少人 */
-    cost = fewer
-      ? `少了它，会少派 ${shortOf(fewer)} 辆车`
-      : less >= 50
-        ? `少了它，会少算约 ${about(less)} 人`
-        : ''
+    fewer = tuned && carsNow.value
   /** 没接高德也点得开的一条：赶不上的人最多的那一处，在高德网页上怎么走 */
   const top = v ? v.stranded.reduce((m, x, i) => (x > v.stranded[m] ? i : m), 0) : -1,
     venue = model.venue(s.venue),
@@ -241,17 +260,33 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
       </a>
     )
   /** 只有一行：现查到了就说查到什么，没查就说高德在这里管什么 */
+  /** 手机上先看地图上的四个圈，再点才翻到依据页：那一页会把地图整个盖住 */
+  const compare = () => {
+      if (!small.value) return toBasis('cars')
+      look(true)
+      showSeen.value = true
+    },
+    c = carsNow.value
+  if (small.value && seenOn.value && showSeen.value && c)
+    return (
+      <Line>
+        <button onClick={() => ((showSeen.value = false), toBasis('cars'))}>
+          <b>
+            {c.need ? `照千舆派 ${c.need.buses} 辆` : '照千舆派 60 辆也不够'}，不照
+            {c.buses ? `只派 ${c.buses} 辆` : '就不派车'}
+          </b>
+          <span class="live-more is-shown">看怎么算的</span>
+        </button>
+        <span>圈里是四个站各占多少人：千舆对推演</span>
+      </Line>
+    )
   const used = (found: ComponentChildren) => (
     <Line>
-      <button onClick={tuned && fewer && typeof found !== 'string' ? () => toBasis('cars') : toAmap}>
+      <button onClick={tuned && fewer && typeof found !== 'string' ? compare : toAmap}>
         {typeof found === 'string' ? (
           <b>{found}</b>
         ) : tuned ? (
-          <b class="is-origin">
-            {small.value && cost
-              ? cost.replace('它，', '高德千舆的客流，')
-              : `站口每分钟放多少人，照高德千舆的客流定${cost && `。${cost}`}`}
-          </b>
+          <b class="is-origin">站口放人快慢，用高德千舆的到访数据校准过</b>
         ) : (
           seen && <b class="is-origin">观众从哪来，按高德千舆的客流画像推</b>
         )}
@@ -285,7 +320,7 @@ export function LiveLine({ short }: { short?: boolean } = {}) {
     return x && !x.error && x.exit != null ? [{ d, at: x.at, ...exits(x) }] : []
   })
   if (short && !small.value && !open.value)
-    return <Asked rows={rows} busy={a.busy} gate={tuned ? `照高德千舆那晚的客流定${cost && `；${cost}`}` : ''} />
+    return <Asked rows={rows} busy={a.busy} gate={tuned ? '站口放人快慢，照它的到访数据定' : ''} />
   const road = short && roadAhead()
   if (road) return used(road.brief)
   if (short && a.busy) return used(ASKING)

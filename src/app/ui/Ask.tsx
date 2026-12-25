@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { toBasis } from './NeedKey.tsx'
 import { batch, computed, signal } from '@preact/signals'
 import { answer, type Answer, type Step, type Turn } from '../../agent/agent.ts'
 import { EXAMPLES } from '../../agent/local.ts'
@@ -10,10 +9,15 @@ import { ask } from '../state/client.ts'
 import { about, base, clock, hm, model, movesOf, same, scenario, selected } from '../state/store.ts'
 import { dateText } from '../text/text.ts'
 import { amapFor, moreAll } from '../live/earlier.ts'
+import { heldSay } from '../../amap/verify.ts'
 import { down, open as sheet, small } from '../state/layout.ts'
 import { playing } from '../state/playback.ts'
+import log from '../../../data/app/talk.json'
+import { endEarly } from '../state/scenario.ts'
+import { showSeen } from '../state/seen.ts'
+import { usualOf } from '../state/move.ts'
 import { look } from './Gate.tsx'
-import { amapRest, amapTools, check, checked, checkKey, config, refineFor, used } from '../live/live.ts'
+import { amapRest, amapTools, check, checked, checkKey, config, exits, refineFor, used } from '../live/live.ts'
 
 interface Talk {
   id: number
@@ -29,6 +33,8 @@ interface Talk {
   late?: { say: string; event: Scenario | null }
   /** 答的是哪一场 */
   on?: { key: string; say: string }
+  /** 重放的记录：谁查的、查到什么 */
+  tale?: Tale[]
 }
 const talks = signal<Talk[]>([])
 const open = signal(false)
@@ -49,6 +55,104 @@ const showOf = (s: Scenario) => ({
   // key 里有几样，这里就说几样，不然看着像同一场
   say: `「${[model.venue(s.venue).name, s.date ? dateText(s.date) : s.service === 'weekend' ? '周末' : '工作日', `${s.attendance.toLocaleString('zh-CN')} 人`, `${hm(s.end)} 散场`].join('，')}」`,
 })
+
+/** 把大模型接上高德官方 MCP 和胡不归 MCP 真问过的那一段，一步一步重放。轮到推演引擎的步骤，地图跟着当场重算。
+ *  高德返回的内容不存，只写查到了哪一类东西 */
+interface Tale {
+  who: 'user' | 'tool' | 'assistant'
+  by?: 'amap' | 'ours'
+  tool?: string
+  name?: string
+  found?: string
+  say?: string
+}
+let tape = 0
+const taping = signal(false)
+export async function replay() {
+  if (talks.peek().some((t) => !t.a && !t.error)) return
+  taping.value = true
+  const mine = ++tape,
+    wait = async (ms: number) => {
+      await new Promise((go) => setTimeout(go, ms))
+      return mine === tape
+    }
+  /** 重放里摆出来的那一场。人自己动过设定，就不再替他改 */
+  let mineIs = scenario.peek()
+  const nest: Scenario = {
+    ...usualOf(model.venue('birdnest')),
+    venue: 'birdnest',
+    service: 'weekend',
+    attendance: 60000,
+    end: 1320,
+  }
+  const put = (id: number, patch: Partial<Talk>) => {
+      talks.value = talks.peek().map((t) => (t.id === id ? { ...t, ...patch } : t))
+    },
+    stage = (s: Scenario) => {
+      if (!same(bare(scenario.peek()), bare(mineIs))) return
+      mineIs = { ...s, rev: scenario.peek().rev }
+      batch(() => {
+        scenario.value = mineIs
+        clock.value = s.end
+      })
+    },
+    STAGE: Record<string, () => void> = {
+      last_exit: () => {
+        const d = model.packs.networks.weekend.stations.findIndex((x) => x.n === '良乡')
+        look(false)
+        if (d >= 0) selected.value = lit = d
+      },
+      calibrate_gates: () => {
+        selected.value = lit = -1
+        look(true)
+        showSeen.value = true
+      },
+      simulate_event: () => {
+        showSeen.value = false
+        stage({ ...nest, end: nest.end + 10 })
+      },
+      recommend: () => {
+        look(false)
+        stage({ ...nest, ...endEarly(nest, 10), buses: 20 })
+      },
+    }
+  memo.past.push(scenario.peek())
+  open.value = true
+  stage(nest)
+  let id = -1
+  for (const x of log.turns as Tale[]) {
+    if (x.who === 'user') {
+      if (id >= 0 && !(await wait(3200))) return
+      id = talks.peek().length
+      talks.value = [...talks.peek(), { id, q: x.say!, a: null, steps: [], tale: [], doing: '大模型正在挑工具' }]
+      if (!(await wait(1500))) return
+    } else if (x.who === 'tool') {
+      put(id, { tale: [...(talks.peek().find((t) => t.id === id)?.tale ?? []), x], doing: '大模型正在看结果' })
+      STAGE[x.tool!]?.()
+      if (!(await wait(1700))) return
+    } else put(id, { a: { text: x.say!, steps: [], by: 'llm' }, on: showOf(scenario.peek()) })
+  }
+  // 镜头还在飞，过一会儿再放开，免得一落地就把答案收了
+  if (await wait(4000)) taping.value = false
+}
+/** 收起来就不放了：没放完的那一句直接写上结论 */
+function stopTale() {
+  tape++
+  taping.value = false
+  showSeen.value = false
+  const all = log.turns as Tale[]
+  talks.value = talks.peek().map((t) => {
+    if (!t.tale || t.a) return t
+    const k = all.findIndex((x) => x.who === 'user' && x.say === t.q),
+      a = all.findIndex((x, i) => i > k && x.who === 'assistant')
+    return {
+      ...t,
+      tale: all.slice(k + 1, a),
+      a: { text: all[a].say!, steps: [], by: 'llm' as const },
+      on: showOf(scenario.peek()),
+    }
+  })
+}
 
 export async function say(q: string) {
   const text = q.trim()
@@ -92,7 +196,11 @@ export async function say(q: string) {
         })
         await check(d)
       }
-      return amapFor(v, d)
+      const at = amapFor(v, d),
+        x = checked.peek().get(d)
+      if (at != null || !x || x.error || checkKey(v.scenario) !== checkKey(scenario.peek())) return at
+      const e = exits(x)
+      return e.told != null ? null : heldSay(e.amap == null || e.ours < 0 ? null : e.amap - e.ours)
     },
     refine: rest
       ? async (s, c, full) => {
@@ -277,11 +385,11 @@ export function Ask() {
   useEffect(() => {
     if (was.current === now) return
     was.current = now
-    if (gone) open.value = false
+    if (gone && !taping.peek()) open.value = false
   }, [now, gone])
   // 开始播放、去看站口时收成一行，别盖住站口的牌子
   useEffect(() => {
-    if (playing.value || down.value) open.value = false
+    if ((playing.value || down.value) && !taping.peek()) open.value = false
   }, [playing.value, down.value])
   // 问出去时滚到这一句，答完后把答案的开头露出来：长答案从头读起
   useEffect(() => {
@@ -289,6 +397,11 @@ export function Ask() {
       last = box?.lastElementChild as HTMLElement | null
     if (box && last) box.scrollTo({ top: last.offsetTop - box.offsetTop })
   }, [T.length, done, open.value])
+  // 重放时一步步往下长，新的一步要看得见
+  const steps = T[T.length - 1]?.tale?.length ?? 0
+  useEffect(() => {
+    if (steps) list.current?.scrollTo({ top: 1e6, behavior: 'smooth' })
+  }, [steps, done])
   // 电脑上答案从右上角往下长，长到图例跟前为止，再多就在框里滚
   useLayoutEffect(() => {
     const el = list.current,
@@ -326,7 +439,7 @@ export function Ask() {
         <>
           <div class="ask-top">
             <b>问答</b>
-            <button onClick={() => (open.value = false)}>收起</button>
+            <button onClick={() => (stopTale(), (open.value = false))}>收起</button>
           </div>
           <div class="ask-list" ref={list} aria-live="polite">
             {T.map((t) => (
@@ -340,6 +453,17 @@ export function Ask() {
                   </p>
                 )}
                 <p class="ask-q">{t.q}</p>
+                {!!t.tale?.length && (
+                  <ul class="ask-steps is-tale">
+                    {t.tale.map((x) => (
+                      <li key={x.tool} class={x.by === 'amap' ? 'by-amap' : ''}>
+                        <b>{x.by === 'amap' ? '高德官方 MCP' : '胡不归 MCP'}</b>
+                        {x.name}
+                        <code>{x.found}</code>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {t.steps.length > 0 && (
                   <ul class="ask-steps">
                     {t.steps.map((s, k) => (
@@ -362,7 +486,11 @@ export function Ask() {
                     <p>
                       {/* 答话里一个数都没有的，不提推演 */}
                       <small style={SMALL} hidden={t.a.by !== 'llm' && !/\d/.test(t.a.text)}>
-                        {t.a.by === 'llm' ? llmBy(t.steps) : localBy(t.steps, t.a.text, t.at)}
+                        {t.tale
+                          ? `大模型 ${dateText(log.day)}真答的，这里重放；地图上的数是现在重算的，高德返回的内容不存`
+                          : t.a.by === 'llm'
+                            ? llmBy(t.steps)
+                            : localBy(t.steps, t.a.text, t.at)}
                       </small>
                     </p>
                   </div>
@@ -396,10 +524,15 @@ export function Ask() {
               {x}
             </button>
           ))}
-          <button class="ask-real" onClick={(e) => (e.currentTarget.blur(), toBasis('talk'))}>
-            看 AI 助手接上高德，真问过的一段
+          <button class="ask-real" onClick={(e) => (e.currentTarget.blur(), void replay())}>
+            看大模型怎么用高德和胡不归答一段
           </button>
         </div>
+      )}
+      {!T.length && !small.value && (
+        <button type="button" class="ask-play" onClick={() => void replay()}>
+          看大模型怎么用高德和胡不归
+        </button>
       )}
       <form
         class="ask-bar"
@@ -417,7 +550,7 @@ export function Ask() {
             if (T.length && !gone) open.value = true
           }}
         />
-        <button disabled={busy || !draft.trim()}>{busy ? '推演中' : '问'}</button>
+        <button disabled={busy || !draft.trim()}>{taping.value && busy ? '重放中' : busy ? '推演中' : '问'}</button>
       </form>
     </section>
   )

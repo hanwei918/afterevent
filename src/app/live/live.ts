@@ -17,6 +17,7 @@ import { easy } from '../state/finale.ts'
 import { rideHome, rideSay } from './after.ts'
 import { at as clockText, placeText } from '../text/text.ts'
 import { watchDoors } from './exits.ts'
+import { watchField } from './field.ts'
 
 export {
   acceptPass,
@@ -72,6 +73,7 @@ export function startLive() {
   watchDrives()
   watchScene()
   watchDoors()
+  watchField()
   startAuto()
   watchNight()
   watchAhead()

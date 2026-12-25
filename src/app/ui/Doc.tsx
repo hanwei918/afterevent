@@ -281,7 +281,7 @@ export function Doc() {
     <article class="doc">
       <h2>协调会单</h2>
       <p class="doc-say">
-        共 {total} 页。协调会单开会用，岗位单各拿各的。
+        开会带第 1 页，签字用；其余各岗位各拿一张。
         <span class="is-desk">屏幕上看到什么样，打出来就什么样。</span>
         <span class="is-flow">这里排成一栏好读，打出来是 A4。</span>
       </p>
@@ -298,11 +298,11 @@ export function Doc() {
       </details>
       <div class="doc-act no-print">
         {/* 最上面有主按钮时，打印先让一步 */}
-        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('all')}>
-          {due === 'all' ? '先打印草稿' : `打印全部 ${total} 页`}
+        <button class={m && leadText(m.m) ? 'quiet' : 'primary'} onClick={() => ask('page')}>
+          {due === 'page' ? '先打印草稿' : pick === '协调会单' ? '打印协调会单' : `打印${part}`}
         </button>
-        <button class="quiet" onClick={() => ask('page')}>
-          {due === 'page' ? '先打印草稿' : `打印${part}`}
+        <button class="quiet" onClick={() => ask('all')}>
+          {due === 'all' ? '先打印草稿' : `全部 ${total} 页`}
         </button>
         <details
           class="doc-copy"

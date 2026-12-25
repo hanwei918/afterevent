@@ -40,7 +40,6 @@ export function Why({ t, ok }: { t: Told; ok: boolean }) {
     <span class="why" ref={box}>
       <button type="button" class="head-range" aria-expanded={on} onClick={() => setOn(!on)}>
         {bandText(r)}
-        {mid != null && r!.high >= 10 && <span class="head-mid">，正中间约 {about(mid)}</span>}
       </button>
       {on && r && (
         <span class="why-box" role="note">

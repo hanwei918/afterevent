@@ -1971,6 +1971,25 @@ tr.off td {
 .ask:focus-within .ask-eg {
   display: grid;
 }
+.ask-play {
+  align-self: flex-end;
+  margin-top: 4px;
+  border: 0;
+  padding: 6px 10px;
+  background: var(--deck);
+  color: var(--night-ink);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.ask-play:hover {
+  color: var(--night-ink);
+}
+.ask:focus-within .ask-play,
+.is-open .ask-play {
+  display: none;
+}
 .ask-eg button {
   border: 0;
   background: none;

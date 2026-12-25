@@ -450,12 +450,18 @@
 }
 /* 还没算完的格子写一句，别让人以为没写完 */
 .a4-due {
-  display: inline-block;
-  width: 72px;
-  height: 8px;
-  margin-top: 6px;
+  display: block;
+  /* 算好以后多半是两行字加一根条，先占住，整页不跳 */
+  height: 3.4em;
   overflow: hidden;
   color: transparent;
+}
+.a4-due::after {
+  content: '';
+  display: block;
+  width: 72px;
+  height: 8px;
+  margin-top: -1em;
   background: #e2e7e5;
   animation: due 1.4s ease-in-out infinite alternate;
 }
@@ -465,7 +471,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .a4-due {
+  .a4-due::after {
     animation: none;
   }
 }

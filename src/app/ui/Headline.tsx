@@ -24,10 +24,11 @@ import { DEFAULTS, planned, roomOf, sooner, type Notice, type Service, type Venu
 import { dearest, encore } from '../analysis/encore.ts'
 import { cnNumber } from '../../agent/local.ts'
 import { DOUBTS } from '../analysis/doubt.ts'
-import { cut, dateText, gap, lineText, RAIN, tenShort, tenText, worse } from '../text/text.ts'
+import { cut, dateText, gap, lineText, RAIN, tenShort, tenText, whyText, worse } from '../text/text.ts'
 import { onDate, serviceOf } from '../state/event.ts'
 import { small } from '../state/layout.ts'
 import { canKeep, dropCarried, keepCrowd, kept, moveTo, tooMany, type Carried } from '../state/move.ts'
+import { fieldSay } from '../live/field.ts'
 import { autoNote, shortName } from '../state/spot.ts'
 import { Finder } from './Finder.tsx'
 import { Leads } from './Leads.tsx'
@@ -53,6 +54,7 @@ const ELSEWHERE = '+'
 const nameOf = (k: Carried): string =>
   k === 'attendance' ? '观众人数' : k === 'end' ? '散场时刻' : DOUBTS.find((d) => d.key === k)!.name
 
+const sum = (a: ArrayLike<number>) => Array.prototype.reduce.call(a, (n: any, x: any) => n + x, 0) as number
 export function Headline() {
   const s = facing.value,
     now = told.value
@@ -105,6 +107,9 @@ export function Headline() {
     c = ok ? curveNow.value : null,
     /** 返场哪一首最贵。已经配了对策、正在加唱的不说 */
     sung = c && !hasLevers(s) && !encore.value ? dearest(s.end, (t) => valueAt(c, t)) : null
+  /** 为什么赶不上：出来就没车的，和排队排没的。做了安排、正在返场那几屏不说 */
+  const v0 = ok && !calm && !hasLevers(s) && !songsOn.value ? shown.value : null,
+    why = v0 && same(v0.scenario, s) ? whyText(v0.totals.strandedAll, sum(v0.tooLate)) : null
   // 浏览器标签写这一场的结论：开着几场对着看，认得出哪个是哪个
   const said =
     ok && now && !calm
@@ -268,6 +273,7 @@ export function Headline() {
         {t ? <Answer t={t} /> : '正在算……'}
       </h1>
       {small.value && !overview.value && !songsOn.value && <NowBig />}
+      {why && <p class="head-why">{why}</p>}
       <p class={`head-ten${sung || finale.value === 'home' ? ' is-off' : ''}`}>
         {sung
           ? null
@@ -283,7 +289,11 @@ export function Headline() {
       </p>
       <p class="head-song">{!songsOn.value && <SongsRow find={() => setFind('home')} />}</p>
       <p class="head-band">{t ? <Why t={t} ok={ok} /> : ' '}</p>
-      {v.auto && <p class="head-auto">{autoNote(v.name)}</p>}
+      {v.auto && (
+        <p class="head-auto">
+          {(!calm && fieldSay(ok && now && !hasLevers(s) ? now.now : null, about)) || autoNote(v.name)}
+        </p>
+      )}
       {(kept.value.length > 0 || tooMany.value != null) && (
         <p class="head-auto is-kept">
           {tooMany.value != null && (

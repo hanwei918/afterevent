@@ -1118,3 +1118,17 @@ button.tl-chip:hover,
     box-shadow: inset 0 -2px var(--night-ink);
   }
 }
+/* 最窄的手机：三个读数收紧，右边和别处一样留 16 */
+@media screen and (max-width: 375px) {
+  .app .clock dl {
+    gap: 0 8px;
+  }
+  .clock dt {
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
+  .app .clock dt::before {
+    width: 6px;
+    margin-right: 4px;
+  }
+}

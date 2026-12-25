@@ -1059,3 +1059,26 @@
     box-shadow: 0 0 0 4px rgb(11 15 17 / 82%);
   }
 }
+/* 为什么赶不上：标题下第一句 */
+.head-why {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.is-open .head-why,
+.is-now:not(.is-rest) > .head-why {
+  display: none;
+}
+/* 人数和散场时刻是最该动手改的两格，比别的亮一级 */
+.head-set .head-n .pick {
+  background-color: #40515a;
+  font-weight: 600;
+}
+
+.app .is-now.is-rest > .live-line:not(.has-key) .live-more.is-shown,
+.app .live-line .live-more.is-shown {
+  display: inline;
+  margin-left: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

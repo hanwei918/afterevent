@@ -108,7 +108,7 @@ function WrongCars() {
         不照高德千舆，会少派{c.need ? '' : '至少'} {short(c)} 辆接驳车
       </h3>
       <p>
-        {when}想把赶不上的压到 {about(c.target)} 人以内，要几辆车？
+        和首屏那套不是一个目标，这里只比站口算得对不对：{when}想把赶不上的压到 {about(c.target)} 人以内，要几辆车？
       </p>
       <dl>
         {rows.map((x, i) => (
@@ -339,7 +339,10 @@ function Pair() {
   const v = shown.value
   if (!v) return null
   const d = model.packs.networks[v.scenario.service].stations.findIndex((x) => x.n === '天通苑'),
-    at = d < 0 ? -1 : lastOf(model, v, d).at,
+    own = d < 0 ? null : lastOf(model, v, d),
+    at = own?.at ?? -1,
+    /** 时刻表那个数是坐到附近、再走一段也算；下面核对表里是一直坐到这一站，要说清 */
+    straight = own && own.strict >= 0 && own.strict !== at ? own.strict : null,
     got = checked.value.get(d),
     amap = got && !got.error && got.told == null ? exits(got).amap : null,
     early = amap != null && at >= 0 && amap < at,
@@ -361,7 +364,7 @@ function Pair() {
           {at < 0
             ? '眼前这一场，散场时已经没有地铁。'
             : early
-              ? `眼前这一场，最晚 ${hm(amap)} 走出场馆：按时刻表是 ${hm(at)}，高德给的更早，照早的写。`
+              ? `眼前这一场，最晚 ${hm(amap)} 走出场馆：按时刻表是 ${hm(at)}${straight == null ? '' : `（坐到附近几站也算，一直坐到这一站是 ${hm(straight)}）`}，高德给的更早，照早的写。`
               : `眼前这一场，${live ? '' : '按时刻表'}最晚 ${hm(at)} 走出场馆${live ? '' : '，接上高德再核一遍'}。`}
           末班过了，再请高德查夜班公交和打车费。
         </p>
@@ -528,8 +531,10 @@ function Checks() {
         {busy === 'batch'
           ? `正在核对，已查 ${list.length} 个`
           : list.length >= 10 && !bad
-            ? '已核对 10 个片区'
-            : '核对受影响最大的 10 个片区'}
+            ? `查了 10 个，${t.compared} 个能对照`
+            : list.length
+              ? `已查 ${list.length} 个，接着查满 10 个`
+              : '核对受影响最大的 10 个片区'}
       </button>
       {list.length > 0 && (
         <>
@@ -553,7 +558,11 @@ function Checks() {
                       {name(x)}
                       <small>
                         {x.error ??
-                          (x.via ? `从${x.via}进站` : x.amap != null ? '两边走的站不同' : '高德没给全程坐轨道的走法')}
+                          (x.via
+                            ? `从${x.via}进站`
+                            : x.amap != null
+                              ? '两边走的站不同'
+                              : (x.note ?? '高德没给全程坐轨道的走法'))}
                       </small>
                     </th>
                     <td class="n">
@@ -578,7 +587,9 @@ function Checks() {
           </p>
           {most > 0 && (
             <p class="note strong">
-              高德更早的，片区卡和「谁赶不上」里的时刻照它写。{more != null && `${moreSay(more)}，标题的人数里没有加。`}
+              高德更早的，片区卡和「谁赶不上」里的时刻照它写。
+              {more != null &&
+                `${moreSay(more)}${more >= 10 ? `，${more < 0.01 * v0!.totals.strandedAll ? '不到总数的 1%，标题不用改' : '标题的人数里没有加'}` : ''}。`}
               {early.length > 0 && `${early.map(name).join('、')}早了 5 分钟以上，执行前请向车站核实。`}
             </p>
           )}

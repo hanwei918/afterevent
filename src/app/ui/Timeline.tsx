@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { goSheet } from './Leads.tsx'
+import { fallsShort, findEnough } from './enough.ts'
 import {
   about,
   bare,
@@ -13,6 +14,7 @@ import {
   hasLevers,
   hm,
   model,
+  movesOf,
   overview,
   play,
   playing,
@@ -35,7 +37,7 @@ import { countRiders, linesIn, tripIn } from '../state/focus.ts'
 import { canSing, dearest, dearSay, dearShort, encore, sing, singTo, SONG, songs, unsing } from '../analysis/encore.ts'
 import { LinePick, long, pointAt, Runs, timeAt, type Frame } from './Runs.tsx'
 import { folding, unfold } from './unfold.ts'
-import { bringHome, easy, finale } from '../state/finale.ts'
+import { bringHome, easy, finale, going } from '../state/finale.ts'
 import { Finale, toPage } from './Finale.tsx'
 import { dear, dearKey } from '../analysis/dear-now.ts'
 import type { Scenario } from '../state/scenario.ts'
@@ -226,7 +228,9 @@ function wasAt(plan: number, end: number): { at: number | null; box?: [number, n
 /** 工具条：播放、看整夜还是某一刻、返场、说明，最右边是展开和收起。刚放完时换成收尾那一行，见 Finale.tsx */
 function Bar({ v }: { v: View | null }) {
   const x = encore.value,
-    end = !!finale.value && !tall.value
+    end = !!finale.value && !tall.value,
+    own = movesOf.value?.m,
+    short = !!own && !!easy.value && fallsShort(scenario.value, own)
   return (
     <div class={`tl-bar${!overview.value ? ' is-now' : end ? ' is-end' : x ? ' is-sung' : ''}`}>
       {end ? (
@@ -247,9 +251,9 @@ function Bar({ v }: { v: View | null }) {
           {small.value && !playing.value && !x && !hasLevers(scenario.value) ? (
             <button
               class={`tl-song${easy.value ? ' is-home' : ''}`}
-              onClick={() => (easy.peek() ? void bringHome() : goSheet())}
+              onClick={() => (short ? findEnough() : easy.peek() ? void bringHome() : goSheet())}
             >
-              {easy.value ? '让他们回家' : '排协调会单'}
+              {going.value ? '正在派车' : short ? '找一套够的' : easy.value ? '让他们回家' : '排协调会单'}
             </button>
           ) : (
             <button class="tl-song" disabled={!canSing.value} title={`散场推迟 ${SONG} 分钟`} onClick={sing}>
@@ -259,7 +263,9 @@ function Bar({ v }: { v: View | null }) {
           <div class="tl-tell">
             <p class={`tl-say${!overview.value ? '' : x ? ' map-say' : ' is-hint'}`} aria-live="polite">
               {!overview.value ? (
-                v && (touring.value || atCrest(v)) ? (
+                tall.value && !playing.value ? (
+                  '一条斜线一趟车，往右是时间，越粗车上人越多；黑的地方没车了。'
+                ) : v && (touring.value || atCrest(v)) ? (
                   tourText(v)
                 ) : (
                   caption.value

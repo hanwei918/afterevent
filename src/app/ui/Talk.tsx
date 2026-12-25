@@ -66,6 +66,9 @@ export function Talk() {
       </p>
       <div class="talk">
         <List xs={TURNS.slice(0, NEXT)} />
+        <p class="note">
+          两边差在哪，没有逐段查清，多半是换乘时间留得不一样。鸟巢 10 个片区这样倒推，高德最多早 12 分钟，一律照早的写。
+        </p>
         {NEXT < TURNS.length && (
           <details>
             <summary>另外 {asked - 1} 句是怎么问、怎么查的</summary>

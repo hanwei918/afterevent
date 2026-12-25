@@ -11,9 +11,9 @@ import { after, hasLevers, movesNow, movesOf, patched, plain, same, scenario, sh
 import type { View } from './view.ts'
 
 /** 红点从近到远变完用多久，标题上的数跟着落，毫秒 */
-export const TURN = 3200
+export const TURN = 2400
 /** 镜头从站口拉到全城要多久。点等它拉完才变，看得见全城 */
-const RISE = 1700
+const RISE = 1300
 const calm = () => typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 标题上的数落到几成了；没在落是 1 */
 export const fallen = signal(1)
@@ -75,7 +75,11 @@ effect(() => {
 })
 effect(() => {
   const s = easy.value
-  if (s && (playing.value || done.value)) void solve(s).catch(() => {})
+  if (!s) return
+  if (playing.value || done.value) return void solve(s).catch(() => {})
+  // 停在首屏没动，也先算好：点下去就能走
+  const t = setTimeout(() => void solve(s).catch(() => {}), 2500)
+  return () => clearTimeout(t)
 })
 
 /** 下一份结果要一批一批地换上去：给地图看的，见 stage.ts 的 setView */
@@ -85,8 +89,19 @@ export function turnOf(v: View): number {
   due = null
   return calm() ? 0 : TURN
 }
+/** 点了「让他们回家」，还没换上去 */
+export const going = signal(false)
 /** 让他们回家 */
 export async function bringHome() {
+  if (going.peek()) return
+  going.value = true
+  try {
+    await home()
+  } finally {
+    going.value = false
+  }
+}
+async function home() {
   const s = easy.peek()
   if (!s) return
   const v = await solve(s)

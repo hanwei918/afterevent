@@ -5,6 +5,7 @@ import { ask } from '../state/client.ts'
 import { readyOf } from '../state/ready.ts'
 import { bareOf, endEarly, planned, sooner, type Scenario } from '../state/scenario.ts'
 import { adopt, eventKey, hm, scenario, targetOf, unadopt } from '../state/store.ts'
+import { BUSES } from '../analysis/moves.ts'
 import { sureSay, type Sure, type SureRow } from '../analysis/sure.ts'
 
 /** 目标和「配几档方案」一开始那个一样：坐地铁的 5% */
@@ -71,6 +72,38 @@ export function Worth() {
       )}
       {x && !now?.busy && <p class="verdict">{sureSay(x, s)}</p>}
     </section>
+  )
+}
+
+/** 「怎么办」头几档的最后一档：同样早散，要稳得派几辆。算好了才有 */
+export function Steady({ early }: { early: number }) {
+  const s = scenario.value,
+    x = mine(s)?.x,
+    r = x?.rows.find((y) => y.early === early)
+  if (!x || !r?.buses || r.buses <= BUSES) return null
+  const plan: Scenario = { ...bareOf(s), ...endEarly(s, r.early), buses: r.buses },
+    on = sooner(s) === r.early && s.buses === r.buses && !s.specials && !Object.values(s.extend).some((m) => m > 0)
+  return (
+    <li class={on ? 'is-on' : ''}>
+      <b>
+        求稳：{r.early ? `早 ${r.early} 分钟散、` : ''}
+        {r.buses} 辆车
+      </b>
+      <span class="plans-n is-word">
+        {x.n} 组假设里 {r.ok} 组能压到约 {(Math.round(targetOf(s, SHARE) / 10) * 10).toLocaleString('zh-CN')} 人以内
+      </span>
+      <small>
+        包车约 {Number((r.yuan! / 1e4).toFixed(1))} 万元
+        {r.used != null && r.used < r.buses && `，平常用 ${r.used} 辆，其余备着`}
+      </small>
+      {on ? (
+        <i>已采用</i>
+      ) : (
+        <button class="quiet" onClick={() => adopt(plan)}>
+          采用
+        </button>
+      )}
+    </li>
   )
 }
 

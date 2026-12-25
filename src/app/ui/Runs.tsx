@@ -574,7 +574,7 @@ function Words({
       <svg class="tl-words" width={w} height={foot} role="img" aria-label={inWords(slots, v, go, name)}>
         {rides.some((q) => q.p!.rows.some((r) => v.stranded[r.station] >= 1)) && (
           <text x={w} y={y0 - 13} class="tl-head-n" text-anchor="end">
-            {w < 640 ? '赶不上' : '去这站赶不上'}
+            {w < 640 ? '赶不上' : '去这站赶不上（人）'}
           </text>
         )}
         {way}

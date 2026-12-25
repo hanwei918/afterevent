@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks'
-import { seenOn } from '../state/seen.ts'
+import { seenOn, showSeen } from '../state/seen.ts'
 import { effect, signal } from '@preact/signals'
 import { Stage, type MapData } from '../map/stage.ts'
 import { aim, distAt, flight, ground, pace, scaleOf, zoomOf, type Camera } from '../map/camera.ts'
@@ -42,6 +42,12 @@ export const strayed = signal(false)
 /** 换了场次或设定才算变；高德量回来的路程、行车时间不算 */
 const sameAs = (s: Scenario) => JSON.stringify({ ...s, rev: 0, walks: 0 })
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** 手机上标题底下、按钮上面剩的那一块 */
+function seenRoom(el: HTMLElement) {
+  const b = el.getBoundingClientRect(),
+    low = document.querySelector('.head .live-line')?.getBoundingClientRect().bottom ?? b.top + b.height * 0.4
+  return { l: 70, t: low - b.top + 76, r: 70, b: 40 }
+}
 /** 从全城落到场馆，毫秒 */
 const FALL = 1600
 /** 开场：点从场馆往外铺，几毫秒铺到几米外 */
@@ -250,6 +256,13 @@ export function MapView({ data }: { data: MapData }) {
         const one = small.peek() && talking.peek() ? st.trip(pad()) : null
         return glide(one ?? st.city(pad()), 0, still() ? 0 : ms)
       }
+      // 手机上对照千舆：四个圈都要装得下，镜头拉高
+      if (small.peek() && showSeen.peek() && seenOn.peek()) {
+        const v = shown.peek()!,
+          at = [...v.gates.map((g) => st.spot(g.station)), st.venuePoint]
+        run = undefined
+        return glide(fitTo(st.cam, at, seenRoom(el), 15), 1, still() ? 0 : ms)
+      }
       const { cam, doors } = st.close()
       if (peak || run) run = arrive(doors)
       glide(cam, 1, still() ? 0 : ms)
@@ -336,6 +349,7 @@ export function MapView({ data }: { data: MapData }) {
         now = sameAs(s)
       if (now !== was) {
         was = now
+        if (small.peek()) showSeen.value = false
         // 采用、退回对策时，路线卡先收起来，别挡着标题上变了的数
         if (hasLevers(s) || helped) selected.value = -1
         helped = hasLevers(s)
@@ -432,6 +446,15 @@ export function MapView({ data }: { data: MapData }) {
       ask()
     })
     // 单看哪条接驳路线、哪几条接不上末班，见 road.ts。等说明那张卡排好再对准
+    let circled = showSeen.peek()
+    const stopSeen = effect(() => {
+      // 播放起来、回到全城，圈就收掉
+      if (playing.value || !landed.value) showSeen.value = false
+      const on = showSeen.value
+      if (on === circled) return
+      circled = on
+      if (small.peek() && shown.peek() && landed.peek()) requestAnimationFrame(() => refit(700))
+    })
     let had = false
     const stopSolo = effect(() => {
       st.solo = solo.value
@@ -583,6 +606,7 @@ export function MapView({ data }: { data: MapData }) {
         stopAmap,
         stopRoutes,
         stopSolo,
+        stopSeen,
         stopTalk,
       ])
         f()

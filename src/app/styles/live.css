@@ -58,7 +58,9 @@
   text-decoration-thickness: 1px;
 }
 .head .asked .asked-do {
-  display: block;
+  display: inline;
+  margin-left: 10px;
+  white-space: nowrap;
   color: var(--night-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
