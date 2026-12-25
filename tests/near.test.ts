@@ -32,7 +32,7 @@ describe('站牌上写什么', () => {
     expect(x.count).toBe(`排队约 ${about(queue)} 人`)
     expect(x.tone).toBe('ink')
     expect(texts(x)).toContain(`队伍排出约 ${about(metersOf(s.doors[k], queue))} 米`)
-    expect(texts(x).some((y) => /^往.+末班 \d\d?:\d\d$/.test(y))).toBe(true)
+    expect(texts(x).some((y) => /^本站往.+末班 \d\d?:\d\d$/.test(y))).toBe(true)
     expect(x.lines.length).toBeGreaterThan(1)
   })
   it('请高德找到了真站口，牌子写清是哪个口；没找到的站、别的场馆的口，还照原来的写', () => {
@@ -55,7 +55,7 @@ describe('站牌上写什么', () => {
     expect(xs[k].name).toBe('奥体中心')
     expect(xs[k].count).toBe(`约 ${about(lost)} 人没走成`)
     expect(xs[k].tone).toBe('lost')
-    expect(texts(xs[k])).toContain(`往瀛海末班 ${hm(first.dep)} 已开走`)
+    expect(texts(xs[k])).toContain(`本站往瀛海末班 ${hm(first.dep)} 已开走`)
     // 最该突出的就是它
     expect(Math.max(...xs.map((x) => x.size))).toBe(xs[k].size)
   })

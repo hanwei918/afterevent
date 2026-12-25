@@ -323,6 +323,25 @@ describe('专用链接', () => {
     expect(openPass(t)).toEqual(pair); expect(t).toMatch(/^[\w-]{43}k$/); expect(t).not.toContain(pair.jsKey.slice(0, 8))
     expect(() => packPass({ ...pair, jsCode: '' })).toThrow('32 位')
   })
+  it('可以再带一把大模型的 Key；自己填了大模型，就不用链接里的', () => {
+    const key = 'sk-test-only-not-a-real-key-0001',
+      t = packPass(pair, key)
+    expect(t).not.toContain('sk-')
+    expect(openPass(t)).toMatchObject({ ...pair, llm: { key, baseUrl: expect.stringContaining('dashscope') } })
+    expect(openPass(packPass(pair, key, 'ws-1'))!.llm!.baseUrl).toBe(
+      'https://ws-1.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+    )
+    for (let n = 45; n < t.length; n++) expect(openPass(t.slice(0, n)), String(n)).toBeNull()
+    expect(() => packPass(pair, 'abc')).toThrow('sk-')
+    const { local, session } = open(`#live=${t}`)
+    expect(takePass()).toBe('ok')
+    expect(canLlm(loadConfig())).toBe(true)
+    saveConfig({ ...loadConfig(), webKey: 'w' })
+    expect(local.getItem('afterevent.config')).not.toContain('sk-')
+    saveConfig({ llm: { baseUrl: 'https://llm.test/v1', key: 'mine', model: 'm' } })
+    expect(loadConfig()).toMatchObject({ ...pair, llm: { key: 'mine', model: 'm' } })
+    expect(openPass(session.getItem('afterevent.pass')!)).toEqual(pair)
+  })
   it('读到就从地址栏抹掉，后面的场次留着', () => {
     const { loc, local } = open(`#live=${packPass(pair)}&nye2026&end=22%3A30`)
     expect(takePass()).toBe('ok'); expect(loc.hash).toBe('#nye2026&end=22%3A30')
