@@ -1,6 +1,7 @@
 /** 高德复核接驳车：方案一个字不动，只把同一张发车表放进高德此刻的行车时间里走一遍，看剩多少人、几班到站时接不上末班。
  *  网页、命令行和 MCP Server 共用。查不齐就整个不算，不拿半套高德、半套估算拼出一个数 */
-import type { Scenario } from '../app/state/scenario.ts'
+import type { Model, Scenario } from '../app/state/scenario.ts'
+import { blend, probes } from './drive.ts'
 import type { Job } from '../app/state/worker.ts'
 import type { TableRun, Walked } from '../engine/walk.ts'
 import { clock as hm } from '../engine/network.ts'
@@ -91,6 +92,45 @@ export async function examine(o: {
     },
   }
 }
+/** 重排以后去哪几站、剩多少人；slow 是路上再慢一半，剩多少人 */
+export interface Trial {
+  stops: number[]
+  left: number
+  slow: number
+  /** 每个去处几班、头末班几点发 */ plan?: { stop: number; runs: number; first: number; last: number }[]
+}
+/** 按高德的路况试排：去处换到没查过的站就接着查，查齐了才算数。不动眼前的方案；作废了是 null。
+ *  known 是查过的路，drive 查完要自己记进去 */
+export async function reroute(o: {
+  s: Scenario
+  model: Model
+  first: number[]
+  known: ReadonlyMap<number, Drive | null>
+  drive: (stop: number) => Promise<unknown>
+  run: (job: Job) => Promise<Trial | null>
+  gone?: () => boolean
+}): Promise<(Trial & { minutes: [number, number][] }) | null> {
+  const S = o.model.packs.networks[o.s.service].stations,
+    got = () => new Map([...o.known].filter((x): x is [number, Drive] => !!x[1]))
+  let out: Trial = { stops: o.first, left: NaN, slow: NaN }
+  if (out.stops.length < 3) out.stops = [...out.stops, ...probes(o.model, o.s).slice(0, 3)]
+  // 每查到一条，别处的估算跟着折算，可能又冒出一个新去处；最多追 12 轮
+  for (let i = 0; i < 12; i++) {
+    const list = out.stops.filter((x) => !o.known.has(x) && S[x].x != null)
+    if (i && !list.length) break
+    for (const x of out.stops) if (S[x].x != null) await o.drive(x)
+    if (!got().size) throw new Error('高德没给出这几条路线')
+    const next = await o.run({ kind: 'try', scenario: o.s, minutes: blend(o.model, o.s, got()) })
+    if (!next || o.gone?.()) return null
+    out = next
+  }
+  return { ...out, minutes: blend(o.model, o.s, got()) }
+}
+/** 重排至少少这么多人，才值得说 */
+export const WORTH = 50
+/** 值不值得换去处：此刻要少得多，路上再慢一半也不能不如原来的。不劝人跟着一时的路况改 */
+export const holds = (r: Recheck, x: Trial): boolean => r.left - x.left >= WORTH && r.slow.left - x.slow >= WORTH
+
 /** 北京时间，自零点起的分钟 */
 export const beijing = (ms = Date.now()): number => Math.floor(((ms + 8 * 3600e3) / 60e3) % 1440)
 /** 凌晨 4 点前还算前一晚 */
