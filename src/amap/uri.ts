@@ -7,10 +7,11 @@ export interface UriPoint {
   lat: number
 }
 const p = (x: UriPoint) => `${x.lng.toFixed(6)},${x.lat.toFixed(6)},${encodeURIComponent(x.name)}`
-const route = (from: UriPoint | null, to: UriPoint, mode: 'car' | 'bus', policy: number) =>
-  `https://uri.amap.com/navigation?from=${from ? p(from) : ''}&to=${p(to)}&mode=${mode}&policy=${policy}&src=afterevent&callnative=1`
-/** 避开拥堵。from 留空时，手机上会从当前位置出发；电脑上打开要自己填起点 */
-export const driveUri = (from: UriPoint | null, to: UriPoint): string => route(from, to, 'car', 1)
+const route = (from: UriPoint | null, to: UriPoint, mode: 'car' | 'bus', policy: number, via?: UriPoint) =>
+  `https://uri.amap.com/navigation?from=${from ? p(from) : ''}&to=${p(to)}${via ? `&via=${p(via)}` : ''}&mode=${mode}&policy=${policy}&src=afterevent&callnative=1`
+/** 避开拥堵。from 留空时，手机上会从当前位置出发；电脑上打开要自己填起点。via 是绕开散场人流的途经点，高德只收一个 */
+export const driveUri = (from: UriPoint | null, to: UriPoint, via?: [number, number] | null): string =>
+  route(from, to, 'car', 1, via ? { name: '绕开散场人流', lng: via[0], lat: via[1] } : undefined)
 /** 公交路线。末班地铁过后用 noMetro：只要不坐地铁的走法 */
 export const busUri = (from: UriPoint | null, to: UriPoint, noMetro = false): string =>
   route(from, to, 'bus', noMetro ? 3 : 0)

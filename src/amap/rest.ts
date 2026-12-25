@@ -519,6 +519,7 @@ export class AmapRest {
     signal?: AbortSignal,
     fresh = false,
     /** 不许穿过的区域 */ avoid: LngLat[][] = [],
+    /** 途经点 */ via?: LngLat,
   ): Promise<Drive> {
     const j = await this.get(
       '/v5/direction/driving',
@@ -527,6 +528,7 @@ export class AmapRest {
         destination: fmt(to),
         strategy: '32',
         show_fields: 'cost,tmcs,polyline',
+        ...(via && { waypoints: fmt(via) }),
         ...(avoid.length && { avoidpolygons: avoid.map((r) => r.map(fmt).join(';')).join('|') }),
       },
       signal,
