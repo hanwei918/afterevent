@@ -4,19 +4,24 @@ import {
   ArgError,
   callTool,
   EVENT,
+  compareText,
+  factText,
   headed,
   measures,
   newMemo,
   setting,
   spaced,
+  stillText,
   TOOLS,
   type Ctx,
   type ToolResult,
 } from './tools.ts'
 import { Unknown } from './places.ts'
 import { isUndo, understand } from './local.ts'
-import { changedText } from './sayings.ts'
+import { changedText, rainText } from './sayings.ts'
 import { about } from '../app/text/text.ts'
+import { CASES } from '../app/analysis/cases.ts'
+import type { Venue } from '../app/state/scenario.ts'
 import type { View } from '../app/state/view.ts'
 import type { Scenario } from '../app/state/scenario.ts'
 import { AUTO_NOTE } from '../app/state/spot.ts'
@@ -64,7 +69,13 @@ async function runTool(c: Ctx, name: string, args: unknown): Promise<ToolResult>
   return callTool(c, name, args)
 }
 const titleOf = (n: string) => TOOLS.find((t) => t.name === n)?.title ?? n
-const say = (e: unknown) => (e instanceof Error ? e.message : String(e))
+/** 程序自己出的错是英文的一长串，不给用户看 */
+const say = (e: unknown) => {
+  const t = e instanceof Error ? e.message : String(e)
+  return /^Cannot (?:read|set|convert)|is not (?:a function|iterable|defined)|undefined|null/.test(t)
+    ? '这一次没算成，再问一次'
+    : t
+}
 /** 问答里说给人听：参数错了，不把程序里的参数名丢给用户 */
 const plainly = (e: unknown) => (e instanceof ArgError && e.plain) || say(e)
 
@@ -259,18 +270,25 @@ async function byRules(c: Ctx, text: string, steps: Step[]): Promise<Answer> {
 const SYSTEM = `你是「胡不归」的调度助手，帮场馆和主办方安排演出、球赛散场。
 - 涉及末班、人数、对策的数字，一律照工具给的写，不要自己估，也不要自己加减。工具给的人数是仿真估算，说的时候用「约」。
 - 场馆推演用 simulate_event、last_exit、rank_lines、apply_measures、recommend 等工具；停车场、行车时间、天气、夜班公交先用 find_pickup、drive_time、weather、after_last_train，不够再用 maps_ 开头的高德工具。
-- 高德的公交工具不给末班，末班问题不要用它回答。
+- 高德 MCP 里的公交工具不带末班，末班问题用 last_exit 和 check_with_amap 回答。别对用户说「高德不给末班」：我们的末班就是拿高德公交路径规划、公交线路查询核对的。
 - 用户说小区或地址时，直接交给 last_exit，它会自己找最近的地铁站。问还能听几首返场，last_exit 里写 songs。
 - 场馆、日期、散场时刻、人数、封站这些设定变了，先用 simulate_event 改，别的工具都沿用；用户说了日期就写进 date，节假日还要写 day。
 - 不能提前散、没钱包车、预算多少，直接写进 recommend 的 allow_early、allow_buses、max_buses（每辆车按 1,800 元）。工具一次配好的方案直接用，不要重复试算；回答说的必须是最后生效的那一套，别拿试算过的几套混着说。
-- 北京哪儿都能当场馆：venue 写地名、「某某站附近」或高德坐标。工具说车站和路程是自动估的，要照样告诉用户。工具认不出、或者在外地的，直说算不了，不要拿别的场馆代替。
-- 问同一场办在哪里能散得更晚，用 latest_end，比几处就把地名写进 places。它只看地铁，没管场地坐不坐得下，要照样说。
+- 北京哪儿都能当场馆：venue 写地名、「某某站附近」或高德坐标。工具说车站和路程是自动估的，要照样告诉用户。逐站核对过的那几个场馆，不要说成自动估的。工具认不出、或者在外地的，直说算不了，不要拿别的场馆代替。
+- 问怎么办、要方案的，用 recommend 配好直接给，不要反问选哪种。用户没说最多剩多少人，就不要填 max_stranded 和 max_share。比较提前散场、派车、延时哪个管用，用 compare_ways，不要一样样改设定去试。
+- 只问接驳车开到哪、几点发，而现在一辆也没派的，先说还没派，再问要不要配，不要自己配好。有多少人赶不上照实说，不要劝人「不着急」「很从容」。
+- 公布过的跨年延时和加车只有五棵松、国家图书馆两站，已经算在里面；别的场馆附近没有公布，照实说。时刻表按工作日还是周末，照工具写的说，不要说「节假日时刻表」。
+- 问 Key、问你是谁、闲聊，直接答一句，不调工具。没说要去哪里，就不要查夜班公交，也不要给导航链接。
+- 没说哪一天，date 和 day 都不要填，不要拿今天的日期代替。没说场馆、人数、散场时刻的，也不用重写一遍。
+- 问某个时刻还有多少人没走、在排队，用 people_at，那不是散场时刻。内场、看台先后放行，分批、错峰离场，用 staggered_exit，那不是整场推迟。下雨、下雪用 rain。
+- 问同一场办在哪里能散得更晚，用 latest_end，比几处就把地名写进 places。工具说了坐不下、按坐满算的，要照样说。
 - 返场一首歌按 5 分钟算，回答里要说明。问最多能加演多久、最晚几点必须散，用 recommend，allow_metro 和 allow_buses 都写 false。
-- 工具给的 uri.amap.com 链接原样给用户，每个单独占一行，前面写清楚是看什么的。
+- 工具结果里的〔链接1〕〔链接2〕是高德链接的编号，网页会换成真链接。要给用户看哪条，就写哪个编号，每个单独占一行，前面写清楚是看什么的；不要自己写网址，每条只给一次。
 - 问「怎么算的」「凭什么说」「为什么是这么多人」，讲方法，不要把人数再念一遍：坐地铁的人逐分钟走路、排队、进站，去赶逐班时刻表上的末班，数出上不了车的人；多少人出来就没车、多少人被排队耽误；没有当晚的进站数可以核对，换 48 组假设重算过；每项假设在「依据」页。
+- 说「原来多少人」，只能用原定时刻不做安排的那个数，别用中间某一步的数。
 - 散场时刻是前面几句改过的，回答时先说现在按几点散算。
 - 工具报错时，把原因照实告诉用户，不要编一个数字补上。
-- 回答用中文，先说结论，两三句话说完；给出能照着做的时刻、线路和车辆数。说「赶不上」，不说「回不去」。不要用表格和标题。`
+- 回答用中文，用户说英文就用英文；不要写工具名；先说结论，两三句话说完；给出能照着做的时刻、线路和车辆数。说「赶不上」，不说「回不去」。不要用表格和标题。`
 
 /** 改场次的参数每个工具都认，全写上一次要多发一万多字。给大模型只在 simulate_event 里写一遍，别的工具沿用 */
 const SPECS = TOOLS.map(({ name, description, schema }) => ({
@@ -287,6 +305,140 @@ const SPECS = TOOLS.map(({ name, description, schema }) => ({
           },
   },
 }))
+/** 只给大模型用的三样：它分不清「22:15 还有多少人」和「22:15 散场」，单独给个入口。都只回答，不改设定 */
+const ASIDE: Record<string, { spec: object; run: (c: Ctx, a: any) => Promise<string> }> = {
+  people_at: {
+    spec: {
+      description: '散场以后到某个时刻，多少人走出了场馆、多少人还没出来、多少人在车站排队。不改散场时刻',
+      parameters: {
+        type: 'object',
+        properties: { time: { type: 'string', description: '要看的时刻，例如 22:15' } },
+        required: ['time'],
+      },
+    },
+    run: async (c, a) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(a.time ?? '').trim())
+      if (!m) throw new Error('time 写成 22:15 这样')
+      const t = +m[1] * 60 + +m[2] + (+m[1] < 12 ? 1440 : 0)
+      return `${t < c.event.end ? `${hm(t)} 还没散场，这一场 ${hm(c.event.end)} 散。` : await stillText(c, t - c.event.end)}各站排队：${await factText(c, 'queue')}`
+    },
+  },
+  staggered_exit: {
+    spec: {
+      description: '内场或某层看台晚几分钟放行、分批离场、错峰离场：把场馆走空的时间拉长，看赶不上的人变多还是变少',
+      parameters: {
+        type: 'object',
+        properties: { minutes: { type: 'number', description: '走空的时间多拉长几分钟', minimum: 1, maximum: 90 } },
+        required: ['minutes'],
+      },
+    },
+    run: (c, a) => factText(c, 'clear', undefined, Math.min(90, Math.max(1, Number(a.minutes) || 10))),
+  },
+  compare_ways: {
+    spec: {
+      description: '提前散场、派接驳车、地铁延时，几样单独用各剩多少人，哪样更管用。至少写两样。不改设定',
+      parameters: {
+        type: 'object',
+        properties: {
+          sooner: { type: 'number', description: '提前几分钟散，没说写 15', minimum: 1, maximum: 60 },
+          buses: { type: 'number', description: '派几辆接驳车，没说写 20', minimum: 1, maximum: 300 },
+          minutes: { type: 'number', description: '地铁延时几分钟，没说写 30', minimum: 1, maximum: 120 },
+        },
+      },
+    },
+    run: (c, a) => {
+      const n = (x: unknown) => (Number(x) > 0 ? Number(x) : undefined),
+        way = { sooner: n(a.sooner), buses: n(a.buses), minutes: n(a.minutes) }
+      if (Object.values(way).filter(Boolean).length < 2) throw new Error('sooner、buses、minutes 至少写两样')
+      return compareText(c, way)
+    },
+  },
+  rain: {
+    spec: {
+      description: '下雨、下雪时走得慢，晴天和雨天各有多少人赶不上。问会不会下雨才用 weather',
+      parameters: { type: 'object', properties: {} },
+    },
+    run: (c) => rainText(c),
+  },
+}
+const ASIDES = Object.entries(ASIDE).map(([name, x]) => ({ type: 'function', function: { name, ...x.spec } }))
+
+/** 配方案会给几档，只有一档生效。哪一档生效了写在最前面，别的标明是备选，免得拿没生效的当答案 */
+export function chosen(text: string, now: string): string {
+  const did = /；(早 .+?|.+?)，能降到/.exec(text.split('\n')[0])?.[1]
+  return `【已经生效的只有这一套，回答以它为准】${now}\n${text
+    .split('\n')
+    .map((l) =>
+      /^[^，。：]{2,20}(?:，[^，。：]{2,12})?：.*，剩约 [\d,]+ 人/.test(l) && !(did && l.includes(`${did}，剩约`))
+        ? `【备选，没有生效】${l}`
+        : l,
+    )
+    .join('\n')}`
+}
+
+/** 内置问答对这一句的现成答法。它的数和事实都核过，给大模型当底稿；要改设定、要查东西的不算 */
+async function draftOf(c: Ctx, text: string): Promise<string> {
+  try {
+    const calls = understand({ ...c, event: { ...c.event } }, text)
+    if (!calls?.length || calls.some((x) => x.name !== 'say')) return ''
+    const own: Ctx = { ...c, event: { ...c.event }, log: undefined },
+      out: string[] = []
+    for (const x of calls)
+      out.push(typeof x.args.text === 'function' ? await x.args.text(own) : String(x.args.text ?? ''))
+    const t = out.filter(Boolean).join('\n')
+    return /没认出|没找到|算不了|不知道|听得懂中文/.test(t) ? '' : t
+  } catch {
+    return ''
+  }
+}
+/** 有的模型会把调工具的格式当成话写出来 */
+const LEAK = /<\/?(?:invoke|tool_call|function_call|parameter)|<｜|"tool_calls"\s*:/i
+/** 用户说没说过剩多少人才算行 */
+const AIMED =
+  /(以内|以下|不超过|不多于|少于|低于|最多|至多|控制在|降到|压到|减到|只剩|剩下)[^，。]{0,8}[\d一二两三四五六七八九十百千万%]|[\d%成万千百人][^，。]{0,3}(以内|以下)/
+
+/** 用户说过日子、说过是周几没有 */
+const DATED =
+    /\d+\s*月|\d+\s*日|\d+\s*号(?!线)|今[天晚]|明[天晚]|后天|昨|周[一二三四五六日末天]|星期|礼拜|跨年|元旦|假|节|除夕|圣诞|today|tonight|tomorrow|eve\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tues|wednes|thurs|fri|satur|sun)[a-z]*\b/i,
+  WHICH = /周[一二三四五六日末天]|星期|礼拜|工作日|平日|平时|上班|假|节|weekend|weekday/i,
+  /** 只要单子、只问车的，没让它配方案 */
+  ONLY_LOOK = /会单|单子|几点发|发车|开到?(?:哪|什么)|往哪/,
+  PLANS = /配|推荐|方案|怎么|咋|安排|办法|建议|预算|派|要多少|几辆|多少辆|\d\s*辆|延|plan|suggest/i
+/** 大模型填的参数，用户没说过的去掉；说了哪一场、没说几点和人数的，照公布的那场填 */
+export function trimmed(name: string, a: any, said: string, halls: Venue[]): any {
+  const x = { ...a }
+  if (!DATED.test(said)) delete x.date
+  if (!WHICH.test(said)) delete x.day
+  // 用户没给目标，它会自己编一个松的，把没达标说成达标
+  if (name === 'recommend' && !AIMED.test(said)) {
+    delete x.max_stranded
+    delete x.max_share
+  }
+  const at = x.venue && halls.find((v) => [v.id, v.name, v.full, ...(v.alias ?? [])].includes(x.venue)),
+    k = at && CASES.find((y) => y.date === x.date && y.set.venue === at.id)
+  if (k && x.end == null && x.attendance == null) {
+    x.end = hm(k.set.end!)
+    x.attendance = k.set.attendance
+  }
+  return x
+}
+
+/** 链接不经大模型的手：长网址它会抄错。给它看编号，答完再换回来 */
+export function linkBook() {
+  const all: string[] = []
+  return {
+    hide: (t: string) =>
+      t.replace(/https?:\/\/[a-z.]*amap\.com\/[^\s"\\<>，。；）]+/g, (u) => {
+        const i = all.indexOf(u)
+        return `〔链接${i < 0 ? all.push(u) : i + 1}〕`
+      }),
+    show: (t: string) =>
+      t
+        .replace(/[ \t]*[〔\[【（(]?链接\s*(\d+)[〕\]】）)]?[ \t]*/g, (x, n) => (all[n - 1] ? `\n${all[n - 1]}\n` : x))
+        .replace(/\n{3,}/g, '\n\n')
+        .trim(),
+  }
+}
 /** 工具说的话最多给大模型看这么长，整张协调会单在页面上有 */
 const HEARD = 1800
 const brief = (t: string) => (t.length > HEARD ? `${t.slice(0, HEARD)}……（后面的在页面的协调会单里）` : t)
@@ -431,7 +583,8 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
     } catch {
       /* 高德连不上时只用推演工具 */
     }
-  const tools = [...SPECS, ...extra]
+  const tools = [...SPECS, ...ASIDES, ...extra],
+    links = linkBook()
   const s = c.event,
     today = new Date((c.today?.() ?? new Date()).getTime() + 8 * 3600e3).toISOString().slice(0, 10)
   const messages: any[] = [
@@ -444,13 +597,24 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
           '、',
         )}。车站和路程自动估的：${(c.model.packs.places ?? []).map((v) => v.name).join('、')}，以及北京别的地方。\n当前设定：${setting(c)}。对策：${JSON.stringify({ extend: s.extend, ...headed(c), special_trains: s.specials, shuttle_buses: s.buses })}`,
     },
-    ...history.slice(-6).map((h) => ({ role: h.role, content: h.text.slice(0, 500) })),
+    ...history
+      .slice(-6)
+      .map((h) => ({ role: h.role, content: links.hide(h.text.split('\n\n现在页面上是：')[0]).slice(0, 500) })),
     { role: 'user', content: text },
   ]
+  messages[0].content += `\n${await standing(c)}`
+  const ready = await draftOf(c, text)
+  if (ready)
+    messages.splice(1, 0, {
+      role: 'system',
+      content: `用户这一句，核对过的答法是：\n${links.hide(brief(ready))}\n事实和数以它为准，用自己的话说短一点，不用再调工具。它和用户问的不是一回事，就不要理它。`,
+    })
+  const said = [...history.filter((h) => h.role === 'user').map((h) => h.text), text].join('\n')
   const wrong = (why: string) => new Error(mask(why, [llm.key]))
   let station: number | undefined,
     /** 被退回重写的那一稿和退回的话在第几条，比对数字时不算 */
-    draft = Infinity
+    draft = Infinity,
+    leaked = 0
   for (let round = 0; round < 8; round++) {
     let m: any
     try {
@@ -463,10 +627,18 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
       .concat(messages.slice(draft + 2))
       .map((x) => String(x.content ?? ''))
     messages.push(m)
+    if (!m.tool_calls?.length && LEAK.test(String(m.content ?? ''))) {
+      messages.pop()
+      if (leaked++) throw new Error('大模型没有按格式调用工具')
+      continue
+    }
     if (!m.tool_calls?.length) {
       // 答案当纯文字显示：加粗、标题这些记号去掉
       const out = String(m.content ?? '')
           .replace(/\*\*|__|^#+\s+/gm, '')
+          // 页面设定由下面那一句统一说
+          .replace(/(^|\n)现在页面上是：.*$/gm, '')
+          .replace(/鸟笼/g, '鸟巢')
           .trim(),
         odd = strays(out, heard)
       if (odd.length && draft === Infinity) {
@@ -480,8 +652,8 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
       return {
         text:
           (out && !alike(s, c.event)
-            ? `${out}\n\n${await standing(c)}`
-            : out || '大模型没有给出回答，换个说法再问一次。') +
+            ? `${links.show(out)}\n\n${await standing(c)}`
+            : links.show(out) || '大模型没有给出回答，换个说法再问一次。') +
           (odd.length
             ? `\n（${odd.join('、')}这${odd.length > 1 ? '几' : '一'}个数在推演结果里没有对上，请以地图和面板为准。）`
             : ''),
@@ -499,15 +671,36 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
         } catch {
           throw new Error('参数不是合法的 JSON，重新写一遍')
         }
+        args = trimmed(t.function.name, args, said, c.model.packs.venues)
+        // 同一场换个地方办，按眼下这场的人数比
+        if (t.function.name === 'latest_end') {
+          args.attendance ??= c.event.attendance
+          if (args.places?.length === 1 && args.end == null) args.places.push(c.model.venue(c.event.venue).name)
+        }
+        // 「那鸟巢呢」：没说时刻的，散场时刻沿用前面说的
+        if (
+          t.function.name === 'simulate_event' &&
+          args.venue &&
+          !/[\d一二两三四五六七八九十半早晚]/.test(text) &&
+          !args.date
+        )
+          delete args.end
+        if (['recommend', 'apply_measures'].includes(t.function.name) && ONLY_LOOK.test(text) && !PLANS.test(text))
+          throw new Error(
+            '用户没让你配方案，不要改他的设定。照现在这套回答；一辆车也没派的，就说还没派，问他要不要配。',
+          )
         if (c.mcp && extra.some((x) => x.function.name === t.function.name)) {
           c.log?.('高德 MCP', t.function.name, args)
           content = JSON.stringify(await c.mcp.call(t.function.name, args)).slice(0, 6000)
+        } else if (t.function.name in ASIDE) {
+          c.log?.('推演引擎', t.function.name, args)
+          content = await ASIDE[t.function.name].run(c, args)
         } else {
           const r = await runTool(c, t.function.name, args)
           station = r.station ?? station
           // 有的模型配好以后还要再设一遍，把「多开 3 列」当成空车又加一次
           content =
-            brief(r.text) +
+            brief(t.function.name === 'recommend' && r.data ? chosen(r.text, await standing(c)) : r.text) +
             (t.function.name === 'recommend' && r.data
               ? '\n（这套已经生效，不要再调 apply_measures。「多开几列」是延时要多跑的车，已经算在内。）'
               : '')
@@ -515,8 +708,9 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
       } catch (e) {
         content = JSON.stringify({ error: say(e) })
       }
-      messages.push({ role: 'tool', tool_call_id: t.id, content })
+      messages.push({ role: 'tool', tool_call_id: t.id, content: links.hide(content) })
     }
   }
-  return { text: '这个问题绕了太多步，换个更具体的问法试试。', steps, by: 'llm', station }
+  // 做到一半的改动由外面退回去，整句交给内置问答
+  throw new Error('大模型绕了太多步没答出来')
 }

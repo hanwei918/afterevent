@@ -264,6 +264,27 @@ export function changedText(c: Ctx, was: Scenario, told?: number): string {
 // ── 没人引导，接驳车还能送走多少 ──
 export const NO_GUIDE =
   /(?:没有?|不安排|不设|缺)(?:人|引导员|志愿者|工作人员)?(?:来|去|在)?[^，。]{0,2}引导|没有?(?:引导员|志愿者|人喊|人带)/
+/** 「早散 10 分钟，派 20 辆车，能多送多少」：和照原定时刻散、什么都不做比，两样一起多送多少 */
+export async function bothText(c: Ctx, end: number): Promise<string> {
+  const run = async (s: Scenario) =>
+      (await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve')).totals.strandedAll,
+    base = await run({ ...bareOf(c.event), end }),
+    left = await run(c.event)
+  return left < base
+    ? `和照 ${hm(end)} 散、什么都不做比，早散和派车一起，赶不上的人从约 ${about(base)} 降到约 ${about(left)}，一共多送约 ${lessOf(base, left)} 人到家。`
+    : ''
+}
+
+/** 「为什么选这套」：配方案的先后，和眼下这套各样对策的来由 */
+export async function planWhy(c: Ctx): Promise<string> {
+  const s = c.event,
+    m = measures(c, s)
+  if (!m.length) return '现在还没有选方案。说「推荐一套方案」就会配好，并写明还有哪几套可以换。'
+  const v = await c.run<View>({ kind: 'solve', scenario: s }, 'agent-solve'),
+    base = await c.run<View>({ kind: 'solve', scenario: bareOf(s) }, 'agent-solve')
+  return `配方案先用不花钱的，再用自己能定的，最后才求人：先请主办方早散，不够再派接驳车，还不够才请地铁延时。现在这套是${m.join('，')}，赶不上的人从约 ${about(base.totals.strandedAll)} 变成约 ${about(v.totals.strandedAll)}。目标是不超过坐地铁的人的 5%，约 ${about(v.totals.demand * 0.05)} 人。哪一样谈不下来，就直接说，例如「不能早散」「没钱派车」，会重配一套。`
+}
+
 /** 有引导和没引导各算一遍。只回答，不改设定 */
 export async function aloneText(c: Ctx, buses?: number): Promise<string> {
   const n = buses ?? (c.event.buses || fleet(c)),
@@ -616,7 +637,7 @@ export async function purseText(c: Ctx, total: number): Promise<string> {
   return [
     `早 ${pick} 分钟散，再派 ${n} 辆车，约 ${about(base)} 人降到约 ${about(best)} 人${fit ? `，不用请地铁延末班` : ''}。`,
     `${head}最多包 ${all} 辆。${spare}`,
-    `${pick === EARLY ? '' : `只早 ${EARLY} 分钟，剩约 ${about(both)} 人；`}时刻不动，只派 ${n} 辆，剩约 ${about(bus)} 人${pick === EARLY ? `；早 ${2 * EARLY} 分钟散再派，剩约 ${about(more)} 人` : ''}。`,
+    `${pick === EARLY ? '' : `只早 ${EARLY} 分钟、也派 ${n} 辆，剩约 ${about(both)} 人；`}时刻不动，只派 ${n} 辆，剩约 ${about(bus)} 人${pick === EARLY ? `；早 ${2 * EARLY} 分钟散再派，剩约 ${about(more)} 人` : ''}。`,
     fit ? '' : `都还没压到坐地铁的 5%（约 ${about(goal)} 人），剩下的要靠再早散，或者请地铁延时。`,
     `要照着排，就说「早 ${pick} 分钟散，派 ${n} 辆车」。这一场的设定没有动。`,
   ].join('')

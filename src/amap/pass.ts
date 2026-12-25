@@ -13,7 +13,7 @@ export type Pass = Pair & { llm?: LlmConfig }
 /** 百炼的 Key；后面可以跟业务空间的编号，那种 Key 要走业务空间自己的域名 */
 const BAILIAN = /^(sk-[\w.-]{16,200})\|([\w-]{0,64})\|$/
 /** 百炼上每个模型各有一份免费额度，前一个用完了接着用下一个。只放有免费额度的，收费的一旦欠费，整个账号都会停 */
-const MODELS = ['deepseek-v4.1-flash', 'qwen4-max', 'qwen3.8-flash', 'qwen3.8-27b']
+const MODELS = ['qwen4-max', 'deepseek-v4.1-flash', 'qwen3.8-flash', 'qwen3.8-27b']
 const bailian = (key: string, space: string): LlmConfig => ({
   baseUrl: `https://${space ? `${space}.cn-beijing.maas` : 'dashscope'}.aliyuncs.com/compatible-mode/v1`,
   key,

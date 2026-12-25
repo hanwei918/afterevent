@@ -466,7 +466,10 @@ export async function applyEvent(c: Ctx, a: any) {
   let p: Partial<Scenario> = {}
   if (a.venue) {
     const v = await findVenue(c, a.venue)
-    if (v.id !== c.event.venue)
+    if (v.id !== c.event.venue) {
+      // 他改过散场时刻的，换场馆还按那个时刻，两处才好比；哪一天公布的那一场不带走
+      const at = c.event.end + sooner(c.event),
+        kept = !c.event.date && at !== { ...DEFAULTS, ...typical(c.model.venue(c.event.venue)) }.end
       p = {
         venue: v.id,
         ...typical(v),
@@ -476,7 +479,9 @@ export async function applyEvent(c: Ctx, a: any) {
         notice: undefined,
         ...(c.event.date && { service: DEFAULTS.service }),
         walks: await walksTo(c, v),
+        ...(kept && { end: at }),
       }
+    }
   }
   if (a.date) {
     const d = parseDate(a.date)
@@ -1079,6 +1084,7 @@ export const TOOLS: Tool[] = [
     async run(c, a) {
       const venues: Venue[] = []
       for (const x of a.places ?? []) venues.push(await findVenue(c, x))
+      if (a.end == null && venues.length > 1 && venues.every((v) => !v.auto)) return hallsLast(c, venues, a)
       return whereText(c.model.packs, {
         venues,
         attendance: a.attendance,
@@ -2635,6 +2641,51 @@ export async function compareText(
   const both = await left(Object.assign({}, ...ways.map(([, x]) => x))),
     [a, b] = [...each].sort((x, y) => x.n - y.n)
   return `${setting(c, s)}，不做安排约 ${about(base)} 人赶不上。${each.map((x) => `${x.name}，剩约 ${about(x.n)} 人`).join('；')}。${same(a.n, b.n) ? '两样差不多' : `${a.name}更管用`}；一起用，剩约 ${about(both)} 人。${way.buses ? '接驳车的单程时间按距离估算。' : ''}这一场的设定没有动。`
+}
+/** 逐站核对过的几个场馆比谁能散得更晚：按各自走到车站的路现算，和「最晚几点必须散」同一条线。人数照这一场，坐不下的按坐满算 */
+const EARLIEST = 20 * 60 + 30
+async function hallsLast(c: Ctx, venues: Venue[], a: any): Promise<ToolResult> {
+  const now = plain(c.event),
+    ask = Math.round(a.attendance ?? now.attendance),
+    xs: { name: string; n: number; end: number | null }[] = []
+  for (const v of venues.filter((x, i) => venues.indexOf(x) === i)) {
+    const s: Scenario = {
+        ...now,
+        ...(v.id !== now.venue && { ...typical(v), closed: undefined, notice: undefined, walks: await walksTo(c, v) }),
+        venue: v.id,
+        attendance: Math.min(ask, roomOf(v)),
+        service: a.day ?? now.service,
+        end: now.end,
+      },
+      { totals } = await view(c, s),
+      line = await c.run<CurvePoint[]>(
+        { kind: 'curve', scenario: s, from: EARLIEST, to: 24 * 60 + 30, step: STEP },
+        'agent-curve',
+      ),
+      k = line.findIndex((x) => x.stranded > Math.round(totals.demand * 0.05))
+    xs.push({ name: v.name, n: s.attendance, end: k < 0 ? line[line.length - 1].end : k ? line[k - 1].end : null })
+  }
+  xs.sort((x, y) => (y.end ?? 0) - (x.end ?? 0))
+  const [top] = xs,
+    low = xs[xs.length - 1],
+    gap = (top.end ?? 0) - (low.end ?? 0),
+    small = xs.filter((x) => x.n < ask),
+    num = (n: number) => `${n.toLocaleString('zh-CN')} 人`
+  return {
+    text: `${now.service === (a.day ?? now.service) ? setting(c, { ...now }).split('，')[0] : a.day === 'weekend' ? '周末' : '工作日'}，${num(ask)}：${xs
+      .map(
+        (x) =>
+          `${x.name}${x.n < ask ? `（坐满 ${num(x.n)}）` : ''}${x.end == null ? `${hm(EARLIEST)} 散都晚了` : `最晚 ${hm(x.end)} 散`}`,
+      )
+      .join('，')}。${
+      low.end == null
+        ? ''
+        : gap
+          ? `${top.name}比${low.name}能晚约 ${gap} 分钟，约 ${Math.floor(gap / SONG)} 首歌。`
+          : '几处一样。'
+    }${small.length ? `${small.map((x) => x.name).join('、')}坐不下 ${num(ask)}，是按坐满算的，不能直接和别处比。` : ''}「最晚」是说这时候散，赶不上的人不超过坐地铁的 5%。走到车站的路按各场馆实际的出口算。这一场的设定没有动。`,
+    data: { places: xs.map((x) => ({ place: x.name, attendance: x.n, latest_end: x.end == null ? null : hm(x.end) })) },
+  }
 }
 /** 「换到工体能少多少人」：人数、散场时刻、日子都照这一场，只换场馆。坐不下的按坐满算，并写明 */
 export async function swapText(c: Ctx, q: string): Promise<string> {

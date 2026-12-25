@@ -21,6 +21,7 @@ import { examine, holds, recheckMore, recheckSay, reroute, whenSay, type Trial }
 import { beijing, type Ctx } from '../agent/tools.ts'
 import { yardFor } from '../agent/yard.ts'
 
+const lanes = new Map<string, Promise<unknown>>()
 export function makeContext(env: Record<string, string | undefined> = process.env): Ctx {
   const packs = {
     networks: { weekday, weekend },
@@ -41,7 +42,13 @@ export function makeContext(env: Record<string, string | undefined> = process.en
     event,
     run: async <T>(job: Job, channel: string) => {
       await ready
-      return (await handle(++seq, job, channel, () => {})) as T
+      // 同一个通道来了新的，先前那次会作废：几处一起问的，排着队算
+      const turn = (lanes.get(channel) ?? Promise.resolve()).then(() => handle(++seq, job, channel, () => {}))
+      lanes.set(
+        channel,
+        turn.catch(() => {}),
+      )
+      return (await turn) as T
     },
     rest: key ? new AmapRest(key) : null,
     mcp: key ? amapMcp(key) : null,

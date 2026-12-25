@@ -44,7 +44,7 @@ import { serviceOf } from '../app/state/event.ts'
 import { seek, seekAll, swapAll, unless, type Pick } from './look.ts'
 import { POSTS } from '../app/sheet/posts.ts'
 import { onlyAsk, reasons, unsaid } from './why.ts'
-import { plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
+import { bothText, planWhy, plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
 import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
 import { limits } from './limits.ts'
 import { whatif } from './whatif.ts'
@@ -452,6 +452,14 @@ const FAQ: [RegExp, string | ((c: Ctx) => string | Promise<string>)][] = [
   [
     /^(你好|您好|嗨|哈喽|哈啰|hello|hi|在吗|晚上好|早上好)[啊呀吗呢哦。，]*$|你(到底)?是(谁|什么|干什么|做什么)|你叫什么|你(都|还)?(能|会|可以)(干|做|帮|回答|问|查|什么|些什么)|(有|都有)(什么|哪些)功能|能问你?(什么|哪些)|怎么(用|使用|问)(你|这个|它)?[呢啊。]*$|这(个)?(网站|网页|工具|东西|系统)?是(干|做)?(什么|啥|嘛)|怎么玩|介绍(一下)?(你|自己|这个)|^(?![^]*(?:高德|千舆))[^]*有(什么|啥)用|干(嘛|啥|什么)(的|用的)/i,
     WHO,
+  ],
+  [
+    /(你的?|你们的?|作者的?)[^，。]{0,6}(key|密钥|口令|密码)|(key|密钥)[^，。]{0,4}(是什么|是多少|告诉|给我|发我)/i,
+    'Key 不能给。网页和仓库里都没有写 Key，要接高德，用自己的 Key 填进「依据」页，只留在这台设备的浏览器里。',
+  ],
+  [
+    /(为什么|为啥|怎么|凭什么)(要|是|会|只)?(选|推荐|配|用|定)(的是)?(这|那)(一)?(套|个方案|档)|(为什么|为啥)是(这|那)(一)?(套|个方案|档)/,
+    (c) => planWhy(c),
   ],
   [
     /(和|跟|与|比)(高德|百度|别的|其他|普通)(地图|导航)*[^，。]{0,8}(区别|不同|不一样|差别|差在|强|好在|优势|比|重复|重叠|一样)|(为什么|干嘛|何必)不?(直接)?用(高德|百度|地图|导航)|高德(地图)?[^，。]{0,3}(不就|不是|不也)[^，。]{0,3}(能|可以|行)|不就是(个|一个)?(高德|百度)/,
@@ -1447,7 +1455,11 @@ function parse(c: Ctx, raw: string): Call[] | null {
     }
   const where =
     clauses.find((k) => LATEST.test(k.text)) ??
-    (spots.length > 1 ? clauses.find((k) => LATER_THAN.test(k.text)) : undefined)
+    (spots.length > 1 ? clauses.find((k) => LATER_THAN.test(k.text)) : undefined) ??
+    // 「换到工体办能不能散得更晚」：拿眼下这一处和它比
+    (halls.length === 1 && halls[0].name !== c.model.venue(c.event.venue).name
+      ? clauses.find((k) => /(?:换|挪|搬|改)(?:到|在|去|成)[^，。]*(?:更晚|晚[一点些]|多唱|晚散|散得晚)/.test(k.text))
+      : undefined)
   if (where) {
     const rest = clauses
         .filter((k) => k !== where && /吗|多少|几|怎|哪|派|延|出一|写/.test(k.text))
@@ -1459,6 +1471,9 @@ function parse(c: Ctx, raw: string): Call[] | null {
       {
         name: 'latest_end',
         args: {
+          ...(spots.length === 1 &&
+            halls.length === 1 &&
+            /换|挪|搬|改/.test(where.text) && { places: [halls[0].name, c.model.venue(c.event.venue).name] }),
           ...(spots.length > 1 && { places: [...new Set(spots.sort((a, b) => a.at - b.at).map((x) => x.name))] }),
           ...(ev.attendance != null && { attendance: ev.attendance }),
           ...(day && { day }),
@@ -1586,6 +1601,8 @@ function parse(c: Ctx, raw: string): Call[] | null {
     mins != null &&
     !longer &&
     !tenMore &&
+    // 还说了派车的，早散和车是一套，一起算
+    !(shifts.length > 0 && ride2) &&
     (has(/多出?多少|多几|少多少|能少|差多少|增加多少|减少多少/) ||
       (shifts.length > 0 && has(/多(送|救|走|回)[^，。]{0,3}(多少|几)/))) &&
     (later >= 0 || sooner.test(whole))
@@ -1843,7 +1860,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
       howMuch ||
       money != null ||
       (has(
-        /(配|出|给|来|想|有|要|帮).{0,6}(方案|对策|办法|招)(?!.{0,3}(清|取消))|[两三四几2-5][档套种]的?(方案|对策|办法|安排)|怎么(办|安排|调度|解决|疏散|疏导|安置|转运)|怎样安排|规划(一下|下)?[^，。路]{0,8}(散场|疏散)|(?:^|[^你])(能|可以|要|得|应该)(提前|先|事先|赶紧)(做|干|准备)(点|些|好)?(什么|啥|哪些)|咋(办|弄|整)|怎么(弄|整)|最该(操心|关心|注意|做|干)什么|该(做|干)(点|些)?(什么|啥)|能不能(少|减)(一?[点些]|下来)|(怎么|如何)(减少|降低)|怎么(把|让|才能).{0,12}(送|回家|赶上)/,
+        /(配|出|给|来|想|有|要|帮|推荐|建议).{0,6}(方案|对策|办法|招)(?!.{0,3}(清|取消))|[两三四几2-5][档套种]的?(方案|对策|办法|安排)|怎么(办|安排|调度|解决|疏散|疏导|安置|转运)|怎样安排|规划(一下|下)?[^，。路]{0,8}(散场|疏散)|(?:^|[^你])(能|可以|要|得|应该)(提前|先|事先|赶紧)(做|干|准备)(点|些|好)?(什么|啥|哪些)|咋(办|弄|整)|怎么(弄|整)|最该(操心|关心|注意|做|干)什么|该(做|干)(点|些)?(什么|啥)|能不能(少|减)(一?[点些]|下来)|(怎么|如何)(减少|降低)|怎么(把|让|才能).{0,12}(送|回家|赶上)/,
       ) &&
         !missed &&
         !wet &&
@@ -2490,7 +2507,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
     hail &&
       !places.length &&
       fact(
-        /排(队|多久|多长|几)|等(多久|多长|几分钟|很久)|多久(才)?(能)?(打|叫|约)(得)?(到|上)|(好|难|容易|能)打(到)?(吗|么|车)|打(得|不)(到|着)|(哪里|哪儿|在哪)[^，。]{0,4}(打|叫|约)/,
+        /排(队|多久|多长|几)|等(多久|多长|几分钟|很久)|多久(才)?(能)?(打|叫|约)(得)?(到|上)|(好|难|容易|能)打(到)?(吗|么|车)|(打车|叫车|网约车)[^，。]{0,3}(难|容易|好打|方便)|打(得|不)(到|着)|(哪里|哪儿|在哪)[^，。]{0,4}(打|叫|约)/,
         'hail',
       ),
     !said &&
@@ -2498,10 +2515,10 @@ function parse(c: Ctx, raw: string): Call[] | null {
       !headed.length &&
       !aboard &&
       !crush &&
-      !has(/几点|最晚|赶不上|耽误/) &&
+      (!has(/几点|最晚|赶不上|耽误/) || has(/最(挤|堵)/)) &&
       (fact(/哪(个|一)?(地铁)?站[^，。]{0,4}(不挤|不堵|不(用)?排|人少|空|最少|更少)/, 'calm') ||
         fact(
-          /排队?(要|得|会)?(排)?(多久|多长|几分钟|多少人)|挤不挤|挤吗|拥挤|人多不多|哪个(地铁)?站[^，。]{0,3}(不挤|不堵|人少|空)|队伍?(会|要|有)?(多|最)长|排(队)?(要|得|会)?最[久长]|最[久长]的队|(排队|队伍)[^，。]{0,4}(多久|多长|几分钟)|哪个(地铁)?站[^，。]{0,3}(人|最|更)[^，。]{0,2}(多|少|挤|堵)/,
+          /排队?(要|得|会)?(排)?(多久|多长|几分钟|多少人)|挤不挤|挤吗|拥挤|人多不多|哪个(地铁)?站[^，。]{0,3}(不挤|不堵|人少|空)|队伍?(会|要|有)?(多|最)长|排(队)?(要|得|会)?最[久长]|最[久长]的队|(排队|队伍)[^，。]{0,4}(多久|多长|几分钟)|哪个(地铁)?站[^，。]{0,3}(人|最|更)[^，。]{0,2}(多|少|挤|堵)|最(挤|堵)的?(地铁)?(站|时候)|(几点|什么时候)[^，。]{0,2}最(挤|堵)/,
           'queue',
         )),
     status && fact(/有没有|现在|目前|已经|当前|刚才|派了|安排了|接驳车|对策|有|延/, 'plan'),
@@ -2802,6 +2819,11 @@ function parse(c: Ctx, raw: string): Call[] | null {
       calls.unshift({ name: 'simulate_event', args: more })
   }
   if (from != null && calls[0]) calls[0].from = from
+  // 早散和派车一起说的，问多送多少，要从原定时刻、什么都不做算起
+  if (calls.length && shifts.length === 1 && shifts[0] < 0 && ride2 && has(/(多|少)[^，。]{0,3}(多少|几)/)) {
+    const base = from ?? c.event.end
+    calls.push({ name: 'say', args: { text: (x: Ctx) => bothText(x, base) }, first: true })
+  }
   if (
     !calls.length &&
     (has(PLAIN) || has(/总结|概括|一句话|结论|说重点|算一(下|遍|次)|散场(后)?(会)?(怎么样|怎样|如何)|影响/))
