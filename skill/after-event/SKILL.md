@@ -59,7 +59,7 @@ AMAP_WEB_KEY=你的Key node scripts/afterevent.mjs "住望京花园，最晚几�
 | 要不要请地铁延时；接驳车堵车晚到、没人引导会怎样；下雨天要派多少车；某条线提前半小时收车会怎样；对方不同意提前散怎么办；车为什么开到那儿 | 照原话问一句：先答结论，只比较、不改设定 | |
 | 请地铁延哪条线最值 | `rank_lines`，只问一条线时加 `line`，比几条加 `lines`，问最不划算的加 `least: true`。已经定了提前散场或派了车，就照现在这套往下算 | |
 | 试一套自己想的对策 | `apply_measures`，只延一个方向时加 `extend_to` | |
-| 给目标，自动配方案 | `recommend`，不能提前散就写 `allow_early: false` | |
+| 给目标，自动配方案 | `recommend`，不能提前散就写 `allow_early: false` | 有 Key 时按当前路况复核接驳车，赶不上末班就给出换去处的排法 |
 | 手里有散场时各地铁口的人数占比，照它定站口快慢 | `calibrate_gates`，占比写进 `gate_shares` | |
 | 最多能加演几分钟、最晚几点必须散 | `recommend`，`allow_metro` 和 `allow_buses` 都写 `false` | |
 | 写一条广播 | `announcement` | |

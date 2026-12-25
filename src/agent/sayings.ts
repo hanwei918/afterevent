@@ -479,7 +479,7 @@ export async function rainText(c: Ctx, plan = false, more: RainWith = {}): Promi
     }。不下雨、照 ${hm(s.end)} 散，约 ${about(dry)} 人。${tail}这一场的设定没有动。`
   }
   if (!plan)
-    return `不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要按雨天看整场，就说「步速按 ${WET_PACE} 算」；要按雨天配车，就说「下雨天要派多少车」。这一场的设定没有动。`
+    return `不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要按雨天看整场，就说「把这一场改成下雨」；要按雨天配车，就说「下雨天要派多少车」。这一场的设定没有动。`
   // 换一份设定去配，不留在这一场里
   const bare = bareOf(wet),
     v = await c.run<View>({ kind: 'solve', scenario: bare }, 'agent-solve'),
@@ -495,7 +495,7 @@ export async function rainText(c: Ctx, plan = false, more: RainWith = {}): Promi
       : slow <= t.target
         ? `可以不派车：赶不上的人不到坐地铁的 5%。想稳一点，派 ${BUSES} 辆，剩约 ${about(few)} 人。`
         : `光靠早散和派车压不到坐地铁的 5%；派 ${BUSES} 辆，剩约 ${about(few)} 人。`
-  return `下雨天${head}不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要照雨天配，先说「步速按 ${WET_PACE} 算」，再说「配一套方案」。这一场的设定没有动。`
+  return `下雨天${head}不下雨约 ${about(dry)} 人赶不上，下雨走得慢约 ${about(slow)} 人。${tail}要照雨天配，就说「改成下雨，配一套方案」。这一场的设定没有动。`
 }
 
 // ── 车价 ──
@@ -874,10 +874,20 @@ export function sayings(c: Ctx, q: string): Call[] | null {
   if (crowds.length === 2 && has(/哪个|哪种|更糟|更惨|更严重|差多少|差几|相差|对比|比较|比一比|区别|还是/))
     return [say((x) => crowdText(x, crowds as [number, number], has(RAIN)))]
   if (has(RAIN) && !has(/天气|预报|会不会|会下|下不下|[雨雪](?:了|啊)?[吗么]|带伞|步速|多少度/)) {
-    const cars = has(/派|多少车|几辆|多少辆|接驳|大巴|配/),
+    const cars = has(/派|多少车|几辆|多少辆|接驳|大巴|配|怎么办|咋办|有什么办法/),
       set = rest(
         c,
-        ks.map((k) => front(k, new RegExp(`${RAIN.source}|多少|几辆|配|呢|怎`))),
+        // 「下雨加上 8 万人」：雨后面还跟着一个条件，断开来认
+        ks
+          .flatMap((k) =>
+            k
+              .replace(
+                /([雨雪]天?)(?:的话|了|时)?(?:又|再|还|而且|并且|外|另)*(?:加上?|有|来了?|是)(?=[^，。]{0,3}\d)/g,
+                '$1，',
+              )
+              .split('，'),
+          )
+          .map((k) => front(k, new RegExp(`${RAIN.source}|多少|几辆|配|呢|怎`))),
       )
     // 一句里还问了外地的：先说清那一半没算
     const far = awayOf(q.replace(/比/g, '，').replace(/跟|和|与/g, '，那'))
@@ -888,6 +898,15 @@ export function sayings(c: Ctx, q: string): Call[] | null {
         ...(n && { shift: /提前|早/.test(early![1]) ? -n : n }),
         ...(bus && !has(/最多|不超过|至多/) && { buses: Number(bus[1]) }),
       }
+    // 点名要改成雨天的，真改：和场次栏里拨「下雨」一样
+    if (
+      has(/(?:改|换|设|调|按|算)(?:成|为|到)?(?:下雨天?|雨天)(?:来|算|配|了|吧)*(?=[，。]|$)/) &&
+      !has(/多少|几辆|会不会|吗|呢/)
+    )
+      return [
+        { name: 'simulate_event', args: { walk_speed: WET_PACE } } as Call,
+        ...(has(/配|方案/) ? [{ name: 'recommend', args: {} } as Call] : []),
+      ]
     // 早散几分钟、派几辆由下面那句一起算，不先改进这一场，不然会算两遍
     const own = [...(more.shift && !/\d[点:：]\d*/.test(q) ? ['end'] : []), ...(more.buses ? ['shuttle_buses'] : [])],
       kept = set.flatMap((x) => {

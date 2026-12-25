@@ -42,7 +42,7 @@ import { CARS_SWAY, LESS_SWAY } from '../app/analysis/cars.ts'
 import { serviceOf } from '../app/state/event.ts'
 import { seek, seekAll, swapAll, unless, type Pick } from './look.ts'
 import { POSTS } from '../app/sheet/posts.ts'
-import { onlyAsk, reasons } from './why.ts'
+import { onlyAsk, reasons, unsaid } from './why.ts'
 import { plainer, sayings, tillAsk, wouldGo } from './sayings.ts'
 import { AMAP_COUNT, AMAP_USED } from '../app/live/amap-used.ts'
 import { whatif } from './whatif.ts'
@@ -698,7 +698,7 @@ function askTill(c: Ctx, q: string): Call[] | null {
 /** 定上客点的两种说法：「上客点定在……」「从……上客」 */
 const MEET_AT =
   /(?:上客点|上客区|上车点|集合点)(?:就|都)?(?:定|设|放|选|改|换|安排)?(?:在|到|成|为|是)([^，。；？]{2,30})$|(?:在|从)([^，。；？]{2,30}?)(?:上客|集合上车)$/
-export const understand = (c: Ctx, raw: string): Call[] | null => onlyAsk(raw, parse(c, raw))
+export const understand = (c: Ctx, raw: string): Call[] | null => unsaid(raw, onlyAsk(raw, parse(c, raw)))
 function parse(c: Ctx, raw: string): Call[] | null {
   const only = (text: string): Call[] => [{ name: 'say', args: { text } }]
   if (/(^|[^\d\s到至~])\s*[-−－]\s*\d+\s*(辆|台|列|趟)/.test(raw))

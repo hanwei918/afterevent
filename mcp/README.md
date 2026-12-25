@@ -23,7 +23,7 @@ node mcp/server.mjs --self-test   # 自检
 | | `calibrate_gates` | 按客流画像的站口占比，标定各站口放行速度 | |
 | 措施 | `rank_lines` | 比较延长哪条线最有效 | |
 | | `apply_measures` | 试算一套自选措施 | |
-| | `recommend` | 按目标人数配方案 | |
+| | `recommend` | 按目标人数配方案；有 Key 时按当前路况复核接驳车，赶不上末班就给出换去处的排法 | 可选 |
 | 执行 | `runsheet` | 生成协调会单和岗位单 | |
 | | `announcement` | 生成现场广播词 | |
 | | `driver_map` | 接驳车司机的高德导航链接，有 Key 时另出专属地图 | 可选 |

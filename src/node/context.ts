@@ -8,12 +8,14 @@ import { DEFAULTS, Model, typical, type Packs, type Scenario } from '../app/stat
 import { handle, type Job } from '../app/state/worker.ts'
 import type { View } from '../app/state/view.ts'
 import type { Walked } from '../engine/walk.ts'
+import { clock as hm } from '../engine/network.ts'
+import { about, lessOf, placeText } from '../app/text/text.ts'
 import { AmapRest, type Drive, type LngLat } from '../amap/rest.ts'
 import { amapMcp } from '../amap/mcp.ts'
 import { dateFor } from '../amap/date.ts'
 import { verify } from '../amap/verify.ts'
 import { startSay } from '../amap/parking.ts'
-import { examine, recheckMore, recheckSay, whenSay } from '../amap/recheck.ts'
+import { examine, holds, recheckMore, recheckSay, reroute, whenSay, type Trial } from '../amap/recheck.ts'
 import { beijing, type Ctx } from '../agent/tools.ts'
 import { yardFor } from '../agent/yard.ts'
 
@@ -91,15 +93,13 @@ export function refiner(): NonNullable<Ctx['refine']> {
     const view = await c.run<View>({ kind: 'solve', scenario: s }, 'refine'),
       plan = view.shuttle
     if (!plan) return est
-    const out = await examine({
-      s,
-      plan,
-      left: view.totals.strandedAll,
-      now: () => beijing(c.today?.() ?? new Date()),
-      run: (job) => c.run<Walked[] | null>(job, 'walk'),
-      drive: async (stop) => {
+    const near = new Map<number, Drive | null>(),
+      drive = async (stop: number) => {
         const had = m.get(stop)
-        if (had && Date.now() - had.at < KEEP) return had.d
+        if (had && Date.now() - had.at < KEEP) {
+          near.set(stop, had.d)
+          return had.d
+        }
         c.log?.('高德 Web 服务', 'direction/driving', { to: S[stop].n })
         const d = await c.rest!.drive(at, [S[stop].x!, S[stop].y!]).catch((e) => {
           // 只有「这条路算不出来」才跳过，Key 不对、额度用完就不再一条条试
@@ -107,11 +107,36 @@ export function refiner(): NonNullable<Ctx['refine']> {
           return null
         })
         m.set(stop, { at: Date.now(), d })
+        near.set(stop, d)
         return d
-      },
+      }
+    const out = await examine({
+      s,
+      plan,
+      left: view.totals.strandedAll,
+      now: () => beijing(c.today?.() ?? new Date()),
+      run: (job) => c.run<Walked[] | null>(job, 'walk'),
+      drive,
     })
+    // 有班次接不上：再试排一次，同样的车换几个去处能不能多送人
+    const road = out?.r.late
+        ? await reroute({
+            s,
+            model: c.model,
+            first: plan.stops.map((x) => x.stop),
+            known: near,
+            drive,
+            run: (job) => c.run<Trial | null>(job, 'reroute'),
+          }).catch(() => null)
+        : null,
+      name = (x: number) => placeText(S[x].n),
+      swap = !road
+        ? ''
+        : holds(out!.r, road)
+          ? `按这个路况重排，同样 ${s.buses} 辆车能降到约 ${about(road.left)} 人，路上再慢一半也比原来的少约 ${lessOf(out!.r.slow.left, road.slow)} 人：${(road.plan ?? []).map((x) => `${name(x.stop)} ${x.runs} 班（${hm(x.first)} 到 ${hm(x.last)}）`).join('、')}。发车表没有改，换不换由你定。`
+          : '试排过，换去处也稳不住，先不改。'
     return out
-      ? `${recheckSay(out.r)}。${full ? recheckMore(out.r, (x) => S[x].n).join('') : ''}${whenSay(out.r)}${s.pickup ? '' : `${startSay(yard)}。`}`
+      ? `${recheckSay(out.r)}。${full ? recheckMore(out.r, (x) => S[x].n).join('') : ''}${swap}${whenSay(out.r)}${s.pickup ? '' : `${startSay(yard)}。`}`
       : est
   }
 }

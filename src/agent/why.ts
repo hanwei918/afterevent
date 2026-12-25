@@ -39,7 +39,7 @@ async function queueText(c: Ctx, q: string): Promise<string> {
   const wait = Math.round(g.peak / rate),
     other = gates.reduce((a, b) => (b.peak > a.peak ? b : a))
   return [
-    `因为来的比放的快。${setting(c)}，约 ${about(g.people)} 人从${st(name)}进站，多半在散场后半个多小时里走到；站口每分钟只放得进约 ${gateRate(rate)} 人。`,
+    `因为来的比放的快。${setting(c)}，约 ${about(g.people)} 人从${st(name)}进站，多半在散场后半个多小时里走到；站口每分钟只放得进约 ${tuned ? Math.round(rate) : gateRate(rate)} 人。`,
     `${hm(g.peakAt)} 排得最长，站外约 ${about(g.peak)} 人，这时才来的要等约 ${wait} 分钟。`,
     said && other.station !== g.station && other.peak > g.peak && !tuned
       ? `排得更长的是${st(placeText(other.name))}，${hm(other.peakAt)} 约 ${about(other.peak)} 人。`
@@ -126,5 +126,30 @@ export function onlyAsk(q: string, calls: Call[] | null): Call[] | null {
       () =>
         '这一句的原因我答不上来，没有改动这一场。可以问「为什么这么多人赶不上」「为什么奥林匹克公园站排队这么久」「为什么不只派车」；要试一试，直接说做法，例如「派 50 辆接驳车」。',
     ),
+  ]
+}
+
+/** 句子里说了多少人，答的却是另一个数：第一句就说没用上，不让人拿错 */
+export function unsaid(q: string, calls: Call[] | null): Call[] | null {
+  if (!calls?.length || calls[0].name !== 'say' || calls.some((x) => x.args.attendance != null)) return calls
+  const said = [...q.matchAll(/(\d+(?:\.\d+)?) ?(万|千)? ?(?=人|观众)/g)]
+    .map((x) => ({ text: x[0].trim(), n: Math.round(Number(x[1]) * (x[2] === '万' ? 1e4 : x[2] === '千' ? 1e3 : 1)) }))
+    .filter((x) => x.n >= 3000)
+  if (!said.length || typeof calls[0].args.text !== 'function') return calls
+  const [first, ...more] = calls,
+    text = first.args.text as (c: Ctx) => string | Promise<string>
+  return [
+    say(async (c) => {
+      const out = await text(c),
+        lost = said.filter(
+          (x) =>
+            x.n !== c.event.attendance &&
+            ![x.n.toLocaleString('zh-CN'), `${x.n / 1e4} 万`, `${x.n / 1e4}万`, x.text].some((y) => out.includes(y)),
+        )
+      return lost.length && /\d/.test(out)
+        ? `「${lost[0].text}人」没用上，下面按 ${c.event.attendance.toLocaleString('zh-CN')} 人算。要换人数，就说「改成 ${lost[0].text}人」。${out}`
+        : out
+    }),
+    ...more,
   ]
 }
