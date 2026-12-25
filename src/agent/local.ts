@@ -734,6 +734,8 @@ function parse(c: Ctx, raw: string): Call[] | null {
     )
   // 「我住通州能听几首返场」：和「通州能听几首返场」是一句话
   q = q.replace(/(?:我们?)?(?:家)?住在?(?=[^，。]{2,12}?(?:还)?(?:能|可以)?听(?:得了)?(?:几|多少)首)/, '')
+  // 「一分钱不花」「一毛钱都不花」：就是不花钱
+  q = q.replace(/一(?:分|毛)钱?(?:都|也)?不(?:想|能|用)?花钱?，?/g, '不花钱')
   // 「奥体中心封站」：场馆边上就有这个站，说的是站，不是换到同名的体育场去办
   for (const g of c.model.gates(c.event)) {
     const n = g.station.replace(/站$/, '')
@@ -1786,7 +1788,7 @@ function parse(c: Ctx, raw: string): Call[] | null {
   )
   // 「省钱的办法」「不花钱能做什么」：先看早散场能做到什么
   const thrift = has(
-    /(省钱|便宜|不用?花钱|零成本|免费)的?(方案|办法|对策|招数?|法子|做法)|不用?花钱[^，。]{0,4}(能|可以|怎么|有什么)/,
+    /(省钱|便宜|不用?花钱|零成本|免费)的?(方案|办法|对策|招数?|法子|做法)|(不用?|一分钱?(都|也)?不|一毛不)花钱?[^，。]{0,4}，?(能|可以|怎么|咋|有什么|让)/,
   )
   const endAsk =
     till ||
@@ -1956,7 +1958,15 @@ function parse(c: Ctx, raw: string): Call[] | null {
     )
       a.allow_metro = false
     if (noBus || endAsk || (wantLong && !wantBus)) a.allow_buses = false
-    if ((!endAsk && has(NO_EARLY)) || has(REFUSED) || howMuch) a.allow_early = false
+    // 「只靠地铁」「不加车只延时」：要的就是延时，不拿早散来答
+    if (
+      (!endAsk && has(NO_EARLY)) ||
+      has(REFUSED) ||
+      howMuch ||
+      (wantLong && !wantBus && !endAsk) ||
+      has(/只(能)?(靠|用|指望)地铁|只(能|想)?延/)
+    )
+      a.allow_early = false
     if (onlyLines.length) a.no_extend = P.lines.map((l) => l.n).filter((n) => !onlyLines.includes(n))
     else if (barred.length) a.no_extend = [...new Set(barred)]
     if (bus) a.max_buses = buses

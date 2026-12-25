@@ -7,6 +7,7 @@ import {
   BUS_YUAN,
   DEFAULTS,
   gainNote,
+  endEarly,
   hasMoves,
   planned,
   roomOf,
@@ -1540,6 +1541,26 @@ export const TOOLS: Tool[] = [
       // 没说什么不能动的，和网页「怎么办」给同样的几档：只靠自己，只求一件事，能求的都求
       if (a.allow_metro !== false && buses && a.max_buses == null && !no.length && a.allow_early !== false)
         return await byTiers(c, bare, target, goal, a.max_stranded != null || a.max_share != null)
+      // 只说了没钱派车：先给自己能定、也不花钱的早散，够用就停，不替他去求地铁。说了不能早散、只要延时的，才往下配
+      if (!buses && !no.length && a.allow_early !== false)
+        for (let early = 10; early <= FREE_EARLY && bare.end - early >= SOONEST; early += 10) {
+          const s = { ...bare, ...endEarly(bare, early), rev: c.event.rev },
+            left = (await view(c, s)).totals.strandedAll
+          if (left > target && !same(left, target)) continue
+          c.event = s
+          c.seen = true
+          return {
+            text: `早 ${early} 分钟、${hm(s.end)} 散，不花包车钱，赶不上的人从约 ${about(base)} 降到约 ${about(left)}，达到目标。\n${goal}提前开演要改票面，删返场要艺人点头，这两样主办方自己能谈。散场时刻也动不了的话，再去求地铁延时：说「没钱派车，也不能早散」，就按这个配。`,
+            data: {
+              target,
+              base: Math.round(base),
+              final: Math.round(left),
+              reached: true,
+              steps: [{ measure: `早 ${early} 分钟散`, stranded_after: Math.round(left) }],
+              event: brief(c),
+            },
+          }
+        }
       const limits: Limits = {
         ...(no.length ? { noLines: no } : {}),
         metro: a.allow_metro !== false,
@@ -2742,6 +2763,9 @@ ${goal}${moved ? `按查到的行车时间再算一遍，是约 ${about(final)} 
     },
   }
 }
+
+/** 不花钱的那一套，最多替他试到早散几分钟；再早，等于换一场演出 */
+const FREE_EARLY = 60
 
 async function onlyEnd(
   c: Ctx,
