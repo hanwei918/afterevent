@@ -1,0 +1,3 @@
+# 打包生成的脚本，不计入语言统计
+skill/**/*.mjs linguist-generated
+docs/report/*.html linguist-documentation
