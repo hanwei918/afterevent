@@ -13,13 +13,14 @@
 
 ## 评审维度对照
 
-| 维度       | 主要内容                                                                                                         | 补充                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 平台熟练度 | 网页「[依据](https://hanwei918.github.io/afterevent/#tab=basis)」页：高德用在 12 处，每次查询的时刻、用时和结果  | [src/amap](../src/amap) 各接口的实现，和 [18 个工具的 MCP Server](../mcp/README.md) |
-| 分析深度   | [计算方法与验证](method.md)：两套程序互相重算，48 组假设                                                         | [src/engine](../src/engine)                                                         |
-| 场景创新   | [全城散场时刻图](https://hanwei918.github.io/afterevent/#page=city)：425 个地铁站旁边，各自最晚几点散            | [同类方案对比](proposal.md#同类方案对比)                                            |
-| 业务价值   | [一页协调会单](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20&tab=sheet)，能直接打印带去开会 | [商业价值](proposal.md#商业价值)                                                    |
-| 表达质量   | 网页首屏结论，「播放这一夜」                                                                                     | [主页](../README.md)                                                                |
+| 维度                 | 主要内容                                                                                                                                               | 补充                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 技术实现与代码质量   | [代码质量检查结果](proposal.md#代码质量)，[架构说明](proposal.md#架构说明)，[高德调用参数与记录](proposal.md#能力清单)                                 | [src/amap](../src/amap)，[tests](../tests)，[自动检查](../.github/workflows/ci.yml)  |
+| 作品完成度与平台体验 | [在线演示](https://hanwei918.github.io/afterevent/)，网页「[依据](https://hanwei918.github.io/afterevent/#tab=basis)」页列出高德的 12 处用法和每次查询 | [18 个工具的 MCP Server](../mcp/README.md)，与高德官方 MCP 配合                      |
+| 业务价值与应用实效   | [一页协调会单](https://hanwei918.github.io/afterevent/#end=21:50&was=22:00&bus=20&tab=sheet)，可直接打印带去开会                                       | [落地计划](proposal.md#落地计划)，目前没有试点                                       |
+| 场景创新与差异化     | [全城散场时刻图](https://hanwei918.github.io/afterevent/#page=city)：425 个地铁站旁边，各自最晚几点散                                                  | [同类方案对比](proposal.md#同类方案对比)，[计算方法与验证](method.md)                |
+| 方法设计与可复用性   | [复用与适用条件](proposal.md#复用与适用条件)，[快速开始](../README.md#快速开始)                                                                        | [Agent Skill](../skill/after-event/SKILL.md)，[src/engine](../src/engine) 可单独使用 |
+| 商业潜力与社会价值   | [商业价值](proposal.md#商业价值)                                                                                                                       | [赛后计划](proposal.md#赛后计划)                                                     |
 
 ## 三分钟体验路径
 
