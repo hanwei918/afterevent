@@ -602,7 +602,7 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
       .map((h) => ({ role: h.role, content: links.hide(h.text.split('\n\n现在页面上是：')[0]).slice(0, 500) })),
     { role: 'user', content: text },
   ]
-  messages[0].content += `\n${await standing(c)}`
+  messages[0].content += `\n${await standing(c)}问这一场多少人赶不上，还是要调 simulate_event，把走出来就没车的、排队耽误的各多少人说清楚。`
   const ready = await draftOf(c, text)
   if (ready)
     messages.splice(1, 0, {
@@ -703,7 +703,8 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
             brief(t.function.name === 'recommend' && r.data ? chosen(r.text, await standing(c)) : r.text) +
             (t.function.name === 'recommend' && r.data
               ? '\n（这套已经生效，不要再调 apply_measures。「多开几列」是延时要多跑的车，已经算在内。）'
-              : '')
+              : '') +
+            (c.event.date ? `\n（那天用的是${c.event.service === 'weekend' ? '周末' : '工作日'}时刻表。）` : '')
         }
       } catch (e) {
         content = JSON.stringify({ error: say(e) })
