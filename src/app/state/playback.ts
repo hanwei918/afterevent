@@ -54,7 +54,7 @@ export function play(on: boolean) {
   beats.length = 0
   last = performance.now()
   const tick = (now: number) => {
-    const dt = Math.min(0.25, (now - last) / 1000)
+    const dt = Math.min(0.25, Math.max(0, now - last) / 1000)
     if (beats.push(dt) > 24) beats.shift()
     last = now
     if (clock.peek() >= st.to) {

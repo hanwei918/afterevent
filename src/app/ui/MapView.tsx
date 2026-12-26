@@ -123,7 +123,7 @@ export function MapView({ data }: { data: MapData }) {
       if (!rise) return
       const now = performance.now(),
         far = (from?: number) => {
-          const u = from == null ? 0 : Math.min(1, (now - from) / RISE)
+          const u = from == null ? 0 : Math.min(1, Math.max(0, now - from) / RISE)
           return FAR * u * u * (1.6 - 0.6 * u)
         }
       st.reveal = far(rise.city)
@@ -239,7 +239,8 @@ export function MapView({ data }: { data: MapData }) {
         t0 = performance.now()
       until = t0 + ms
       const step = (now: number) => {
-        const u = ms ? Math.min(1, (now - t0) / ms) : 1
+        // 主线程忙的时候，这一帧的时间会比 t0 还早几毫秒，别让它变成负数
+        const u = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1
         // 走到一半画面变了大小（时间轴多了一行字），用现在的高和宽，不然牌子会挂到画面外面去
         const { w, h } = st.cam,
           next = u < 1 ? flight(from, to, st.venuePoint, u) : to

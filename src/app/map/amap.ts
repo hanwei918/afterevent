@@ -100,12 +100,16 @@ export function attachAmap(el: HTMLElement, st: Stage, cfg: AmapConfig, repaint:
       if (AMap.Browser?.isWebGL === false)
         throw new AmapDown('这个浏览器画不了高德的深色底图，先用自带的线网图，查询不受影响')
       el.classList.add('is-on')
+      let good = { zoom: 11, center: [116.4, 39.92], pitch: 0, rotation: 0 }
       /** 地图框比画面大几倍，再缩小显示，见 camera.ts */
       const view = () => {
         const { x, y, k, pitch, rot, w, h } = st.cam,
           wide = wideOf(w, h)
         el.style.setProperty('--wide', String(wide))
-        return { zoom: zoomOf(k) + Math.log2(wide), center: unworld(x, y), pitch, rotation: rot }
+        const now = { zoom: zoomOf(k) + Math.log2(wide), center: unworld(x, y), pitch, rotation: rot }
+        // 高德收到一次不是数的缩放，就再也不取图块了：镜头没算好时，还用上一次的
+        if ([now.zoom, ...now.center, pitch, rot].every(Number.isFinite)) good = now
+        return good
       }
       // 场馆周边的三维楼换亮一档：深色样式自带的楼太暗，落到站口几乎看不见
       const lit = model.packs.venues.map((v) => ({
