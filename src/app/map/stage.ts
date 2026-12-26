@@ -417,7 +417,8 @@ export class Stage {
     const [x0, x1] = range(0),
       [y0, y1] = range(1),
       { w, h } = this.cam,
-      k = Math.min((w - pad.l - pad.r) / (x1 - x0), (h - pad.t - pad.b) / (y1 - y0))
+      // 画面窄得连留白都放不下时，也得是正数
+      k = Math.max(1, Math.min((w - pad.l - pad.r) / (x1 - x0), (h - pad.t - pad.b) / (y1 - y0)))
     return aim(
       { ...this.cam, k, pitch: 0, rot: 0, dist: distAt(w, h, zoomOf(k)) },
       [(x0 + x1) / 2, (y0 + y1) / 2],
@@ -435,10 +436,13 @@ export class Stage {
         const s = pts.map((p) => p[a])
         return [Math.min(...s), Math.max(...s)]
       }),
-      k = Math.min(
-        scaleOf(11.5),
-        (w - pad.l - pad.r - 90) / Math.max(1e-9, x1 - x0),
-        (h - pad.t - pad.b - 40) / Math.max(1e-9, y1 - y0),
+      k = Math.max(
+        1,
+        Math.min(
+          scaleOf(11.5),
+          (w - pad.l - pad.r - 90) / Math.max(1e-9, x1 - x0),
+          (h - pad.t - pad.b - 40) / Math.max(1e-9, y1 - y0),
+        ),
       )
     return aim(
       { ...this.cam, k, pitch: 0, rot: 0, dist: distAt(w, h, zoomOf(k)) },

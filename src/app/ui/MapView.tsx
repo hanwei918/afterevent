@@ -254,8 +254,17 @@ export function MapView({ data }: { data: MapData }) {
       }
       step(t0)
     }
+    /** 地图框还没有大小时错过的那次对准，要不要拨时钟 */
+    let owed = false
     /** 照现在的画面大小重新对准。peak：正看着整夜的话，顺便把时钟拨到排得最长的那一刻 */
     const refit = (ms: number, peak = true) => {
+      // 页面在后台打开时地图框还没有大小，算出来的镜头是错的：等有了大小，下面的 ResizeObserver 会再对准
+      if (el.clientWidth < 2 || el.clientHeight < 2) {
+        owed ||= peak
+        return
+      }
+      peak ||= owed
+      owed = false
       due = null
       aimed = basis()
       blocked()
