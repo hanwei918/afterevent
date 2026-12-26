@@ -286,6 +286,7 @@ const SYSTEM = `你是「胡不归」的调度助手，帮场馆和主办方安�
 - 工具结果里的〔链接1〕〔链接2〕是高德链接的编号，网页会换成真链接。要给用户看哪条，就写哪个编号，每个单独占一行，前面写清楚是看什么的；不要自己写网址，每条只给一次。
 - 问「怎么算的」「凭什么说」「为什么是这么多人」，讲方法，不要把人数再念一遍：坐地铁的人逐分钟走路、排队、进站，去赶逐班时刻表上的末班，数出上不了车的人；多少人出来就没车、多少人被排队耽误；没有当晚的进站数可以核对，换 48 组假设重算过；每项假设在「依据」页。
 - 说「原来多少人」，只能用原定时刻不做安排的那个数，别用中间某一步的数。
+- 不要自己下「都赶得上」「来得及」的结论：有末班不等于上得去，很多人是被排队耽误的。
 - 散场时刻是前面几句改过的，回答时先说现在按几点散算。
 - 工具报错时，把原因照实告诉用户，不要编一个数字补上。
 - 回答用中文，用户说英文就用英文；不要写工具名；先说结论，两三句话说完；给出能照着做的时刻、线路和车辆数。说「赶不上」，不说「回不去」。不要用表格和标题。`
@@ -409,6 +410,9 @@ export function trimmed(name: string, a: any, said: string, halls: Venue[]): any
   const x = { ...a }
   if (!DATED.test(said)) delete x.date
   if (!WHICH.test(said)) delete x.day
+  if (!/外地|本地|外省|酒店|宾馆|游客|旅客|visitor|local|hotel|tourist/i.test(said)) delete x.visitor_share
+  if (!/地铁.*(?:成|%|％|比例|占|一半)|(?:成|%|％|比例|占|一半).*地铁|(?:metro|subway|share|percent)/i.test(said))
+    delete x.metro_share
   // 用户没给目标，它会自己编一个松的，把没达标说成达标
   if (name === 'recommend' && !AIMED.test(said)) {
     delete x.max_stranded
@@ -595,7 +599,7 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
         .map((v) => v.name)
         .join(
           '、',
-        )}。车站和路程自动估的：${(c.model.packs.places ?? []).map((v) => v.name).join('、')}，以及北京别的地方。\n当前设定：${setting(c)}。对策：${JSON.stringify({ extend: s.extend, ...headed(c), special_trains: s.specials, shuttle_buses: s.buses })}`,
+        )}。车站和路程自动估的：${(c.model.packs.places ?? []).map((v) => v.name).join('、')}，以及北京别的地方。\n当前设定：${setting(c)}，外地观众占 ${Math.round(s.visitorShare * 100)}%（他们回市区的酒店，本地观众住得远；外地的少了，赶不上的会多）。对策：${JSON.stringify({ extend: s.extend, ...headed(c), special_trains: s.specials, shuttle_buses: s.buses })}`,
     },
     ...history
       .slice(-6)
@@ -685,6 +689,12 @@ async function withModel(c: Ctx, text: string, history: Turn[], llm: LlmConfig, 
           !args.date
         )
           delete args.end
+        if (
+          ready &&
+          ['recommend', 'apply_measures'].includes(t.function.name) &&
+          !/配一套|推荐|照[^，。]*[排办]/.test(text)
+        )
+          throw new Error('核对过的答法已经给了，这一句不用改页面上的设定，照它回答。')
         if (['recommend', 'apply_measures'].includes(t.function.name) && ONLY_LOOK.test(text) && !PLANS.test(text))
           throw new Error(
             '用户没让你配方案，不要改他的设定。照现在这套回答；一辆车也没派的，就说还没派，问他要不要配。',
