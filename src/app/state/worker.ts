@@ -15,8 +15,8 @@ import {
   type Scenario,
 } from './scenario.ts'
 import { makeView } from './view.ts'
-import { recommend, type Limits } from '../analysis/recommend.ts'
-import { tiers, trials } from '../analysis/tiers.ts'
+import { recommend, type Advice, type Limits } from '../analysis/recommend.ts'
+import { tiers, trials, type Got } from '../analysis/tiers.ts'
 import { sure } from '../analysis/sure.ts'
 import { risks, type Risks } from '../sheet/brief.ts'
 import { moves, type Moves } from '../analysis/moves.ts'
@@ -49,7 +49,17 @@ export type Job =
   | { kind: 'sense'; scenario: Scenario }
   | { kind: 'recommend'; scenario: Scenario; target: number; limits?: Limits }
   /** 三档方案并排：不另求地铁、只求地铁一件事、达标 */
-  | { kind: 'tiers'; scenario: Scenario; target: number; limits?: Limits }
+  | {
+      kind: 'tiers'
+      scenario: Scenario
+      target: number
+      limits?: Limits
+      /** 别的线程正帮着算哪几套（早散几分钟）；算完用 lend 交过来 */ ahead?: number[]
+    }
+  /** 交给正在比三档的那一次：早散 early 分钟的那一套算好了；没算成是 null，由它自己算 */
+  | { kind: 'lend'; to: string; early: number; advice: Advice | null }
+  /** 这个 channel 上正在算的不用算了 */
+  | { kind: 'stop' }
   /** 先比三招：早散 10 分钟、派 20 辆车、最管用的那条线晚收半小时；再换 n 组假设看结论变不变 */
   | { kind: 'moves'; scenario: Scenario; n: number }
   /** 开口就行的两样：加密多撑 10 分钟、放开最慢的站口。mine 是三招里自己能定、值得做的 */
@@ -108,6 +118,8 @@ export const MAX_BUSES = 120
 let model: Model
 /** 同类任务只认最新一次：旧任务每算一步让出一次，发现过期就停 */
 const latest = new Map<string, number>()
+/** 别的线程交过来的方案，按 channel 和早散几分钟放着 */
+const lent = new Map<string, Advice | null>()
 const pause = () => new Promise<void>((r) => setTimeout(r, 0))
 
 export async function handle(
@@ -344,8 +356,19 @@ export async function handle(
     }
     case 'recommend':
       return recommend(model, job.scenario, job.target, step, job.limits)
-    case 'tiers':
-      return tiers(model, job.scenario, job.target, step, job.limits)
+    case 'tiers': {
+      const got: Got = (early) => (job.ahead?.includes(early) ? lent.get(`${channel}/${id}/${early}`) : null)
+      try {
+        return await tiers(model, job.scenario, job.target, step, job.limits, got)
+      } finally {
+        for (const early of job.ahead ?? []) lent.delete(`${channel}/${id}/${early}`)
+      }
+    }
+    case 'lend':
+      lent.set(`${job.to}/${job.early}`, job.advice)
+      return true
+    case 'stop':
+      return null
     case 'moves':
       return moves(model, job.scenario, job.n, step)
     case 'sure':

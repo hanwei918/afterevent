@@ -5,6 +5,7 @@ import { EXAMPLES } from '../../agent/local.ts'
 import { stepText } from '../../agent/steps.ts'
 import { newMemo, setting, type Ctx } from '../../agent/tools.ts'
 import type { Scenario } from '../state/scenario.ts'
+import type { Tiers } from '../analysis/tiers.ts'
 import { ask } from '../state/client.ts'
 import { about, base, clock, hm, model, movesOf, same, scenario, selected } from '../state/store.ts'
 import { dateText } from '../text/text.ts'
@@ -244,10 +245,15 @@ export async function say(q: string) {
         ask<any>(
           job,
           channel,
-          job.kind === 'recommend' ? () => put({ doing: `正在配方案，已经试了 ${++tried} 种……` }) : undefined,
+          job.kind === 'recommend'
+            ? () => put({ doing: `正在配方案，已经试了 ${++tried} 种……` })
+            : job.kind === 'tiers'
+              ? (t: Tiers) => put({ doing: soFar(t) })
+              : undefined,
         )
       // 被别处的推演顶掉的，再算一次
       const r = (await go()) ?? (await go())
+      if (r && job.kind === 'tiers') put({ doing: soFar(r, true) })
       if (r == null) throw new Error('算到一半被新的推演打断了，再问一次。')
       return r
     },
@@ -308,6 +314,12 @@ export async function say(q: string) {
   } catch (e) {
     put({ error: (e as Error).message, on: showOf(ctx.event), ...settle() })
   }
+}
+/** 比三档要十几秒：哪一套先够用就先说出来，再写别的配到哪了 */
+export function soFar(t: Tiers, all = false): string {
+  const x = t.tiers.find((y) => y.reached),
+    had = x ? `先看够用的一套：${x.what}，赶不上的从约 ${about(t.base)} 人降到约 ${about(x.left)} 人。\n` : ''
+  return `${had}${all ? '几套都配好了，正在写回答……' : `正在配${x ? '另外几套做对照' : '方案'}${t.doing ? `，已经试了 ${t.doing.tried} 种` : ''}……`}`
 }
 /** 假设着问的：带「要是」「如果」，又是问句 */
 const WHATIF = /(要是|如果|假如|假设|万一|倘若|若是).*([吗呢？?]|多少|够不够|会不会|能不能|行不行|怎么|怎样|如何|几)/
@@ -398,6 +410,21 @@ function Said({ text, own }: { text: string; own: boolean }) {
           ))}
         </details>
       )}
+    </>
+  )
+}
+
+/** 还在算：已经找到的那一套写成正文，配到哪了用小字跟在下面 */
+function Waiting({ doing }: { doing: string }) {
+  const [now, had] = doing.split('\n').reverse()
+  return (
+    <>
+      {had && (
+        <div class="ask-a">
+          <p class="ask-head">{had}</p>
+        </div>
+      )}
+      <p class="ask-a is-wait">{now}</p>
     </>
   )
 }
@@ -541,7 +568,7 @@ export function Ask() {
                 ) : t.error ? (
                   <p class="ask-a is-bad">{t.error}</p>
                 ) : (
-                  <p class="ask-a is-wait">{t.doing ?? '正在推演……'}</p>
+                  <Waiting doing={t.doing ?? '正在推演……'} />
                 )}
                 {t.late && (
                   <p class="ask-a is-wait">

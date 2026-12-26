@@ -92,6 +92,11 @@ export interface Tiers {
 /** 早散最多试到几分钟、几分钟一试。再早，这一场就不是原来那一场了 */
 const MOST_EARLY = 60,
   STEP = 10
+/** 「能做的都做」那一档要试的最多：照原定时刻配一套，早散 10 分钟再配一套。两套互不相干，可以在别的线程先算着 */
+export const AHEAD: number[] = [0, EARLY]
+/** 别的线程先算着的那一套，拿 early 去取：还没算完是 undefined，没在算是 null */
+export type Got = (early: number) => Advice | null | undefined
+const nap = () => new Promise<void>((r) => setTimeout(r, 60))
 /** tick：每试一种让出一次，返回 true 就停下不算，结果是 null */
 export async function tiers(
   model: Model,
@@ -99,6 +104,7 @@ export async function tiers(
   target: number,
   tick: (now: Tiers) => Promise<boolean>,
   limits: Limits = {},
+  got: Got = () => null,
 ): Promise<Tiers | null> {
   const bare = bareOf(s0),
     out: Tiers = {
@@ -122,6 +128,15 @@ export async function tiers(
       ({ steps }) => tick({ ...out, doing: { id, tried: ++tried, steps: steps.map((x) => x.label) } }),
       { ...limits, ...more },
     )
+  /** 「能做的都做」：别的线程算着就等它，没有就自己算。两边是同一段算法，结果一样 */
+  const full = async (early: number): Promise<Advice | null> => {
+    for (let a = got(early); a !== null; a = got(early)) {
+      if (a) return a
+      if (await tick({ ...out, doing: { id: 'all', tried, steps: [] } })) return null
+      await nap()
+    }
+    return plan('all', { early })
+  }
   const put = (id: Tier['id'], name: string, a: Advice) => {
     out.endOnly = a.endOnly
     const was = out.tiers.filter((x) => x.id !== 'sooner').pop(),
@@ -179,9 +194,9 @@ export async function tiers(
 
   // 丙：达标的那套。求一件事就够的，不再往下求：多协调一家，换回来的只是少包几辆车。
   // 时刻不动、能求的都求了还到不了，就连早散一起上。和前面哪一档一样，就并到那一档
-  let all = ask && one.reached ? one : await plan('all', { early: 0 })
+  let all = ask && one.reached ? one : await full(0)
   if (all && !all.reached && early) {
-    const more = await plan('all', { early })
+    const more = await full(early)
     if (!more) return null
     if (more.final < all.final) all = more
   }
